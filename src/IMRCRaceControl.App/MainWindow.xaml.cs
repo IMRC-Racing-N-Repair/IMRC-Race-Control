@@ -105,6 +105,7 @@ public partial class MainWindow : Window
         _startupWarning = startupWarning;
         previewTrace?.Invoke("XAML-BEGIN");
         InitializeComponent();
+        InitializeDesktopDisplay();
         previewTrace?.Invoke("XAML-DONE");
         RestoreEventRoundsDivider();
         BreakoutNoticesItems.ItemsSource = _activeBreakoutNotices;
@@ -2425,10 +2426,7 @@ public partial class MainWindow : Window
         UpdateRacePersonalBestRows();
         RefreshRoundProjection();
 
-        var fastest = Standings.Where(s => s.IsFastestLap && s.BestLap != "—").ToList();
-        FastestSessionText.Text = fastest.Count == 0
-            ? "Fastest: —"
-            : "FASTEST: " + string.Join(" / ", fastest.Select(f => $"{f.DriverName} {f.BestLap} (L{f.BestLapNumber})"));
+        FastestSessionText.Text = RaceSummaryDisplay.Fastest(Standings);
 
         if (state == RaceState.Complete)
         {

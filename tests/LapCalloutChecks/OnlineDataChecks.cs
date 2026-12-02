@@ -85,6 +85,22 @@ internal static class OnlineDataChecks
                 Check(handler.Bodies.Any(b=>b.Contains("\"id\":\"live\"") && b.Contains("\"status\":\"completed\"")) &&
                       handler.Bodies.All(b=>!b.Contains("\"status\":\"live\"")),"newly completed race uploads while live race timing stays suppressed");
                 ev.Sessions.Single(s=>s.Id=="live").ProgressStatus=EventSessionStatus.Running;
+
+                // A previous failed upload may contain a practice roster.
+                // Pausing must remove it from every queued HTTP payload.
+                handler.Bodies.Clear();
+                await pub.CaptureAsync(practice,track.Id,completedOnly:true);
+                Check(pub.PendingCount>0,"active practice is queued before pause");
+                await pub.CaptureAsync(practice,track.Id,force:true,completedOnly:true,practicePaused:true);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Count>0 && handler.Bodies.All(b=>!b.Contains("Practice driver") && b.Contains("\"active\":false")),"pause suppresses queued and forced practice snapshots");
+                Check(handler.Bodies.Any(b=>b.Contains("\"id\":\"done\"")),"race results still upload while practice paused");
+                handler.Bodies.Clear();
+                await pub.CaptureAsync(practice,track.Id,completedOnly:true,practicePaused:true);
+                Check(pub.PendingCount==0,"paused practice is not sent repeatedly");
+                await pub.CaptureAsync(practice,track.Id,completedOnly:true,practicePaused:false);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Any(b=>b.Contains("Practice driver") && b.Contains("\"active\":true")),"resuming restores live practice");
             }
             using(var pub=new OnlinePublisher(folder,"failures",handler=new Handler { Status=HttpStatusCode.ServiceUnavailable }))
             {
@@ -103,6 +119,19 @@ internal static class OnlineDataChecks
             var legacy=JsonSerializer.Deserialize<OnlinePublishingSettings>("""{"Enabled":true,"OnlineTrackId":"test-id","ProtectedUploadKey":"test-ciphertext"}""")!;
             Check(legacy.Enabled && legacy.OnlineTrackId=="test-id" && legacy.ProtectedUploadKey=="test-ciphertext" && legacy.UploadIntervalSeconds==1 && !legacy.CompletedRacesOnly && legacy.UploadLimitMb==0,"existing installations retain one-second live default and credentials");
             Check(new OnlinePublishingSettings {UploadIntervalSeconds=0}.UploadIntervalSeconds==1 && new OnlinePublishingSettings {UploadIntervalSeconds=601}.UploadIntervalSeconds==600,"stored interval clamped to 1–600 seconds");
+            var legacyPractice = JsonSerializer.Deserialize<OnlinePublishingSettings>("""{"Enabled":true,"OnlineTrackId":"track","ProtectedUploadKey":"ciphertext"}""")!;
+            Check(!legacyPractice.PracticeUploadsPaused && legacyPractice.CanPublishPractice(track.Id),"old installations backfill automatically without an archive opt-in");
+            legacyPractice.RegistrationTrackUuid=track.Id;
+            legacyPractice.PublicTrackSlug="custom-track-page";
+            legacyPractice.PracticeUploadsPaused=true;
+            var paused = JsonSerializer.Deserialize<OnlinePublishingSettings>(JsonSerializer.Serialize(legacyPractice))!;
+            Check(paused.Enabled && paused.PracticeUploadsPaused && !paused.CanPublishPractice(track.Id) &&
+                  !paused.LivePracticeActive(true) && paused.PublicTrackSlug=="custom-track-page","practice pause persists independently and keeps assigned slug");
+            paused.PracticeUploadsPaused=false;
+            Check(paused.CanPublishPractice(track.Id) && paused.LivePracticeActive(true),"resume permits both archive and live practice automatically");
+            Check(!paused.CanPublishPractice(Guid.NewGuid().ToString("N")),"different local track cannot backfill using saved credentials");
+            paused.Enabled=false;
+            Check(!paused.CanPublishPractice(track.Id) && !paused.LivePracticeActive(true),"master pause overrides practice");
             checks+=CheckSchedule();
         }
         finally { Directory.Delete(folder,true); }

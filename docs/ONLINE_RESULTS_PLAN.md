@@ -43,31 +43,71 @@ See `IMRC_LIVE_API/openapi.json` and `IMRC_LIVE_API/imrc-live-client.ts`. Regres
 checks assert the serialized snapshot and outgoing HTTP request body using a
 mock server; they do not send requests to registered tracks.
 
-## Website Connection settings (v0.17.20)
+## Website Connection settings (v0.17.21)
 
-Open Settings → Website Connection, or click the globe next to the decoder
-status in the top-right toolbar. Existing track registration, encrypted upload
-key, upload limit and practice archive opt-in are retained. Apply upload
-settings on that page; use TEST CONNECTION / SAVE to change connection details
-or enable publishing. PAUSE PUBLISHING stops automatic requests, without
-removing public results.
+Open **Track Info → Track Details** and save the home track information.
+**Register Track Online** creates the registration without a login, automatically
+generates the upload key, saves it before sending the registration request, and
+enables publishing after acknowledgement. For an already configured track the
+existing key and registration identity are reused. **Test Connection** verifies
+the saved connection without changing the key, registration or publishing pause.
+The full clickable public page is displayed next to the registration button.
+Use the actual optional `slug` returned by IMRC Live or read from
+GET /api/v1/tracks/{trackId}; never fabricate a slug from the name or UUID.
+If the slug is temporarily unavailable, retry on a successful connection/test.
+No online ID, server-address input or upload key entry appears in the operator UI.
+The separate local track website and permanent local ID are unchanged.
 
-Set **Uploading every N seconds** (1–600 whole seconds; defaults to the
-previous one-second cadence). Independently check **Upload results after each
-race** to upload completed races and updated Series standings instead of live
-race timing. Live practice still uploads at the selected interval in either
-mode and publishes its start/stop state promptly. Race completion requests
-the next one-second scheduler poll; unchanged race results are deduplicated. A single metered connection verification after a
-restart may be necessary when no new result needs uploading. PUBLISH NOW
-requests a sync immediately, bypassing cadence but not pause/data limits.
-Practice archive batches, if separately enabled, remain independent of live
-cadence and respect the same data meter. Failed snapshots retry with bounded
-backoff; scoring never waits for the network.
+Open **Settings → Website Connection**, or click the globe next to the decoder
+status. **Track Info / Register Track Online** navigates to Track Details.
+Use **Apply Upload Settings** to save the frequency, mode, practice pause and
+data limit. **Pause/Resume Publishing** controls all automatic uploads and never
+removes stored public data. **Publish Now** bypasses cadence, not pause or budget.
 
-The globe is green when publishing is enabled and the last connection
-succeeded, pulses green during a transfer/connection attempt, orange when
-paused or at the upload budget, and red when unconfigured or disconnected.
-Click to see the connection details and most recent error. Between requests
-the status is the last known connection state. Long intervals can mean that
-IMRC Live marks timing stale between snapshots; choose a short interval for
-near-real-time spectator timing.
+Set **Uploading every N seconds** (1–600 whole seconds; default 1). Independently
+check **Upload results after each race** to publish completed races and updated
+Series standings rather than live race timing. Practice uses the selected
+interval unless paused. Race completion requests the next one-second scheduler
+poll; unchanged results are deduplicated. The globe is green when the last
+connection succeeded, pulses during a transfer/test, orange when globally paused
+or at the upload budget, and red when unconfigured or disconnected.
+
+Practice history backfill is automatic for a connected publishing track. Old
+unassigned practice sessions are assigned once to the authenticated home venue;
+previously tagged other-venue sessions remain separate. Saved sessions are
+uploaded in small acknowledged batches with stable stint IDs and venue-local
+date grouping, followed by newly completed sessions. Registration/uploading
+makes driver display names, transponder numbers and lap history public.
+**Pause practice uploads** suppresses both live practice driver/lap data and
+archive batches without stopping race/Series publishing. Local sessions continue
+to be saved; resuming uploads catches up all unacknowledged sessions. Previously
+published sessions stay public, and acknowledged IDs, the data meter and
+retry semantics are retained. Existing profiles default to this automatic
+behavior even when the previous archive opt-in was off.
+
+### Local credential recovery
+
+The existing database value remains Windows-current-user DPAPI ciphertext.
+Race Control also keeps an encrypted JSON recovery record in
+`%LOCALAPPDATA%\IMRC Racing N Repair\Race Control\Data\OnlineConnection\<local-track-uuid>.json`.
+It is written automatically from the saved credential (including existing
+registrations), not exposed in the UI or written to the upload outbox.
+The ciphertext is only recoverable by the same Windows user; do not share the
+file or decoded key. Use the original Windows account and Windows PowerShell
+only when the owner needs to recover the key:
+
+```powershell
+$dir = Join-Path $env:LOCALAPPDATA 'IMRC Racing N Repair\Race Control\Data\OnlineConnection'
+Get-ChildItem $dir -Filter '*.json'
+# Replace <filename> with the correct recovery record shown above.
+$record = Get-Content (Join-Path $dir '<filename>.json') -Raw | ConvertFrom-Json
+Add-Type -AssemblyName System.Security
+$bytes = [Convert]::FromBase64String($record.ProtectedUploadKey)
+[Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect(
+    $bytes, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser))
+```
+
+Do not paste the recovered credential into support messages or save it as plain
+text. If the Windows account or PC was lost, work with IMRC for a key rotation.
+The same server registration/connection endpoints, authentication and track data
+remain unchanged.

@@ -9,7 +9,7 @@
         MinHeight="620"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Grid>
+    <Grid x:Name="MainDpiRoot">
     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid x:Name="MainScreenRoot" Margin="5">
         <Grid.RowDefinitions>
@@ -30,13 +30,13 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <controls:BrandLogo Width="165" Height="64" ToolTip="IMRC Race Control"/>
-                    <TextBlock Text="  v0.17.20" Margin="4,2,0,0"
+                    <controls:BrandLogo x:Name="HeaderBrandLogo" Width="165" Height="64" ToolTip="IMRC Race Control"/>
+                    <TextBlock Text="  v0.17.21" Margin="4,2,0,0"
                                Foreground="{DynamicResource MutedBrush}" FontSize="10"
                                VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <TextBlock x:Name="HeaderMessageText" Grid.Column="2"
+                <TextBlock x:Name="HeaderMessageText" Grid.Column="1" TextAlignment="Right" TextTrimming="CharacterEllipsis"
                            Text="Create an event and build a race-day schedule."
                            Foreground="{DynamicResource MutedBrush}" FontSize="10.5"
                            VerticalAlignment="Center" Margin="10,0,10,0"/>
@@ -89,7 +89,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="145"/>
+                                    <ColumnDefinition x:Name="RaceClockColumn" Width="145"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -97,7 +97,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Width="365" HorizontalAlignment="Left">
+                                <StackPanel x:Name="RaceSelectorPanel" Width="365" HorizontalAlignment="Left">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="72"/>
@@ -145,17 +145,24 @@
                                     </Grid>
                                     <TextBlock x:Name="QueueCurrentText" Text="No race queued"
                                                Visibility="Collapsed"/>
-                                    <TextBlock x:Name="QueueCurrentStatusText" Text="Build rounds or mains in Event Setup."
-                                               Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                    <WrapPanel>
+                                        <TextBlock x:Name="QueueCurrentStatusText" Text="Build rounds or mains in Event Setup."
+                                                   Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                                                   TextWrapping="Wrap" MaxWidth="{Binding Width, ElementName=RaceSelectorPanel}"/>
+                                        <TextBlock x:Name="QueueCompactNextText" FontSize="11" FontWeight="SemiBold" Margin="12,0,0,0"
+                                                   Foreground="{DynamicResource WarnBrush}" Visibility="Collapsed"/>
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,5,0,0">
                                         <TextBlock x:Name="RaceStateText" Text="READY" FontWeight="Bold"/>
                                         <TextBlock Text="  •  " Foreground="{DynamicResource MutedBrush}"/>
                                         <TextBlock x:Name="FastestSessionText" Text="Fastest: —"
-                                                   Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold"/>
+                                                   Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" MaxWidth="{Binding Width, ElementName=RaceSelectorPanel}"/>
                                         <TextBlock Text="  •  " Foreground="{DynamicResource MutedBrush}"/>
                                         <TextBlock x:Name="LastPassingText" Text="Waiting for a passing…"
-                                                   Foreground="{DynamicResource MutedBrush}"/>
-                                    </StackPanel>
+                                                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                                                   MaxWidth="{Binding Width, ElementName=RaceSelectorPanel}"/>
+                                    </WrapPanel>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -418,7 +425,7 @@
                                                     </DataGrid.Columns>
                                                 </DataGrid>
 
-                                                <Border Grid.Row="1"
+                                                <Border x:Name="DriverLapCorrectionPanel" Grid.Row="1"
                                                         Margin="0,7,0,0"
                                                         Padding="7"
                                                         Background="{DynamicResource PanelAltBrush}"
@@ -610,7 +617,7 @@
                                 </Border>
 
                                 <!-- Always-visible side tabs replace the hard-to-see arrow. -->
-                                <StackPanel Grid.Column="1"
+                                <StackPanel x:Name="RaceSideTabs" Grid.Column="1"
                                             Width="68"
                                             VerticalAlignment="Top"
                                             Margin="4,0,0,0">
@@ -1885,10 +1892,10 @@
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="TRACK INFO">
-                <TabControl Margin="8">
+            <TabItem x:Name="TrackInfoTab" Header="TRACK INFO">
+                <TabControl x:Name="TrackInfoTabs" Margin="8">
                     <TabItem Header="TRACK RECORDS"><controls:TrackRecordsView x:Name="TrackRecordsPanel"/></TabItem>
-                    <TabItem Header="TRACK DETAILS">
+                    <TabItem x:Name="TrackDetailsTab" Header="TRACK DETAILS">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="18" MaxWidth="1050" HorizontalAlignment="Stretch">
                                 <TextBlock Text="TRACK DETAILS" FontSize="24" FontWeight="Bold"/>
@@ -1930,6 +1937,22 @@
                             <Button Content="ASSIGN SAVED TRACK TO SELECTED EVENT" Click="AssignTrackToEvent_Click"/>
                         </WrapPanel>
                         <TextBlock x:Name="TrackSaveStatusText" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                        <Border x:Name="TrackOnlineRegistrationSection" Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="IMRC LIVE — ONLINE SERVICES" FontSize="19" FontWeight="Bold"/>
+                                <TextBlock Text="Save your Track Details before registering. Registration creates a public track page for race results, live timing, Series standings and practice history. Saved practice sessions (including older unassigned sessions for this venue) and future sessions upload automatically; racer display names, transponder numbers and lap results are public. No sign-in is needed. Only IMRC can edit or delete online registrations." TextWrapping="Wrap" Margin="0,6,0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Button x:Name="OnlineRegisterButton" Content="REGISTER TRACK ONLINE" Click="RegisterOnlineTrack_Click" HorizontalAlignment="Left"/>
+                                    <TextBlock Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
+                                        <Hyperlink x:Name="OnlineTrackPageLink" Click="OpenOnlineTrack_Click" Foreground="{DynamicResource TextBrush}"><Run x:Name="OnlineTrackPageText" Text="Track page available after registration."/></Hyperlink>
+                                    </TextBlock>
+                                </Grid>
+                                <Button x:Name="OnlineTestConnectionButton" Content="TEST CONNECTION" Click="TestOnlineConnection_Click" HorizontalAlignment="Left" Margin="0,8,0,4"/>
+                                <TextBlock Text="The upload key is generated and stored internally, encrypted for your Windows account. Use Settings → Website Connection to adjust or pause uploads." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="TrackOnlineStatusText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
 
                             </StackPanel>
                         </ScrollViewer>

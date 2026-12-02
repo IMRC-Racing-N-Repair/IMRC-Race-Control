@@ -630,6 +630,11 @@ public sealed class SettingsService
         // created before v0.8.6, the schema migration above already populated it.
         var dashboardDefaults = ThemeService.GetDashboardDefaults(settings.Theme);
 
+        settings.DashboardNextRaceHeadingColor =
+            ThemeService.IsValidColor(settings.DashboardNextRaceHeadingColor)
+                ? settings.DashboardNextRaceHeadingColor.Trim()
+                : AppSettings.DefaultNextRaceHeadingColor;
+
         settings.DashboardBackgroundColor =
             ThemeService.IsValidColor(settings.DashboardBackgroundColor)
                 ? settings.DashboardBackgroundColor.Trim()

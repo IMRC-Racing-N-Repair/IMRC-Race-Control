@@ -124,6 +124,7 @@ public partial class MainWindow
         {
             QueueCurrentText.Text = "No event";
             QueueCurrentStatusText.Text = "Create a race-day event first";
+            RefreshCompactNextRaceLabel();
             QueueNextText.Text = "—";
             QueueNextStatusText.Text = "—";
             QueueProgressText.Text = "0 complete • 0 remaining";
@@ -186,6 +187,7 @@ public partial class MainWindow
         QueueCurrentStatusText.Text = displayedCurrent is null
             ? (sessions.Count == 0 ? "Build rounds or mains in Event Setup." : "No race selected.")
             : DescribeQueueSession(displayedCurrent);
+        RefreshCompactNextRaceLabel();
 
         QueueNextText.Text = next?.Name ?? "—";
         QueueNextStatusText.Text = next is null
@@ -648,14 +650,7 @@ public partial class MainWindow
         HeaderMessageText.Text =
             $"{_activeEvent?.Name} • {_loadedSession.Name} • {_loadedSession.CompletedAt?.LocalDateTime:g}";
 
-        var fastest = _loadedSession.Results
-            .Where(s => s.IsFastestLap && s.BestLap != "—")
-            .ToList();
-
-        FastestSessionText.Text = fastest.Count == 0
-            ? "Fastest: —"
-            : "FASTEST: " + string.Join(" / ",
-                fastest.Select(f => $"{f.DriverName} {f.BestLap} (L{f.BestLapNumber})"));
+        FastestSessionText.Text = RaceSummaryDisplay.Fastest(_loadedSession.Results);
 
         LastPassingText.Text = _loadedSession.CompletedAt.HasValue
             ? $"Completed {_loadedSession.CompletedAt.Value.LocalDateTime:g} • {_loadedSession.Laps.Count} recorded laps"

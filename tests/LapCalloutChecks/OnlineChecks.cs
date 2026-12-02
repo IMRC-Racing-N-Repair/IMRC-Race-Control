@@ -64,13 +64,40 @@ public static class OnlineChecks
             using(var pub=new OnlinePublisher(folder,"registration",registering))
             {
                 var registrationResult=await pub.RegisterAsync("https://example.com",track,"registration-secret");
-                Check(registrationResult.Id=="registered-id"&&registrationResult.Name=="Server track","registration response connects automatically");
+                Check(registrationResult.Id=="registered-id"&&registrationResult.Name=="Server track"&&registrationResult.Slug=="","old registration response without slug still connects automatically");
                 Check(registering.Url=="https://example.com/api/register","direct registration endpoint without browser login");
                 Check(registering.Authorization=="Bearer registration-secret","private registration key header");
                 Check(!registering.Url!.Contains("secret")&&!registering.Bodies[0].Contains("secret"),"key absent from URL and body");
                 await pub.RegisterAsync("https://example.com",track,"registration-secret");
                 Check(registering.Bodies[0]==registering.Bodies[1],"retry preserves registration identity");
             }
+            var publicTrack = new FakeHandler(HttpStatusCode.OK, """{"apiVersion":1,"data":{"id":"registered-id","name":"Server track","slug":"custom-track-page"}}""");
+            using (var pub = new OnlinePublisher(folder, "track-page", publicTrack))
+            {
+                var registrationWithSlug = await pub.RegisterAsync("https://example.com",track,"registration-secret");
+                Check(registrationWithSlug.Slug=="custom-track-page","registration preserves server-assigned slug");
+                var before = pub.UploadedBytes;
+                var slug = await pub.GetPublicTrackSlugAsync("https://example.com", "registered-id");
+                Check(slug=="custom-track-page" && publicTrack.Url=="https://example.com/api/v1/tracks/registered-id","read actual public track slug");
+                Check(publicTrack.Authorization is null && pub.UploadedBytes==before,"public metadata read has no credential or upload charge");
+                Check(OnlineTrackRegistration.PublicPageUrl("https://live.shopimrc.com",slug)=="https://live.shopimrc.com/custom-track-page","full link uses slug, not name or ID");
+                Check(OnlineTrackRegistration.PublicPageUrl("https://live.shopimrc.com","") is null &&
+                      OnlineTrackRegistration.PublicPageUrl("https://live.shopimrc.com","../admin") is null &&
+                      OnlineTrackRegistration.PublicPageUrl("https://live.shopimrc.com","https://other.example") is null,"unknown and unsafe slug rejected");
+            }
+            var recoverySettings=new OnlinePublishingSettings { OnlineTrackId="registered-id", RegistrationTrackUuid=track.Id,
+                ProtectedUploadKey="test-ciphertext-only", PublicTrackSlug="custom-track-page" };
+            var recoveryFolder=Path.Combine(folder,"recovery");
+            OnlineConnectionRecovery.Save(recoveryFolder,recoverySettings,track.Id);
+            var recoveryPath=Directory.GetFiles(recoveryFolder,"*.json").Single();
+            using(var recovery=JsonDocument.Parse(File.ReadAllText(recoveryPath)))
+            {
+                Check(recovery.RootElement.GetProperty("ProtectedUploadKey").GetString()=="test-ciphertext-only" &&
+                      recovery.RootElement.GetProperty("OnlineTrackId").GetString()=="registered-id","recovery file retains already encrypted credential");
+                Check(!recovery.RootElement.TryGetProperty("UploadKey",out _),"no plaintext key field");
+            }
+            OnlineConnectionRecovery.Save(recoveryFolder,recoverySettings,Guid.NewGuid().ToString("N"));
+            Check(Directory.GetFiles(recoveryFolder,"*.json").Length==1,"recovery never copies credential to another local track");
             foreach(var status in new[]{HttpStatusCode.Conflict,HttpStatusCode.Gone,HttpStatusCode.ServiceUnavailable})
             {
                 using var rejected=new OnlinePublisher(folder,"registration",new FakeHandler(status));
@@ -119,6 +146,6 @@ public static class OnlineChecks
     {
         public string? Authorization;public string? Url;public List<string> Bodies=new();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
-        {Authorization=request.Headers.Authorization?.ToString();Url=request.RequestUri?.ToString();Bodies.Add(await request.Content!.ReadAsStringAsync(token));return new(status){Content=new StringContent(response)};}
+        {Authorization=request.Headers.Authorization?.ToString();Url=request.RequestUri?.ToString();Bodies.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(token));return new(status){Content=new StringContent(response)};}
     }
 }

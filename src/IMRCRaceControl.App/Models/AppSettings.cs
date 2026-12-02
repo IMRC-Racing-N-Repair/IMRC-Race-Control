@@ -135,6 +135,8 @@ public sealed class AppSettings
     public string DashboardFastestLapHighlightColor { get; set; } = string.Empty;
     public string DashboardNewBestLapHighlightColor { get; set; } = string.Empty;
     public string DashboardRacePersonalBestColor { get; set; } = "#39FF65";
+    public const string DefaultNextRaceHeadingColor = "#FFE066";
+    public string DashboardNextRaceHeadingColor { get; set; } = DefaultNextRaceHeadingColor;
     public string DashboardCheckInGlowColor { get; set; } = string.Empty;
     public string DashboardMinimumLapGlowColor { get; set; } = string.Empty;
     public double DashboardMinimumLapGlowSeconds { get; set; } = 1.0;

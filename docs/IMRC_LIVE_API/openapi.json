@@ -1542,6 +1542,10 @@
           "name": {
             "type": "string"
           },
+          "slug": {
+            "type": "string",
+            "description": "Optional current public track page path segment assigned by IMRC Live. Open https://live.shopimrc.com/{slug}; do not derive from the track name or use the online ID as the page slug."
+          },
           "location": {
             "type": "string"
           },

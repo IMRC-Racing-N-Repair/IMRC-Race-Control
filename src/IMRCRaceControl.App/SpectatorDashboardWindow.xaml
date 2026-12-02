@@ -15,7 +15,7 @@
     <Window.Resources>
         <Style x:Key="SpectatorText" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextAlignment" Value="Center"/></Style>
     </Window.Resources>
-    <Grid>
+    <Grid x:Name="SpectatorDpiRoot">
     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid x:Name="PopoutScreenRoot" Margin="8">
         <Grid.RowDefinitions>

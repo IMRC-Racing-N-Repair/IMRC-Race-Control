@@ -6,18 +6,20 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using IMRCRaceControl.Core;
+using IMRCRaceControl.Models;
+using IMRCRaceControl.Services;
 namespace IMRCRaceControl.Controls;
 
 // Canvas contributes no desired width: long lineups cannot widen their parent.
 public sealed class NextRaceStrip : Border
 {
-    private const double HeadingGap = 12;
-    private const double RepeatGap = 32;
+    private const double HeadingGap = 24;
+    private const double RepeatGap = 96;
     private const double PixelsPerSecond = 45;
     private readonly TextBlock _heading = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,HeadingGap,0) };
     private readonly Canvas _viewport = new() { ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _belt = new() { Orientation = Orientation.Horizontal };
-    private readonly TextBlock _first = new() { FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock _first = new() { FontWeight = FontWeights.SemiBold, Foreground = Brushes.White };
     private readonly TranslateTransform _offset = new();
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private NextRacePreview? _previous;
@@ -28,6 +30,7 @@ public sealed class NextRaceStrip : Border
         Padding = new Thickness(12,8,12,8); Margin = new Thickness(0,0,0,7); CornerRadius = new CornerRadius(7); BorderThickness = new Thickness(1);
         SetResourceReference(BackgroundProperty,"AccentDarkBrush"); SetResourceReference(BorderBrushProperty,"BorderBrush");
         TextElement.SetForeground(this, Brushes.White);
+        _heading.SetResourceReference(TextBlock.ForegroundProperty, "DashboardNextRaceHeadingBrush");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1,GridUnitType.Star) });
@@ -75,7 +78,7 @@ public sealed class NextRaceStrip : Border
         // end goes blank as the text moves from right to left.
         var copies=Math.Max(2, (int)Math.Ceiling(_viewport.ActualWidth/stride)+2);
         for (var i=1;i<copies;i++)
-            _belt.Children.Add(new TextBlock { Text=_first.Text, FontWeight=_first.FontWeight, Margin=_first.Margin });
+            _belt.Children.Add(new TextBlock { Text=_first.Text, FontWeight=_first.FontWeight, Foreground=_first.Foreground, Margin=_first.Margin });
         if (!IsLoaded || !IsVisible) return;
         _offset.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(0,-stride,TimeSpan.FromSeconds(stride/PixelsPerSecond)) { RepeatBehavior=RepeatBehavior.Forever });
     }
@@ -104,6 +107,8 @@ public sealed class NextRaceStrip : Border
                 throw new InvalidDataException("Next race ticker does not fill the available width.");
             strip._belt.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
             var stride=strip._first.DesiredSize.Width;
+            if (strip._belt.Children.OfType<TextBlock>().Any(copy => copy.Margin.Right != RepeatGap))
+                throw new InvalidDataException("Next race ticker does not leave a gap between each repeated lineup.");
             if (strip._belt.DesiredSize.Width-stride<strip._viewport.ActualWidth)
                 throw new InvalidDataException("Next race ticker leaves a blank region during its repeat cycle.");
         }
@@ -111,7 +116,36 @@ public sealed class NextRaceStrip : Border
         strip.Refresh(); Layout(760);
         if(strip._viewport.ActualWidth<200)
             throw new InvalidDataException("Long next race heading crowds out the scrolling lineup.");
+        // A fresh strip resolves the application's current heading brush,
+        // independently of the white driver text and the theme palette.
+        var resources = Application.Current.Resources;
+        var originalBrush = resources["DashboardNextRaceHeadingBrush"];
+        try
+        {
+            foreach (var (requested, expected) in new (string?, string)[]
+            {
+                (null, AppSettings.DefaultNextRaceHeadingColor),
+                ("#FF9999", "#FF9999"),
+                ("Orange", "#FFA500"),
+                ("not a color", AppSettings.DefaultNextRaceHeadingColor)
+            })
+            {
+                ThemeService.SetNextRaceHeadingColor(requested);
+                var themedStrip = new NextRaceStrip { PreviewProvider = () => preview };
+                themedStrip.Refresh();
+                themedStrip.Measure(new Size(1280, 160));
+                themedStrip.Arrange(new Rect(0, 0, 1280, 160));
+                themedStrip.Reflow();
+                if (themedStrip._heading.Foreground is not SolidColorBrush headingBrush ||
+                    headingBrush.Color != (Color)ColorConverter.ConvertFromString(expected) ||
+                    themedStrip._belt.Children.OfType<TextBlock>().Any(copy =>
+                        copy.Foreground is not SolidColorBrush driverBrush || driverBrush.Color != Colors.White))
+                    throw new InvalidDataException("Next race heading color must be independent of driver text.");
+            }
+        }
+        finally { resources["DashboardNextRaceHeadingBrush"] = originalBrush; }
+
         File.WriteAllText(Path.Combine(output,"Next-Race-Layout-Checks.txt"),
-            "PASS: natural heading width, 12px heading gap, full right-edge viewport, repeat coverage at three widths, long heading wraps.");
+            "PASS: natural heading width, 24px heading gap, 96px lineup repeat gap, full right-edge viewport, repeat coverage at three widths, long heading wraps, independent heading color and invalid-color fallback.");
     }
 }

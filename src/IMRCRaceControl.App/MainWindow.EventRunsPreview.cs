@@ -138,8 +138,9 @@ public partial class MainWindow
             main.CheckPracticeCardLayout(output);
             main.CheckWebsiteConnectionPreview();
             CheckThemedReleaseDialogs(output);
+            main.CheckCompactDisplayPreview(output);
             File.WriteAllText(Path.Combine(output, "Dashboard-Startup-Checks.txt"),
-                "PASS: real dashboard XAML initializes; centered and padded projection columns resolve; current-heat text follows the theme and resets for historical rows; Website Connection panel, independent practice interval, header indicator and custom announcement keybinds validated.");
+                "PASS: real dashboard XAML initializes; centered and padded projection columns resolve; current-heat text follows the theme and resets for historical rows; Website Connection panel, Track Details registration shortcut, independent practice interval and pause, header indicator and custom announcement keybinds validated.");
         }
         finally { main.Close(); }
         Controls.NextRaceStrip.CheckResponsiveLayout(output);
@@ -213,7 +214,7 @@ public partial class MainWindow
         var oldSettings = _settings.OnlinePublishing;
         var oldPanel = _onlinePanel;
         var settings = new OnlinePublishingSettings { OnlineTrackId = "preview", ProtectedUploadKey = "preview-only",
-            Enabled = true, UploadIntervalSeconds = 600 };
+            Enabled = true, UploadIntervalSeconds = 600, PublicTrackSlug = "preview-custom-slug" };
         var panel = new Controls.WebsiteConnectionPanel();
         var dialog = new Dialogs.SettingsDialog(_settings);
         try
@@ -227,6 +228,21 @@ public partial class MainWindow
                 !ReferenceEquals(dialog.WebsiteConnectionContent, panel) ||
                 panel.OnlineIntervalText.Text != "600" || panel.OnlineCompletedOnlyCheck.IsChecked == true || !panel.OnlineIntervalText.IsEnabled)
                 throw new InvalidDataException("Website Connection must open directly in Settings with the saved interval.");
+            if (dialog.FindName("OnlineTrackInfoButton") is not Button ||
+                panel.FindName("OnlineRegisterButton") is not null ||
+                panel.FindName("OnlineUploadKeyBox") is not null ||
+                panel.FindName("OnlineEnableArchiveButton") is not null ||
+                OnlineTrackPageText.Text != "https://live.shopimrc.com/preview-custom-slug" ||
+                !OnlineTrackPageLink.IsEnabled || !OnlineTestConnectionButton.IsEnabled ||
+                panel.OnlinePausePracticeCheck.IsChecked == true)
+                throw new InvalidDataException("Track registration, public URL and practice pause must be separated from upload settings.");
+            var previousMainTab = MainTabs.SelectedItem;
+            var previousTrackTab = TrackInfoTabs.SelectedItem;
+            OpenOnlineTrackDetails();
+            if (MainTabs.SelectedItem != TrackInfoTab || TrackInfoTabs.SelectedItem != TrackDetailsTab)
+                throw new InvalidDataException("Track Info shortcut must select Track Details.");
+            MainTabs.SelectedItem = previousMainTab;
+            TrackInfoTabs.SelectedItem = previousTrackTab;
             dialog.WebsiteConnectionContent = null;
             dialog.WebsiteConnectionContent = panel; // same panel may be opened repeatedly
             foreach (var value in new[] { "0", "601", "1.5", "" })
@@ -241,15 +257,16 @@ public partial class MainWindow
             if (settings.UploadIntervalSeconds != 1 || settings.CompletedRacesOnly)
                 throw new InvalidDataException("One-second live upload choice was not applied.");
             panel.OnlineCompletedOnlyCheck.IsChecked = true;
+            panel.OnlinePausePracticeCheck.IsChecked = true;
             panel.OnlineIntervalText.Text = "30";
             ReadOnlineDataOptions(settings);
-            if (!settings.CompletedRacesOnly || !panel.OnlineIntervalText.IsEnabled || settings.UploadIntervalSeconds != 30)
+            if (!settings.CompletedRacesOnly || !settings.PracticeUploadsPaused || !panel.OnlineIntervalText.IsEnabled || settings.UploadIntervalSeconds != 30)
                 throw new InvalidDataException("Race results-only and a practice interval must work together.");
             panel.OnlineIntervalText.Text = "601";
             try { ReadOnlineDataOptions(settings); throw new InvalidDataException("Results-only mode accepted an invalid practice interval."); }
             catch (ArgumentException) { }
             ReadSavedOnlineSettingsIntoPanel();
-            if (panel.OnlineCompletedOnlyCheck.IsChecked != true || panel.OnlineIntervalText.Text != "30")
+            if (panel.OnlineCompletedOnlyCheck.IsChecked != true || panel.OnlinePausePracticeCheck.IsChecked != true || panel.OnlineIntervalText.Text != "30")
                 throw new InvalidDataException("Both upload options must reload independently.");
             CheckCustomAnnouncementsPreview(dialog);
             void ColorIs(Color color, string state)

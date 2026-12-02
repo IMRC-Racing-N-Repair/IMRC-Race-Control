@@ -171,6 +171,7 @@ public partial class MainWindow
         ChangeLapButton.IsEnabled = completed && DriverLapGrid.SelectedItem is DriverLapViewRow;
         DeleteLapButton.IsEnabled = completed && DriverLapGrid.SelectedItem is DriverLapViewRow;
 
+        DriverLapCorrectionPanel.Visibility = _compactDesktopLayout && !completed ? Visibility.Collapsed : Visibility.Visible;
         LapCorrectionStatusText.Text = completed
             ? "Select a lap to CHANGE/DELETE. ADD inserts after the selected lap; with no selection it appends."
             : "Corrections are available after this race is complete.";

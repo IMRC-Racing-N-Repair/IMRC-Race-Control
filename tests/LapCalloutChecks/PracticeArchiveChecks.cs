@@ -33,7 +33,7 @@ internal static class PracticeArchiveChecks
             foreach(var c in new[]{legacy,later,other})await service.SaveStintAsync(c,c.LastCrossingAt);
             var empty=new HashSet<string>();
             var rows=await service.LoadArchiveCandidatesAsync(track.Id,empty);
-            Check(rows.Count==1 && rows[0].StintId=="new","unassigned legacy and other venues excluded before confirmation");
+            Check(rows.Count==1 && rows[0].StintId=="new","unassigned legacy and other venues excluded before venue backfill");
             Check(await service.AssignLegacyTrackAsync(track)==1,"only unassigned legacy session assigned");
             Check(await service.AssignLegacyTrackAsync(track)==0,"legacy assignment is one-time");
             rows=await service.LoadArchiveCandidatesAsync(track.Id,empty);
@@ -64,9 +64,25 @@ internal static class PracticeArchiveChecks
                 var future=Card("future",track.Id,time.AddDays(1));await service.SaveStintAsync(future,future.LastCrossingAt);
                 var next=(await service.LoadArchiveCandidatesAsync(track.Id,pub.PracticeArchiveDelivered)).Single();
                 Check(next.StintId=="future" && next.PracticeDate=="2026-11-26","future practice automatically eligible under its own day");
+                var futurePayload=OnlineSnapshotBuilder.CapturePracticeArchive(next,await service.LoadLapsAsync(next.StintId));
+                var requestsBeforePause=handler.Bodies.Count;
+                var bytesBeforePause=pub.UploadedBytes;
+                Check(await pub.UploadPracticeArchiveAsync("https://example.com","track","key",track.Id,[futurePayload],practicePaused:true)==0,
+                    "paused archive never transmits even if directly requested");
+                Check(handler.Bodies.Count==requestsBeforePause && pub.UploadedBytes==bytesBeforePause && pub.PracticeArchiveDelivered.Count==2,
+                    "pause retains acknowledgements without network traffic");
+                await pub.CaptureAsync(new OnlineCapture(null, [], 0, 0),track.Id,practicePaused:true);
+                Check(pub.PracticeArchiveDelivered.Count==2,"pausing live snapshots preserves archive acknowledgements");
+                Check((await service.LoadArchiveCandidatesAsync(track.Id,pub.PracticeArchiveDelivered)).Single().StintId=="future",
+                    "paused practice stays saved and eligible for catch-up");
                 pub.UploadLimitBytes=pub.UploadedBytes;
                 try{await pub.UploadPracticeArchiveAsync("https://example.com","track","key",track.Id,[OnlineSnapshotBuilder.CapturePracticeArchive(next,await service.LoadLapsAsync(next.StintId))]);throw new Exception("Archive bypassed meter");}catch(OnlineUploadLimitException){checks++;}
                 Check(!pub.PracticeArchiveDelivered.Contains("future"),"budget-blocked session stays eligible");
+                pub.UploadLimitBytes=0;
+                Check(await pub.UploadPracticeArchiveAsync("https://example.com","track","key",track.Id,[futurePayload])==1,
+                    "practice resume catches up saved session");
+                Check((await service.LoadArchiveCandidatesAsync(track.Id,pub.PracticeArchiveDelivered)).Count==0,
+                    "all acknowledged prior sessions remain deduplicated");
             }
         }
         finally {Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();Directory.Delete(folder,true);}

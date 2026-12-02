@@ -18,6 +18,7 @@ public sealed class OnlineOutboxState
     public long UploadedBytes { get; set; }
     public DateTimeOffset MeterStartedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool CompletedOnly { get; set; }
+    public bool PracticeUploadsPaused { get; set; }
     public string LastGeneratedAt { get; set; } = "";
     public Dictionary<string, string> Delivered { get; set; } = new();
     public HashSet<string> PracticeArchiveDelivered { get; set; } = new(StringComparer.Ordinal);
@@ -80,14 +81,19 @@ public sealed class OnlinePublisher : IDisposable
         await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(_state));
         File.Move(temp, _statePath, true);
     }
-    public async Task CaptureAsync(OnlineCapture capture, string localTrackId, bool force = false, bool completedOnly = false)
+    public async Task CaptureAsync(OnlineCapture capture, string localTrackId, bool force = false, bool completedOnly = false, bool practicePaused = false)
     {
-        if (_state.CompletedOnly != completedOnly)
+        if (_state.CompletedOnly != completedOnly || _state.PracticeUploadsPaused != practicePaused)
         {
             _state.CompletedOnly = completedOnly;
-            // Never replay queued live race content after opting into results-only publishing.
+            _state.PracticeUploadsPaused = practicePaused;
+            // Rebuild pending snapshots from saved race results. Never replay a
+            // queued live race or practice roster after changing its upload policy.
+            // Archive acknowledgements and usage totals are independent.
             _state.Pending.Clear(); _state.Delivered.Clear();
         }
+        if (practicePaused)
+            capture = capture with { Practice = OnlineSnapshotBuilder.CapturePractice(false, [], DateTimeOffset.UtcNow) };
         var now = DateTimeOffset.UtcNow;
         if (DateTimeOffset.TryParse(_state.LastGeneratedAt, out var previous) && now <= previous) now = previous.AddMilliseconds(1);
         var generatedAt = now.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
@@ -113,7 +119,7 @@ public sealed class OnlinePublisher : IDisposable
         }
         await SaveAsync();
     }
-    public async Task<(string Id, string Name)> RegisterAsync(string baseUrl, IMRCRaceControl.Models.TrackProfile track, string key, CancellationToken cancel = default)
+    public async Task<(string Id, string Name, string Slug)> RegisterAsync(string baseUrl, IMRCRaceControl.Models.TrackProfile track, string key, CancellationToken cancel = default)
     {
         var origin = ValidateBaseUrl(baseUrl);
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(origin, "api/register"));
@@ -130,7 +136,7 @@ public sealed class OnlinePublisher : IDisposable
         var data = json.RootElement.GetProperty("data");
         var id = data.GetProperty("id").GetString();
         if (string.IsNullOrWhiteSpace(id)) throw new HttpRequestException("Registration response was incomplete. Click Register Track Online to retry safely.");
-        return (id, data.GetProperty("name").GetString() ?? track.Name);
+        return (id, data.GetProperty("name").GetString() ?? track.Name, OnlineTrackRegistration.ReadPublicSlug(data));
     }
     public async Task<string> TestAsync(string baseUrl, string trackId, string key, string localTrackId, CancellationToken cancel = default)
     {
@@ -140,6 +146,18 @@ public sealed class OnlinePublisher : IDisposable
         EnsureSuccess(response, text);
         using var json = JsonDocument.Parse(text);
         return json.RootElement.GetProperty("data").GetProperty("track").GetProperty("name").GetString() ?? trackId;
+    }
+    // Public track metadata uses no upload credential. Prefer the server's
+    // editable slug to guessing one from the name or exposing the internal ID.
+    public async Task<string> GetPublicTrackSlugAsync(string baseUrl, string trackId, CancellationToken cancel = default)
+    {
+        var origin = ValidateBaseUrl(baseUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, "api/v1/tracks/" + Uri.EscapeDataString(trackId)));
+        using var response = await _http.SendAsync(request, cancel);
+        var text = await response.Content.ReadAsStringAsync(cancel);
+        EnsureSuccess(response, text);
+        using var json = JsonDocument.Parse(text);
+        return OnlineTrackRegistration.ReadPublicSlug(json.RootElement.GetProperty("data"));
     }
     public async Task<int> FlushAsync(string baseUrl, string trackId, string key, CancellationToken cancel = default, Func<bool>? shouldContinue = null)
     {
@@ -162,9 +180,9 @@ public sealed class OnlinePublisher : IDisposable
     // after the server confirms the exact stable stint IDs. A lost response
     // safely retries the same IDs (server must upsert by track + stint).
     public async Task<int> UploadPracticeArchiveAsync(string baseUrl,string trackId,string key,string localTrackId,
-        IReadOnlyList<JsonElement> sessions,CancellationToken cancel=default)
+        IReadOnlyList<JsonElement> sessions,CancellationToken cancel=default, bool practicePaused=false)
     {
-        if(sessions.Count==0)return 0;
+        if(practicePaused || sessions.Count==0)return 0;
         var batch=sessions.Take(50).ToList();
         string body;
         while(true)
@@ -182,7 +200,7 @@ public sealed class OnlinePublisher : IDisposable
         EnsureSuccess(response,text);
         using var json=JsonDocument.Parse(text);
         var accepted=json.RootElement.GetProperty("data").GetProperty("acceptedIds").EnumerateArray()
-            .Select(x=>x.GetString()).Where(x=>x is not null).ToHashSet();
+            .Select(x=>x.GetString()).OfType<string>().ToHashSet();
         var requested=batch.Select(x=>x.GetProperty("id").GetString()!).ToHashSet();
         if(!requested.SetEquals(accepted))throw new HttpRequestException("Practice archive acknowledgement did not match the submitted sessions; retrying safely.");
         var previous=_state.PracticeArchiveDelivered.ToHashSet();
@@ -203,7 +221,7 @@ public sealed class OnlinePublisher : IDisposable
     {
         if (response.IsSuccessStatusCode) return;
         var message = response.StatusCode switch {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Upload key rejected. Check the track ID and key in Track Info.",
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Upload key rejected. Open Track Details and test the registered connection; contact IMRC for credential recovery if needed.",
             HttpStatusCode.Conflict => "Track identity or snapshot conflict. Use the correct track and keep only one race PC publishing to it.",
             HttpStatusCode.RequestEntityTooLarge => "Upload exceeds the server's 2 MB limit.",
             HttpStatusCode.TooManyRequests => "Hosting rate limit reached. Updates remain queued for retry.",

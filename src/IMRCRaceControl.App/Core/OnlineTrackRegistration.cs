@@ -3,6 +3,23 @@ using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Core;
 public static class OnlineTrackRegistration
 {
+    public static string ReadPublicSlug(JsonElement data) =>
+        data.TryGetProperty("slug", out var slug) && slug.ValueKind == JsonValueKind.String && IsPublicSlug(slug.GetString())
+            ? slug.GetString()! : "";
+
+    private static bool IsPublicSlug(string? slug) =>
+        !string.IsNullOrWhiteSpace(slug) && slug.Length <= 200 &&
+        slug.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    public static string? PublicPageUrl(string baseUrl, string? slug)
+    {
+        if (!IsPublicSlug(slug) || !Uri.TryCreate(baseUrl.TrimEnd('/'), UriKind.Absolute, out var origin) ||
+            origin.Scheme != Uri.UriSchemeHttps || origin.AbsolutePath != "/" || origin.UserInfo.Length != 0 ||
+            origin.Query.Length != 0 || origin.Fragment.Length != 0)
+            return null;
+        return new Uri(origin, Uri.EscapeDataString(slug!)).AbsoluteUri;
+    }
+
     public static string BuildBody(TrackProfile track)
     {
         if (!Guid.TryParse(track.Id, out var uuid) || uuid == Guid.Empty) throw new ArgumentException("Save a valid track UUID first.");

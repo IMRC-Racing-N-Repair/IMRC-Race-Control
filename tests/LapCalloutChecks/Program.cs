@@ -306,6 +306,11 @@ Equal(0, audio.Advance(2, 0, true, 4, 5, audioSettings).Count, "Halfway only onc
 var audioRestored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(audioSettings))!;
 Equal(15, audioRestored.RaceLeaderIntervalSeconds, "Audio preferences persist");
 Equal(true, audioRestored.RaceCountdownEnabled, "Countdown preference persists");
+var headingSettings = new AppSettings { DashboardNextRaceHeadingColor = "#FF9999" };
+var headingRestored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(headingSettings))!;
+Equal("#FF9999", headingRestored.DashboardNextRaceHeadingColor, "Custom next race heading color persists");
+Equal("#FFE066", JsonSerializer.Deserialize<AppSettings>("{}")!.DashboardNextRaceHeadingColor, "Old profiles get yellow next race heading");
+Equal(true, headingRestored.DashboardColorsFollowTheme, "Custom next race heading does not disable theme defaults");
 var announcementSettings = new AppSettings { CustomAnnouncementMessages = [" First ", "", "Third", "Fourth", "Fifth"] };
 var restoredAnnouncements = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(announcementSettings))!;
 Equal("First", restoredAnnouncements.CustomAnnouncement(1), "F1 message persisted and trimmed");

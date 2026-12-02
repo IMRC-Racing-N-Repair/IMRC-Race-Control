@@ -13,6 +13,8 @@ public partial class SpectatorDashboardWindow : Window
         InitializeComponent();
 
         _raceControl = raceControl;
+        if (!raceControl.IsPreviewOnly)
+            Services.DesktopWindowScale.Attach(this, SpectatorDpiRoot);
         PopoutZoomSlider.Value = _raceControl.PopoutZoom * 100;
         SpectatorNextRaceStrip.PreviewProvider = _raceControl.GetNextRacePreview;
         SpectatorStandingsGrid.ItemsSource = _raceControl.SpectatorStandings;

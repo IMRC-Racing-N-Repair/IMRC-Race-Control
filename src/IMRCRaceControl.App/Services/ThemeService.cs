@@ -178,6 +178,7 @@ public static class ThemeService
 
         ApplyDashboardColors(colors);
         SetRacePersonalBestColor(settings.DashboardRacePersonalBestColor);
+        SetNextRaceHeadingColor(settings.DashboardNextRaceHeadingColor);
         if (Application.Current is not null)
         {
             SetBrush("DriverCrossingBrush", NormalizeOrDefault(settings.DriverCrossingColor, "#35C76F"));
@@ -190,6 +191,11 @@ public static class ThemeService
     public static void SetRacePersonalBestColor(string? requested)
     {
         SetBrush("DashboardRacePersonalBestBrush", NormalizeOrDefault(requested, "#39FF65"));
+    }
+
+    public static void SetNextRaceHeadingColor(string? requested)
+    {
+        SetBrush("DashboardNextRaceHeadingBrush", NormalizeOrDefault(requested, AppSettings.DefaultNextRaceHeadingColor));
     }
 
     public static void ApplyDashboardColors(DashboardThemeColors colors)

@@ -8,10 +8,8 @@
                 <WrapPanel Margin="0,4,0,2">
                     <Button Content="PUBLISH NOW" x:Name="OnlinePublishButton"/>
                     <Button Content="PAUSE PUBLISHING" x:Name="OnlinePauseButton"/>
-                    <Button Content="OPEN TRACK PAGE" x:Name="OnlineOpenTrackButton"/>
                 </WrapPanel>
-                <TextBlock Text="Website connection and upload settings are saved with the buttons on this page." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                <TextBlock Margin="0,8,0,12" TextWrapping="Wrap" Text="Save your Track Info, then click REGISTER TRACK ONLINE. No login is needed: your track is added, its upload key is saved securely, and publishing starts automatically. Associated lineups, racer display names, results and Series points become public. Only IMRC can modify or delete website tracks. Use one publishing race PC per track."/>
+                <TextBlock Text="Upload settings are saved with APPLY UPLOAD SETTINGS. Publishing can be paused or resumed independently of the local race program." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,14">
                     <StackPanel>
                         <TextBlock Text="UPLOAD DATA" FontSize="15" FontWeight="Bold"/>
@@ -26,7 +24,10 @@
                             <TextBlock Text="seconds (1–600)" VerticalAlignment="Center"/>
                         </StackPanel>
                         <CheckBox x:Name="OnlineCompletedOnlyCheck" Content="Upload results after each race" Margin="0,0,0,6"/>
-                        <TextBlock Text="The interval always applies to live practice. When checked, races upload only after completion (plus changed Series standings). When unchecked, live races also upload at the selected interval. Saved practice history is controlled separately below." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock Text="The interval applies to live practice unless paused. When checked, races upload only after completion (plus changed Series standings). When unchecked, live races also upload at the selected interval." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="OnlinePausePracticeCheck" Content="Pause practice uploads" Margin="0,0,0,6"/>
+                        <TextBlock Text="Pauses live practice and saved practice history only. All completed sessions are automatically backed up to IMRC Live when practice uploads resume; local scoring and race uploads continue." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="OnlinePracticeArchiveStatusText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <WrapPanel VerticalAlignment="Center">
                             <TextBlock Text="Limit (MB)" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBox x:Name="OnlineLimitText" Text="0" Width="80" Margin="0,0,10,0" VerticalContentAlignment="Center" ToolTip="0 = unlimited. Uploads pause before the next request exceeds this budget."/>
@@ -36,30 +37,7 @@
                         <TextBlock Text="0 = unlimited • Since last reset, saved across restarts. Counts upload payloads and retries; excludes network overhead and spectator downloads." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,14">
-                    <StackPanel>
-                        <TextBlock Text="PRACTICE HISTORY" FontSize="15" FontWeight="Bold"/>
-                        <TextBlock Text="Upload saved practice sessions once, then publish future completed sessions automatically. Names and transponder numbers are public when enabled. Practice archive uploads count toward the data limit." TextWrapping="Wrap" Margin="0,6"/>
-                        <WrapPanel>
-                            <Button Content="ENABLE &amp; BACKFILL" x:Name="OnlineEnableArchiveButton"/>
-                            <Button Content="PAUSE PRACTICE ARCHIVE" x:Name="OnlinePauseArchiveButton"/>
-                        </WrapPanel>
-                        <TextBlock x:Name="OnlinePracticeArchiveStatusText" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Button Content="REGISTER TRACK ONLINE" x:Name="OnlineRegisterButton" HorizontalAlignment="Left" Margin="0,0,0,12"/>
-                <TextBlock Text="Website address"/>
-                <TextBox x:Name="OnlineBaseUrlText" Margin="0,4,0,12"/>
-                <TextBlock Text="Online track ID (from the website)"/>
-                <TextBox x:Name="OnlineTrackIdText" Margin="0,4,0,12"/>
-                <TextBlock Text="Upload key (leave blank to keep the saved key)"/>
-                <PasswordBox x:Name="OnlineUploadKeyBox" Margin="0,4,0,12" Padding="8"/>
-                <CheckBox x:Name="OnlineEnabledCheck" Content="Enable website publishing (check and save to resume)" Margin="0,4,0,12"/>
-                <WrapPanel>
-                    <Button Content="TEST CONNECTION / SAVE" x:Name="OnlineSaveButton"/>
-                </WrapPanel>
-                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Results remain public when publishing is paused. Upload keys are encrypted for this Windows user. Internet outages do not stop scoring; pending updates retry automatically while publishing is enabled."/>
-
+                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Previously published results remain public when publishing is paused. Internet outages do not stop scoring; pending updates retry automatically when publishing is enabled."/>
             </StackPanel>
         </ScrollViewer>
 </UserControl>

@@ -2,6 +2,13 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.21
+- Add a compact yellow/orange Next Up race number beside the current race details. Format fastest-lap status with the time first, immediately followed by the driver and lap number; retain ties and recalled results.
+- Make the main and spectator displays independent of Windows DPI scaling, including when moving to a different monitor. Fit initial windows within the monitor work area and use a compact dashboard on smaller screens, retaining the independent race display zoom.
+- Customize the scrolling Next Up heading color in Appearance (yellow default, red preset or custom color), and increase the spacing between repeated racer lists.
+- Move registration and connection testing into Track Info → Track Details; keep a shortcut from Website Connection settings. Display the full server-assigned track page URL and keep the upload key internal with an encrypted local recovery file.
+- Enable automatic practice history backfill and future practice uploads by default. Pause/resume practice live timing and archive uploads independently of race and Series publishing, retaining acknowledged sessions and all local data.
+
 ## 0.17.20
 - Move IMRC Live Website Connection into Settings and add a clickable globe in the upper-right toolbar: green when connected and enabled, pulsing green during transfers, orange when paused or at the data limit, red when disconnected.
 - Set an upload interval from 1–600 seconds (one second remains the default) and independently check Upload results after each race. With that box checked, live practice still uploads at the selected interval, while races upload upon completion. Preserve existing credentials, data limit and practice archive opt-in.

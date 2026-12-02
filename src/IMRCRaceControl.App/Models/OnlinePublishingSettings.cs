@@ -13,8 +13,17 @@ public sealed class OnlinePublishingSettings
         get => _uploadIntervalSeconds;
         set => _uploadIntervalSeconds = Math.Clamp(value, MinimumUploadIntervalSeconds, MaximumUploadIntervalSeconds);
     }
-    // Separate explicit opt-in, scoped to the connected track and server.
+    // Retain the legacy archive scope as a one-time venue-assignment marker,
+    // not as an opt-in or permission to transmit practice data.
     public string PracticeArchiveScope { get; set; } = "";
+    // Missing in older profiles: backfill and live practice are enabled by default.
+    public bool PracticeUploadsPaused { get; set; }
+    public string PublicTrackSlug { get; set; } = "";
+    public bool IsConfiguredForTrack(string localTrackId) =>
+        !string.IsNullOrWhiteSpace(OnlineTrackId) && !string.IsNullOrWhiteSpace(ProtectedUploadKey) &&
+        (string.IsNullOrWhiteSpace(RegistrationTrackUuid) || string.Equals(RegistrationTrackUuid, localTrackId, StringComparison.OrdinalIgnoreCase));
+    public bool CanPublishPractice(string localTrackId) => Enabled && !PracticeUploadsPaused && IsConfiguredForTrack(localTrackId);
+    public bool LivePracticeActive(bool practiceActive) => Enabled && !PracticeUploadsPaused && practiceActive;
     public long UploadLimitMb { get; set; }
     public bool Enabled { get; set; }
     public string BaseUrl { get; set; } = "https://live.shopimrc.com";

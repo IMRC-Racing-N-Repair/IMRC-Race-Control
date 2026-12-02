@@ -175,7 +175,8 @@ public sealed class PracticeHistoryService
         return rows;
     }
 
-    // Only explicit operator confirmation assigns pre-upgrade sessions to a venue.
+    // Automatic backfill assigns only untagged pre-upgrade sessions to the verified home venue.
+    // Already mapped sessions retain their original venue and date.
     public async Task<int> AssignLegacyTrackAsync(TrackProfile track)
     {
         await InitializeAsync();

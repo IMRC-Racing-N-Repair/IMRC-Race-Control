@@ -84,6 +84,7 @@ public partial class MainWindow
         _settings.DashboardFastestLapHighlightColor = dialog.DashboardFastestLapHighlightColor;
         _settings.DashboardNewBestLapHighlightColor = dialog.DashboardNewBestLapHighlightColor;
         _settings.DashboardRacePersonalBestColor = dialog.DashboardRacePersonalBestColor;
+        _settings.DashboardNextRaceHeadingColor = dialog.DashboardNextRaceHeadingColor;
         _settings.DashboardCheckInGlowColor = dialog.DashboardCheckInGlowColor;
         _settings.DashboardMinimumLapGlowColor = dialog.DashboardMinimumLapGlowColor;
         _settings.DashboardMinimumLapGlowSeconds = dialog.DashboardMinimumLapGlowSeconds;
@@ -102,6 +103,8 @@ public partial class MainWindow
             await CheckApplicationUpdatesAsync(manual: true);
         else if (dialog.RequestedApplicationAction == SettingsDialog.ApplicationAction.ManageData)
             DataProtection_Click(this,new RoutedEventArgs());
+        else if (dialog.RequestedApplicationAction == SettingsDialog.ApplicationAction.TrackInfo)
+            OpenOnlineTrackDetails();
     }
 
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

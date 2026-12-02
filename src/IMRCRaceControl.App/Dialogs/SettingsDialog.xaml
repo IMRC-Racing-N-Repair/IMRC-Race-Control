@@ -23,7 +23,10 @@
                 <TextBlock Text="Opening either tool saves your current settings and closes this window. Finish any active race or practice before using these tools." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
             </StackPanel></ScrollViewer></TabItem>
             <TabItem x:Name="WebsiteConnectionTab" Header="WEBSITE CONNECTION">
-                <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                <DockPanel>
+                    <Button x:Name="OnlineTrackInfoButton" DockPanel.Dock="Top" Content="TRACK INFO / REGISTER TRACK ONLINE" Click="TrackInfo_Click" HorizontalAlignment="Left" Margin="16,12,0,0"/>
+                    <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                </DockPanel>
             </TabItem>
             <TabItem Header="RACE INFO DISPLAY"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
                 <TextBlock Text="RACE DASHBOARD" FontWeight="Bold" Margin="0,0,0,12" FontSize="24"/><TextBlock Text="Choose the fields shown on the operator Race Dashboard. Position, car number and driver stay visible." TextWrapping="Wrap" Margin="0,0,0,8"/><ItemsControl ItemsSource="{Binding DashboardColumnOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="180" Margin="0,4,12,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="POP-OUT / WEB" FontSize="24" FontWeight="Bold" Margin="0,26,0,12"/>
@@ -71,6 +74,16 @@
 
                                 <TextBlock Text="Dashboard text" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardTextText"/>
+
+                                <TextBlock Text="NEXT UP race heading (dashboard + pop-out)" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                <TextBox x:Name="DashboardNextRaceHeadingText" TextChanged="DashboardNextRaceHeadingColor_TextChanged" ToolTip="Enter a color name or #RRGGBB; default yellow (#FFE066)"/>
+                                <WrapPanel>
+                                    <Button Content="Yellow" Tag="#FFE066" Click="NextRaceHeadingColorPreset_Click"/>
+                                    <Button Content="Red" Tag="#FF9999" Click="NextRaceHeadingColorPreset_Click"/>
+                                </WrapPanel>
+                                <Border Background="{DynamicResource AccentDarkBrush}" CornerRadius="4" Padding="8,5" Margin="0,4,0,8">
+                                    <TextBlock Text="NEXT UP · Race 2 · 2wd Sct · Q1, Heat 1/1" FontWeight="Bold" Foreground="{DynamicResource DashboardNextRaceHeadingBrush}" TextWrapping="Wrap"/>
+                                </Border>
 
                                 <TextBox x:Name="DashboardHighlightText" Visibility="Collapsed"/>
                                 <TextBlock Text="Driver crossing notice (dashboard + pop-out)" TextWrapping="Wrap"/>

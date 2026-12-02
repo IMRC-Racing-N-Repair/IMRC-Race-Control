@@ -32,11 +32,14 @@
     <Compile Include="../../src/IMRCRaceControl.App/Services/LiveTimeImportReview.cs" Link="LiveTimeImportReview.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceAudioSchedule.cs" Link="RaceAudioSchedule.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/NextRacePreview.cs" Link="NextRacePreview.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/RaceSummaryDisplay.cs" Link="RaceSummaryDisplay.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/DesktopDisplayLayout.cs" Link="DesktopDisplayLayout.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/TrackmateProtocol.cs" Link="TrackmateProtocol.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OnlineTrackRegistration.cs" Link="OnlineTrackRegistration.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OnlineUploadSchedule.cs" Link="OnlineUploadSchedule.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OnlineSnapshotBuilder.cs" Link="OnlineSnapshotBuilder.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Services/OnlinePublisher.cs" Link="OnlinePublisher.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Services/OnlineConnectionRecovery.cs" Link="OnlineConnectionRecovery.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OpenStintDecoder.cs" Link="OpenStintDecoder.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Transport/OpenStintTransport.cs" Link="OpenStintTransport.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Transport/IByteTransport.cs" Link="IByteTransport.cs" />

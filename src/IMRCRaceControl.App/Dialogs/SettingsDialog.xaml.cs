@@ -19,7 +19,7 @@ public partial class SettingsDialog : Window
     }
     public void SelectWebsiteConnection() => WebsiteConnectionTab.IsSelected = true;
 
-    public enum ApplicationAction { None, CheckUpdates, ManageData }
+    public enum ApplicationAction { None, CheckUpdates, ManageData, TrackInfo }
     public ApplicationAction RequestedApplicationAction { get; private set; }
     public bool ApplicationToolsEnabled
     {
@@ -27,6 +27,7 @@ public partial class SettingsDialog : Window
     }
     private void CheckUpdates_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.CheckUpdates,sender,e);
     private void ManageData_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.ManageData,sender,e);
+    private void TrackInfo_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.TrackInfo, sender, e);
     private void OpenApplicationTool(ApplicationAction action,object sender,RoutedEventArgs e)
     {
         RequestedApplicationAction = action;
@@ -94,6 +95,7 @@ public partial class SettingsDialog : Window
     public string DashboardFastestLapHighlightColor { get; private set; } = string.Empty;
     public string DashboardNewBestLapHighlightColor { get; private set; } = string.Empty;
     public string DashboardRacePersonalBestColor { get; private set; } = "#39FF65";
+    public string DashboardNextRaceHeadingColor { get; private set; } = AppSettings.DefaultNextRaceHeadingColor;
     public string DashboardCheckInGlowColor { get; private set; } = string.Empty;
     public string DashboardMinimumLapGlowColor { get; private set; } = string.Empty;
     public double DashboardMinimumLapGlowSeconds { get; private set; } = 1.0;
@@ -175,6 +177,9 @@ public partial class SettingsDialog : Window
         DashboardRacePersonalBestText.Text =
             ThemeService.IsValidColor(settings.DashboardRacePersonalBestColor)
                 ? settings.DashboardRacePersonalBestColor : "#39FF65";
+        DashboardNextRaceHeadingText.Text =
+            ThemeService.IsValidColor(settings.DashboardNextRaceHeadingColor)
+                ? settings.DashboardNextRaceHeadingColor : AppSettings.DefaultNextRaceHeadingColor;
         CrossingStyleCombo.SelectedIndex = settings.DriverCrossingStyle == "Underline" ? 1 : 0;
         DriverCrossingColorText.Text = settings.DriverCrossingColor;
         FinishedStyleCombo.SelectedIndex = settings.FinishedDriverStyle == "Text" ? 1 : settings.FinishedDriverStyle == "None" ? 2 : 0;
@@ -321,6 +326,7 @@ public partial class SettingsDialog : Window
         DashboardAlternateRowsCheck.IsChecked = true;
         SetDashboardColorFields(ThemeService.GetDashboardDefaults(theme));
         DashboardRacePersonalBestText.Text = "#39FF65";
+        DashboardNextRaceHeadingText.Text = AppSettings.DefaultNextRaceHeadingColor;
         ThemeService.Apply(theme);
         ApplyDashboardPreview(theme);
     }
@@ -338,6 +344,18 @@ public partial class SettingsDialog : Window
     {
         if (IsLoaded && ThemeService.IsValidColor(DashboardRacePersonalBestText.Text))
             ThemeService.SetRacePersonalBestColor(DashboardRacePersonalBestText.Text);
+    }
+
+    private void DashboardNextRaceHeadingColor_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (IsLoaded && ThemeService.IsValidColor(DashboardNextRaceHeadingText.Text))
+            ThemeService.SetNextRaceHeadingColor(DashboardNextRaceHeadingText.Text);
+    }
+
+    private void NextRaceHeadingColorPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.Tag is string color)
+            DashboardNextRaceHeadingText.Text = color;
     }
 
     private void DashboardColorPreview_TextChanged(object sender, TextChangedEventArgs e)
@@ -394,6 +412,7 @@ public partial class SettingsDialog : Window
 
         ThemeService.ApplyDashboardColors(colors);
         ThemeService.SetRacePersonalBestColor(DashboardRacePersonalBestText.Text);
+        ThemeService.SetNextRaceHeadingColor(DashboardNextRaceHeadingText.Text);
     }
 
     private bool CurrentFieldsMatchThemeDefaults(AppTheme theme) =>
@@ -472,6 +491,11 @@ public partial class SettingsDialog : Window
             MessageBox.Show(this, "Enter a valid new race PB text color (example: #39FF65).", "Dashboard colors", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (!ThemeService.IsValidColor(DashboardNextRaceHeadingText.Text.Trim()))
+        {
+            MessageBox.Show(this, "Enter a valid NEXT UP heading color (example: #FFE066).", "Dashboard colors", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         if (dashboardColors.Any(c => !ThemeService.IsValidColor(c)))
         {
             MessageBox.Show(this,
@@ -526,6 +550,7 @@ public partial class SettingsDialog : Window
             DashboardFastestLapHighlightColor = dashboardColors[6];
             DashboardNewBestLapHighlightColor = dashboardColors[7];
             DashboardRacePersonalBestColor = DashboardRacePersonalBestText.Text.Trim();
+            DashboardNextRaceHeadingColor = DashboardNextRaceHeadingText.Text.Trim();
             DashboardCheckInGlowColor = dashboardColors[8];
             DashboardMinimumLapGlowColor = dashboardColors[9];
             DashboardPositionUpColor = dashboardColors[10];
@@ -593,6 +618,7 @@ public partial class SettingsDialog : Window
             DashboardPositionSameColor);
         ThemeService.ApplyDashboardColors(savedPreview);
         ThemeService.SetRacePersonalBestColor(DashboardRacePersonalBestColor);
+        ThemeService.SetNextRaceHeadingColor(DashboardNextRaceHeadingColor);
 
         DialogResult = true;
     }
