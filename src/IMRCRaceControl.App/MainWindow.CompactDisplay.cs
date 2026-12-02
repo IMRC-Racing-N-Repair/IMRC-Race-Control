@@ -42,9 +42,9 @@ public partial class MainWindow
         MainTabs.SelectedItem = RaceTab;
         RaceNoEventMessage.Visibility = Visibility.Collapsed;
         RaceDashboardContent.Visibility = Visibility.Visible;
-        MainNextRaceStrip.PreviewProvider = () => new NextRacePreview("NEXT UP · Race 2 · 2wd Sct · Q1, Heat 1/1", "1  Benton     •     2  Aaron Patterson") { RaceNumber=2 };
-        QueueCurrentStatusText.Text = "Losi Nascar · Q1 · Heat 1";
-        QueueCompactNextText.Text = "Next Up: Race 2";
+        MainNextRaceStrip.PreviewProvider = () => new NextRacePreview("NEXT UP · Race 2 · 2wd Sct · Q1, Heat 1/1", "1  Benton     •     2  Aaron Patterson") { RaceNumber=2, ClassName="2wd Sct" };
+        QueueCurrentStatusText.Text = "Current: Losi Nascar";
+        QueueCompactNextText.Text = "Next Up: 2wd Sct";
         QueueCompactNextText.Visibility = Visibility.Visible;
         FastestSessionText.Text = "Fastest: 5.251 Joshua Charles (L3)";
         MinWidth = 0;

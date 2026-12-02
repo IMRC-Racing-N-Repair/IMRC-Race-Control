@@ -186,7 +186,7 @@ public partial class MainWindow
                                 (sessions.Count == 0 ? "No races built yet" : "Event queue complete");
         QueueCurrentStatusText.Text = displayedCurrent is null
             ? (sessions.Count == 0 ? "Build rounds or mains in Event Setup." : "No race selected.")
-            : DescribeQueueSession(displayedCurrent);
+            : $"Current: {displayedCurrent.ClassName}";
         RefreshCompactNextRaceLabel();
 
         QueueNextText.Text = next?.Name ?? "—";

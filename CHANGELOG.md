@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.21
+- Show current and upcoming class names in the compact race navigation summary.
 - Add a compact yellow/orange Next Up race number beside the current race details. Format fastest-lap status with the time first, immediately followed by the driver and lap number; retain ties and recalled results.
 - Make the main and spectator displays independent of Windows DPI scaling, including when moving to a different monitor. Fit initial windows within the monitor work area and use a compact dashboard on smaller screens, retaining the independent race display zoom.
 - Customize the scrolling Next Up heading color in Appearance (yellow default, red preset or custom color), and increase the spacing between repeated racer lists.

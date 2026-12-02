@@ -12,7 +12,7 @@ internal static class NextRaceChecks
         var races=new[]{next,skipped,current};
         var preview=NextRacePreview.Build(races,"a");
         Check(preview.Heading.Contains("Race 2 · Stock · Q1, Heat 2/2"),"queue order and skipped races");
-        Check(preview.CompactHeading=="Next Up: Race 2","compact summary uses the same actual next race number");
+        Check(preview.CompactHeading=="Next Up: Stock","compact summary uses the actual next class name");
         Check(preview.Names.StartsWith("1  Yoshi")&&preview.Names.EndsWith("2  Mike"),"car order and display names");
         current.ProgressStatus=EventSessionStatus.Completed;
         Check(NextRacePreview.Build(races,"a")==preview,"finished screen retains upcoming lineup");
@@ -27,7 +27,7 @@ internal static class NextRaceChecks
         var main=NextRacePreview.Build(races,"a");
         Check(main.Heading.Contains("M2, A-Main 2/3"),"main labels and round transition");
         Check(main.Names=="Lineup pending","unfilled main");
-        Check(main.CompactHeading=="Next Up: Race 2","compact next race follows mains");
+        Check(main.CompactHeading=="Next Up: Stock","compact next race follows mains");
 
         var first = new StandingRow { DriverName="Joshua Charles", BestLap="5.251", BestLapNumber="3", IsFastestLap=true };
         var second = new StandingRow { DriverName="Benton", BestLap="5.251", BestLapNumber="7", IsFastestLap=true };
