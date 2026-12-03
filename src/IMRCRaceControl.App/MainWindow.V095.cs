@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Core;
 
 namespace IMRCRaceControl;
 
@@ -627,6 +628,9 @@ public partial class MainWindow
     internal bool SpectatorIsPractice => _finishedSpectatorFrame is null && _practiceActive;
     internal ObservableCollection<StandingRow> SpectatorStandings => _finishedSpectatorFrame?.Rows ?? Standings;
     internal ObservableCollection<RoundProjectionRow> SpectatorRoundPositions => _finishedSpectatorFrame?.Positions ?? RoundProjectionRows;
+
+    internal SpectatorHeaderDetails SpectatorHeader => _finishedSpectatorFrame?.Details ??
+        (SpectatorIsPractice ? SpectatorHeaderDetails.Practice(VisiblePracticeCards.Count) : SpectatorHeaderDetails.ForSession(_loadedSession));
 
     internal string SpectatorRaceHeader => _finishedSpectatorFrame?.Header ?? (
         _loadedSession is null

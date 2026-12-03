@@ -79,17 +79,19 @@ public partial class SpectatorDashboardWindow : Window
         SpectatorHeader.Visibility = showIdentity || showClock ? Visibility.Visible : Visibility.Collapsed;
         SpectatorIdentityPanel.Visibility = showIdentity ? Visibility.Visible : Visibility.Collapsed;
         SpectatorClockPanel.Visibility = showClock ? Visibility.Visible : Visibility.Collapsed;
-        SpectatorIdentityColumn.Width = new GridLength(showIdentity ? 3 : 0, GridUnitType.Star);
-        SpectatorClockColumn.Width = new GridLength(showClock ? 2 : 0, GridUnitType.Star);
+        SpectatorIdentityColumn.Width = new GridLength(showIdentity ? 1 : 0, GridUnitType.Star);
+        SpectatorClockColumn.Width = new GridLength(showClock ? 1 : 0, GridUnitType.Star);
         SpectatorClockPanel.BorderThickness = new Thickness(showIdentity && showClock ? 1 : 0, 0, 0, 0);
-        if (practice)
-        {
-            RaceHeaderText.Text = "PRACTICE";
-            RaceSubheaderText.Text = $"{_raceControl.VisiblePracticeCards.Count} active drivers";
-            return;
-        }
-        RaceHeaderText.Text = _raceControl.SpectatorRaceHeader;
-        RaceSubheaderText.Text = _raceControl.SpectatorRaceSubheader;
+        var details = _raceControl.SpectatorHeader;
+        RaceHeaderText.Text = details.ClassName;
+        RaceSubheaderText.Text = details.Detail;
+        RaceSubheaderText.Visibility = string.IsNullOrEmpty(details.Detail) ? Visibility.Collapsed : Visibility.Visible;
+        SpectatorRoundText.Text = details.Round;
+        SpectatorHeatText.Text = details.Heat;
+        SpectatorRaceNumberText.Text = details.RaceNumber;
+        SpectatorTopLabels.Visibility = showIdentity && !string.IsNullOrEmpty(details.Round) ? Visibility.Visible : Visibility.Collapsed;
+        SpectatorRaceNumberText.Visibility = showIdentity && !string.IsNullOrEmpty(details.RaceNumber) ? Visibility.Visible : Visibility.Collapsed;
+        if (practice) return;
         ClockCaptionText.Text = _raceControl.SpectatorShowsLapProgress ? "LAP PROGRESS" : "MASTER CLOCK";
         MasterClockText.Text = _raceControl.SpectatorMasterClock;
         ProjectionInfoText.Text = _raceControl.SpectatorProjectionText;

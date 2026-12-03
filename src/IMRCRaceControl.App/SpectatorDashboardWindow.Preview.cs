@@ -67,12 +67,15 @@ public partial class SpectatorDashboardWindow
                     throw new InvalidDataException("Driver cells should contain only driver names.");
             }
             var headerWidth = screen.Width;
-            var originalTitle = screen.RaceHeaderText.Text;
-            var originalSubtitle = screen.RaceSubheaderText.Text;
-            var originalClock = screen.MasterClockText.Text;
             screen._refreshTimer.Stop();
-            screen.RaceHeaderText.Text = "Q1  •  RACE 2  •  HEAT 1";
-            screen.RaceSubheaderText.Text = "2wd Sct Q1 — Long Class Name";
+            screen.RaceHeaderText.Text = "2wd Sct — Long Class Name";
+            screen.RaceSubheaderText.Text = "";
+            screen.RaceSubheaderText.Visibility = Visibility.Collapsed;
+            screen.SpectatorRoundText.Text = "Q1";
+            screen.SpectatorHeatText.Text = "HEAT 1";
+            screen.SpectatorRaceNumberText.Text = "RACE #2";
+            screen.SpectatorTopLabels.Visibility = Visibility.Visible;
+            screen.SpectatorRaceNumberText.Visibility = Visibility.Visible;
             screen.ClockCaptionText.Text = "LAP PROGRESS";
             screen.MasterClockText.Text = "Laps 999/999";
             foreach (var width in new[] { 1600d, 1050d })
@@ -82,17 +85,25 @@ public partial class SpectatorDashboardWindow
                 screen.SpectatorHeader.LayoutTransform = new ScaleTransform(zoom, zoom);
                 screen.UpdateLayout();
                 var header = screen.SpectatorHeader;
-                var identity = screen.RaceHeaderText.TransformToAncestor(header).TransformBounds(new Rect(screen.RaceHeaderText.RenderSize));
-                var clock = screen.MasterClockText.TransformToAncestor(header).TransformBounds(new Rect(screen.MasterClockText.RenderSize));
-                if (identity.IsEmpty || clock.IsEmpty || identity.Left < 0 || identity.Right > clock.Left ||
-                    clock.Right > header.ActualWidth + 1 || header.ActualHeight > 100)
-                    throw new InvalidDataException("Spectator header does not fit both race identity and clock in a compact row.");
+                Rect Bounds(FrameworkElement element) =>
+                    element.TransformToAncestor(header).TransformBounds(new Rect(element.RenderSize));
+                var identity = Bounds(screen.RaceHeaderText);
+                var clock = Bounds(screen.MasterClockText);
+                var round = Bounds(screen.SpectatorRoundText);
+                var heat = Bounds(screen.SpectatorHeatText);
+                var raceNumber = Bounds(screen.SpectatorRaceNumberText);
+                var middle = header.ActualWidth / 2;
+                if (identity.IsEmpty || clock.IsEmpty || identity.Left < 0 || identity.Right > middle + 1 ||
+                    clock.Left < middle - 1 || clock.Right > header.ActualWidth + 1 || header.ActualHeight > 105 ||
+                    Math.Abs((identity.Left + identity.Right) / 2 - header.ActualWidth / 4) > 12 ||
+                    Math.Abs((clock.Left + clock.Right) / 2 - header.ActualWidth * 3 / 4) > 12 ||
+                    round.Left > 12 || round.Bottom > identity.Top + 1 ||
+                    Math.Abs((heat.Left + heat.Right) / 2 - middle) > 2 || heat.Bottom > identity.Top + 1 ||
+                    raceNumber.Right < header.ActualWidth - 12 || raceNumber.Top < clock.Bottom - 1)
+                    throw new InvalidDataException("Spectator class, clock, round, heat and race number must fit their respective header positions.");
             }
             screen.Width = headerWidth;
             screen.SpectatorHeader.LayoutTransform = Transform.Identity;
-            screen.RaceHeaderText.Text = originalTitle;
-            screen.RaceSubheaderText.Text = originalSubtitle;
-            screen.MasterClockText.Text = originalClock;
             screen.RefreshHeader();
             screen.UpdateLayout();
             var shot=new RenderTargetBitmap((int)Math.Ceiling(screen.ActualWidth),(int)Math.Ceiling(screen.ActualHeight),96,96,PixelFormats.Pbgra32);

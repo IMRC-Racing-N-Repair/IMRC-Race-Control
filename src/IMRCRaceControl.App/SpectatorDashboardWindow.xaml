@@ -30,36 +30,55 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1"
                 CornerRadius="0"
-                Padding="10"
+                Padding="10,4"
                 Margin="0,0,0,7">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="SpectatorIdentityColumn" Width="3*"/>
-                    <ColumnDefinition x:Name="SpectatorClockColumn" Width="2*"/>
+                    <ColumnDefinition x:Name="SpectatorIdentityColumn" Width="*"/>
+                    <ColumnDefinition x:Name="SpectatorClockColumn" Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Viewbox x:Name="SpectatorIdentityPanel" Stretch="Uniform" StretchDirection="DownOnly"
-                         HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,12,0">
+                <Grid x:Name="SpectatorTopLabels" Grid.ColumnSpan="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SpectatorRoundText" Text="" FontSize="14" FontWeight="Bold"
+                               Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="SpectatorHeatText" Grid.Column="1" Text="" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"/>
+                </Grid>
+                <Viewbox x:Name="SpectatorIdentityPanel" Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
                     <StackPanel>
                         <TextBlock x:Name="RaceHeaderText" Text="NO RACE SELECTED"
-                                   FontSize="30" FontWeight="Bold"/>
+                                   TextAlignment="Center" FontSize="34" FontWeight="Bold"/>
                         <TextBlock x:Name="RaceSubheaderText" Text="Load a race from Race Control"
-                                   FontSize="19" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                                   TextAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource MutedBrush}"/>
                     </StackPanel>
                 </Viewbox>
-                <Border x:Name="SpectatorClockPanel" Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1,0,0,0" Padding="12,0,8,0">
+                <Border x:Name="SpectatorClockPanel" Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1,0,0,0" Padding="8,0">
                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly"
-                             HorizontalAlignment="Right" VerticalAlignment="Center">
+                             HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel>
-                            <TextBlock x:Name="ClockCaptionText" Text="MASTER CLOCK"
-                                       TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"
+                            <TextBlock x:Name="ClockCaptionText" Text="MASTER CLOCK" FontSize="11"
+                                       TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                                        FontWeight="SemiBold"/>
                             <TextBlock x:Name="MasterClockText" Text="0:00.0"
-                                       TextAlignment="Right" FontSize="38" FontWeight="Bold"/>
+                                       TextAlignment="Center" FontSize="36" FontWeight="Bold"/>
                         </StackPanel>
                     </Viewbox>
                 </Border>
+                <TextBlock x:Name="SpectatorRaceNumberText" Grid.Row="2" Grid.ColumnSpan="2" Text=""
+                           HorizontalAlignment="Right" FontSize="14" FontWeight="Bold"
+                           Foreground="{DynamicResource MutedBrush}"/>
             </Grid>
         </Border>
 

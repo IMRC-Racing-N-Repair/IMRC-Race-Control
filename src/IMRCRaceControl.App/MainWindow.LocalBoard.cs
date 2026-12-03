@@ -70,7 +70,9 @@ public partial class MainWindow
         if (_finishedSpectatorFrame is not null) return ApplyWebDisplayPreferences(_finishedSpectatorFrame.WebJson);
         string Color(string key) => (TryFindResource(key) as System.Windows.Media.SolidColorBrush)?.Color.ToString() is string c ? "#"+c[^6..] : "#ffffff";
         var keys = new[]{"AccentDarkBrush","DashboardBackgroundBrush","DashboardPanelBrush","DashboardRowBrush","DashboardAlternateRowBrush","DashboardTextBrush","DashboardCheckInGlowBrush","DashboardMinimumLapGlowBrush","DriverCrossingBrush","DashboardFastestLapHighlightBrush","DashboardFastestLapHighlightTextBrush","DashboardNewBestLapHighlightBrush","DashboardNewBestLapHighlightTextBrush","FinishedDriverBrush","FinishedDriverContrastBrush","DashboardPositionUpBrush","DashboardPositionDownBrush","DashboardPositionSameBrush"};
+        var header = SpectatorHeader;
         return ApplyWebDisplayPreferences(JsonSerializer.Serialize(new {
+            className=header.ClassName, sessionDetail=header.Detail, roundLabel=header.Round, heatLabel=header.Heat, raceLabel=header.RaceNumber,
             title=SpectatorIsPractice?"PRACTICE":SpectatorRaceHeader, subtitle=SpectatorRaceSubheader,
             clock=SpectatorIsPractice?"":SpectatorMasterClock, clockCaption=SpectatorShowsLapProgress?"LAP PROGRESS":"MASTER CLOCK", state=SpectatorRaceState, practice=SpectatorIsPractice,
             next=GetNextRacePreview(), trackRecord=SpectatorTrackRecordNotice, colors=keys.ToDictionary(k=>k,Color),
