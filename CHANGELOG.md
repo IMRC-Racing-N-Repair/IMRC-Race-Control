@@ -3,7 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.22
-- Center the class in the left half and lap progress/clock in the right half of spectator and local web headers, with round at top left, heat/main above center and race number at bottom right; retain existing data and visibility settings. Fit the Race page clock to its available width on smaller displays.
+- Center the enlarged class name in the left half and lap progress/clock in the right half of spectator and local web headers, with round at top left, heat/main above center and race number at bottom right; retain existing data and visibility settings. Fit the Race page clock to its available width on smaller displays.
 - Track records now rank completed races by most laps, then lowest elapsed time, separated by timed duration or lap target. Record announcements and printouts use the same metric.
 - Add Race Director settings with optional automatic next-race loading (default on; 15–600 seconds, default 120), and show negative elapsed seconds when a race completes. Never start the next race automatically.
 - Make Gap Ahead respect selected dashboard and spectator columns. Keep unknown transponder hits queued without interrupting other windows; highlight each transponder on a new crossing.

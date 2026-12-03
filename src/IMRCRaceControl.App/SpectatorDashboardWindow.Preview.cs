@@ -68,6 +68,8 @@ public partial class SpectatorDashboardWindow
             }
             var headerWidth = screen.Width;
             screen._refreshTimer.Stop();
+            if (screen.RaceHeaderText.FontSize < screen.MasterClockText.FontSize * 1.5)
+                throw new InvalidDataException("Spectator class name must be substantially larger than the clock.");
             screen.RaceHeaderText.Text = "2wd Sct — Long Class Name";
             screen.RaceSubheaderText.Text = "";
             screen.RaceSubheaderText.Visibility = Visibility.Collapsed;
@@ -94,7 +96,7 @@ public partial class SpectatorDashboardWindow
                 var raceNumber = Bounds(screen.SpectatorRaceNumberText);
                 var middle = header.ActualWidth / 2;
                 if (identity.IsEmpty || clock.IsEmpty || identity.Left < 0 || identity.Right > middle + 1 ||
-                    clock.Left < middle - 1 || clock.Right > header.ActualWidth + 1 || header.ActualHeight > 105 ||
+                    clock.Left < middle - 1 || clock.Right > header.ActualWidth + 1 || header.ActualHeight > 120 ||
                     Math.Abs((identity.Left + identity.Right) / 2 - header.ActualWidth / 4) > 12 ||
                     Math.Abs((clock.Left + clock.Right) / 2 - header.ActualWidth * 3 / 4) > 12 ||
                     round.Left > 12 || round.Bottom > identity.Top + 1 ||

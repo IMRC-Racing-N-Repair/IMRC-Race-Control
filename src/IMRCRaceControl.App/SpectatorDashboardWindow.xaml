@@ -57,7 +57,7 @@
                          HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
                     <StackPanel>
                         <TextBlock x:Name="RaceHeaderText" Text="NO RACE SELECTED"
-                                   TextAlignment="Center" FontSize="34" FontWeight="Bold"/>
+                                   TextAlignment="Center" FontSize="56" FontWeight="Bold"/>
                         <TextBlock x:Name="RaceSubheaderText" Text="Load a race from Race Control"
                                    TextAlignment="Center" FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource MutedBrush}"/>
