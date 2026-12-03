@@ -197,24 +197,9 @@ public static class RaceReports
 
     public static string BestQualifyingResult(RaceDayEventDefinition ev, string classId, string driverId)
     {
-        if (string.IsNullOrWhiteSpace(driverId) || driverId.StartsWith("unknown:",StringComparison.OrdinalIgnoreCase)) return "—";
-        var runs=new List<(int Laps,double Seconds,string Time,int Round)>();
-        foreach(var session in ev.Sessions.Where(s=>s.ClassId==classId && s.SessionType==SessionType.Qualifying && s.ProgressStatus==EventSessionStatus.Completed))
-        {
-            var entrants=session.Entrants.Where(e=>e.DriverId==driverId).ToList();
-            if(entrants.Count!=1 || session.Entrants.Count(e=>e.CarNumber==entrants[0].CarNumber)!=1)continue;
-            var results=session.Results.Where(r=>r.CarNumber==entrants[0].CarNumber).ToList();
-            if(results.Count!=1 || results[0].Laps<=0)continue;
-            var result=results[0];
-            var parts=result.TotalTime.Split(':');
-            double seconds=0;bool valid=true;
-            foreach(var part in parts) { if(!double.TryParse(part,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)||!double.IsFinite(v)||v<0){valid=false;break;}seconds=seconds*60+v; }
-            if(!valid) seconds=session.Laps.Where(l=>l.CarNumber==entrants[0].CarNumber).Select(l=>l.Elapsed.TotalSeconds).DefaultIfEmpty(double.MaxValue).Max();
-            runs.Add((result.Laps,seconds,result.TotalTime,session.Round));
-        }
-        if(runs.Count==0)return "—";
-        var best=runs.OrderByDescending(r=>r.Laps).ThenBy(r=>r.Seconds).ThenBy(r=>r.Round).First();
-        return $"{best.Laps} / {best.Time} ({best.Round})";
+        var run = OverallQualifyingSeed.BestRuns(ev.Sessions, classId)
+            .FirstOrDefault(r => string.Equals(r.DriverId, driverId, StringComparison.OrdinalIgnoreCase));
+        return run is null ? "—" : $"{run.LapsTime} ({run.Round})";
     }
 
     private static string Number(decimal n) => n.ToString("0.##");
@@ -237,8 +222,22 @@ public static class RaceReports
             var raceHeading = $"RACE #{s.RaceNumber} - {s.ClassName} - " +
                 (s.SessionType == SessionType.Race ? $"{s.HeatMainDisplay}-MAIN" : $"HEAT {s.Heat}");
             if(s.CombinedRaceId.Length>0)raceHeading += " • COMBINED — " + string.Join(" + ",CombinedRaces.Members(ev.Sessions,s).Select(m=>m.ClassName).Distinct()) + " (scored separately)";
-            report.Sections.Add(new ReportSection(raceHeading, ["Car","Driver","Transponder",s.SessionType == SessionType.Qualifying ? "Best qual · laps / time" : "Last round · laps / time","Rating / SR"],
-                s.Entrants.OrderBy(e=>e.CarNumber).Select(e=>new[] { CombinedRaces.TrackCar(ev.Sessions,s,e.CarNumber).ToString(),e.DisplayName,rentalLabels.Format(e.TransponderId),s.SessionType == SessionType.Qualifying ? BestQualifyingResult(ev,s.ClassId,e.DriverId) : PreviousRoundResult(ev,s,e.DriverId),RatingFor(s,e) }).ToList(),
+            var previous = s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.PreviousRound;
+            var runs = OverallQualifyingSeed.BestRuns(ev.Sessions, s.ClassId,
+                s.SessionType == SessionType.Qualifying ? s.Round : null, previous ? s.Round - 1 : null);
+            var ranks = runs.Select((run, index) => (run, rank: index + 1))
+                .ToDictionary(x => x.run.DriverId, StringComparer.OrdinalIgnoreCase);
+            string SeedResult(SessionEntrant e)
+            {
+                if (s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.Ranked)
+                    return e.SeedRank > 0 ? e.SeedRank.ToString() : "—";
+                if (!ranks.TryGetValue(e.DriverId, out var result)) return "—";
+                return $"#{result.rank} · {result.run.LapsTime} (Q{result.run.Round})";
+            }
+            var seedHeader = s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.Ranked
+                ? "Rank" : previous ? $"Q{s.Round - 1} · laps / time" : "Best qual · laps / time";
+            report.Sections.Add(new ReportSection(raceHeading, ["Car","Driver","Transponder",seedHeader,"Rating / SR"],
+                s.Entrants.OrderBy(e=>e.CarNumber).Select(e=>new[] { CombinedRaces.TrackCar(ev.Sessions,s,e.CarNumber).ToString(),e.DisplayName,rentalLabels.Format(e.TransponderId),SeedResult(e),RatingFor(s,e) }).ToList(),
                 RoundHeading: roundHeading, ClassColor: classes?.FirstOrDefault(c => c.Id == s.ClassId)?.PrintColor ?? ClassPrintColors.Choices[0].Hex, RaceNumber: s.RaceNumber));
         }
         return report;

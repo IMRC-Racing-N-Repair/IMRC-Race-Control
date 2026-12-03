@@ -51,7 +51,7 @@ public sealed partial class TrackRecordsView : UserControl
         var root = new DockPanel { Margin=new Thickness(18) }; Content=root;
         var top = new StackPanel(); DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
         top.Children.Add(new TextBlock { Text="TRACK RECORDS", FontSize=24, FontWeight=FontWeights.Bold });
-        top.Children.Add(new TextBlock { Text="Select a track to see and print its own records. Records use the fastest valid lap per driver and class from completed qualifying and mains.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
+        top.Children.Add(new TextBlock { Text="Select a track to see and print its own records. Records use the best completed laps/time per driver, grouped by class and race duration or lap target.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
         var filters = new WrapPanel(); top.Children.Add(filters);
         void Field(string title,FrameworkElement control)
         {
@@ -106,7 +106,7 @@ public sealed partial class TrackRecordsView : UserControl
         var selected = (_classes.SelectedItem as Choice)?.Id;
         _refreshing = true;
         var choices = new List<Choice> { new(null,"All classes") };
-        choices.AddRange(GetRecords(track,data,10).Select(c=>new Choice(c.Id,c.Name)));
+        choices.AddRange(GetRecords(track,data,10).DistinctBy(c=>c.Id, StringComparer.OrdinalIgnoreCase).Select(c=>new Choice(c.Id,c.Name)));
         _classes.ItemsSource=choices; _classes.SelectedItem=choices.FirstOrDefault(c=>c.Id==selected)??choices[0];
         _refreshing = false;
         Render();
@@ -121,7 +121,7 @@ public sealed partial class TrackRecordsView : UserControl
         var selectedClassId = (_classes.SelectedItem as Choice)?.Id;
         var classes=GetRecords(track,data,count)
             .Where(c => selectedClassId is null || string.Equals(c.Id,selectedClassId,StringComparison.OrdinalIgnoreCase))
-            .Select(c => new TrackRecordClass(c.Id,c.Name,c.Color,c.Records.Take(count).ToList()))
+            .Select(c => new TrackRecordClass(c.Id,c.Name,c.Color,c.Records.Take(count).ToList(),c.Format))
             .ToList();
         _report=TrackRecords.Report(track.Name,classes,count); _print.IsEnabled=classes.Count>0;
         var unassigned=data.Events.Count(e=>e.Track is null && e.Sessions.Any(s=>s.ProgressStatus==EventSessionStatus.Completed));
@@ -130,9 +130,9 @@ public sealed partial class TrackRecordsView : UserControl
         if(classes.Count==0) _records.Children.Add(new TextBlock { Text="No completed races recorded at this track yet.", TextWrapping=TextWrapping.Wrap });
         foreach(var c in classes)
         {
-            var heading=new TextBlock { Text=c.Name.ToUpperInvariant(), FontSize=18, FontWeight=FontWeights.Bold, Margin=new Thickness(10,4,0,4) };
+            var heading=new TextBlock { Text=c.Name.ToUpperInvariant()+(string.IsNullOrEmpty(c.Format) ? "" : " • "+c.Format), FontSize=18, FontWeight=FontWeights.Bold, Margin=new Thickness(10,4,0,4) };
             _records.Children.Add(new Border { Child=heading, BorderThickness=new Thickness(5,0,0,0), BorderBrush=(Brush)new BrushConverter().ConvertFromString(c.Color)!, Margin=new Thickness(0,12,0,8) });
-            if(c.Records.Count==0) { _records.Children.Add(new TextBlock { Text="No completed race laps recorded at this track yet.", Margin=new Thickness(10,0,0,16) }); continue; }
+            if(c.Records.Count==0) { _records.Children.Add(new TextBlock { Text="No completed race results recorded at this track yet.", Margin=new Thickness(10,0,0,16) }); continue; }
             // Show only the podium on-screen. The full selected top-N remains in
             // _report for printing/PDF, so historical records are never discarded.
             var grid=new DataGrid { ItemsSource=c.Records.Take(3).ToList(), AutoGenerateColumns=false, IsReadOnly=true, CanUserAddRows=false, CanUserSortColumns=false, CanUserReorderColumns=false, HeadersVisibility=DataGridHeadersVisibility.Column, GridLinesVisibility=DataGridGridLinesVisibility.Horizontal, Margin=new Thickness(0,0,0,16) };
@@ -148,7 +148,7 @@ public sealed partial class TrackRecordsView : UserControl
             grid.SetResourceReference(DataGrid.RowBackgroundProperty,"PageBrush"); grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty,"PanelAltBrush");
             void Col(string title,string path,DataGridLength width)=>grid.Columns.Add(new DataGridTextColumn { Header=title, Binding=new Binding(path), Width=width });
             Col("#","Rank",45); Col("DRIVER","Driver",new DataGridLength(2,DataGridLengthUnitType.Star));
-            Col("LAP TIME (s)","TimeDisplay",110); Col("EVENT DATE","DateDisplay",110); Col("EVENT","Event",new DataGridLength(2,DataGridLengthUnitType.Star));
+            Col("LAPS / TIME","LapsTimeDisplay",145); Col("EVENT DATE","DateDisplay",110); Col("EVENT","Event",new DataGridLength(2,DataGridLengthUnitType.Star));
             _records.Children.Add(grid);
         }
     }

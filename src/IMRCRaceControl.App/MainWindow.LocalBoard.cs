@@ -29,6 +29,8 @@ public partial class MainWindow
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
         node["columns"] = JsonSerializer.SerializeToNode(SpectatorColumns);
+        if (RaceDirectorElapsedSeconds(DateTimeOffset.Now) is int seconds)
+            node["clock"] = $"-{seconds}";
         node["showOverall"] = ShowSpectatorOverall;
         node["showHeader"] = ShowSpectatorHeader;
         node["showClock"] = ShowSpectatorClock;

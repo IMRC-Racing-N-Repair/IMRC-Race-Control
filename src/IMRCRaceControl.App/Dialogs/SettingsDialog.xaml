@@ -28,6 +28,13 @@
                     <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </DockPanel>
             </TabItem>
+            <TabItem Header="RACE DIRECTOR"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+                <TextBlock Text="RACE DIRECTOR" FontSize="24" FontWeight="Bold" Margin="0,0,0,12"/>
+                <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" Margin="0,0,0,12"/>
+                <TextBlock Text="Delay after race completion (15–600 seconds)"/>
+                <TextBox x:Name="AutoAdvanceRaceSecondsText" Width="100" HorizontalAlignment="Left" Margin="0,4,0,12"/>
+                <TextBlock Text="The race clock shows negative elapsed time after completion. The next race loads automatically after the delay; the operator must still press START." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel></ScrollViewer></TabItem>
             <TabItem Header="RACE INFO DISPLAY"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
                 <TextBlock Text="RACE DASHBOARD" FontWeight="Bold" Margin="0,0,0,12" FontSize="24"/><TextBlock Text="Choose the fields shown on the operator Race Dashboard. Position, car number and driver stay visible." TextWrapping="Wrap" Margin="0,0,0,8"/><ItemsControl ItemsSource="{Binding DashboardColumnOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="180" Margin="0,4,12,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="POP-OUT / WEB" FontSize="24" FontWeight="Bold" Margin="0,26,0,12"/>
                 <TextBlock Text="These fields and sections apply to both Pop-Out and Web. Driver zoom is adjusted on each screen; Include header lets it scale too." TextWrapping="Wrap" Margin="0,8,0,14"/>

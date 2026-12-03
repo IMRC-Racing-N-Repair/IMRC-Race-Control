@@ -9,7 +9,7 @@ public partial class MainWindow
     private string _recordFallbackClassId = "";
     private string _recordFallbackClassName = "";
 
-    private void BeginTrackRecordRace(ClassDefinition cls, SessionType type)
+    private void BeginTrackRecordRace(ClassDefinition cls, SessionType type, RaceFormat format, double minutes, int targetLaps)
     {
         _trackRecordRace = null;
         if (_activeEvent?.Track is not { } track || type is not (SessionType.Qualifying or SessionType.Race)) return;
@@ -17,7 +17,7 @@ public partial class MainWindow
         if (_loadedSession is not null) excluded.Add(_loadedSession.Id);
         _recordFallbackClassId = cls.Id;
         _recordFallbackClassName = cls.Name;
-        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded));
+        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded, TrackRecordFormat.From(format, minutes, targetLaps)));
     }
 
     private RaceTrackRecord? TrackRecordOnFinish(LapRecord? finish)

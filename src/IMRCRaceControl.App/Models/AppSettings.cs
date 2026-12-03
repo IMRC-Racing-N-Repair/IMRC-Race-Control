@@ -12,6 +12,8 @@ public sealed class AppSettings
     public string DriverCrossingColor { get; set; } = "#35C76F";
     public List<string>? SpectatorVisibleColumns { get; set; }
     public bool SpectatorShowHeader { get; set; } = true;
+    public bool AutoAdvanceRaceEnabled { get; set; } = true;
+    public int AutoAdvanceRaceSeconds { get; set; } = 120;
     public bool SpectatorShowClock { get; set; } = true;
     public bool SpectatorShowNextUp { get; set; } = true;
     public bool MainZoomHeader { get; set; }

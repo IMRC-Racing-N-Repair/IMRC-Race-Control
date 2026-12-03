@@ -53,7 +53,19 @@
                               PreviewMouseMove="UnknownGrid_PreviewMouseMove"
                               Margin="0,6,0,0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="TRANSPONDER" Binding="{Binding TransponderId}" Width="*"/>
+                            <DataGridTextColumn Header="TRANSPONDER" Binding="{Binding TransponderId}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPassing}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource GoodBrush}"/>
+                                                <Setter Property="Foreground" Value="#101318"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="HITS" Binding="{Binding Count}" Width="55"/>
                             <DataGridTextColumn Header="LAST" Binding="{Binding LastSeenDisplay}" Width="100"/>
                             <DataGridTextColumn Header="SOURCE" Binding="{Binding LastSource}" Width="120"/>

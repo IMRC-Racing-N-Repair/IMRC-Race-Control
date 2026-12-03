@@ -2,6 +2,13 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.22
+- Track records now rank completed races by most laps, then lowest elapsed time, separated by timed duration or lap target. Record announcements and printouts use the same metric.
+- Add Race Director settings with optional automatic next-race loading (default on; 15–600 seconds, default 120), and show negative elapsed seconds when a race completes. Never start the next race automatically.
+- Make Gap Ahead respect selected dashboard and spectator columns. Keep unknown transponder hits queued without interrupting other windows; highlight each transponder on a new crossing.
+- Preserve slower qualifying heats first, but seed the fastest driver as car #1 within each ranked heat. Use the best completed laps/time across earlier rounds for Overall Results, including mains.
+- Show the selected qualifying or mains seeding basis in the lineup editor: overall laps/time, previous round laps/time, or rank. Print mains with each driver's best qualifying laps/time, source round and overall qualifying position.
+
 ## 0.17.21
 - Show current and upcoming class names in the compact race navigation summary.
 - Add a compact yellow/orange Next Up race number beside the current race details. Format fastest-lap status with the time first, immediately followed by the driver and lap number; retain ties and recalled results.

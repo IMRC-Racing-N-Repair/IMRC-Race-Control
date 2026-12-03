@@ -11,6 +11,7 @@
     <Compile Include="../../src/IMRCRaceControl.App/Core/ConsecutiveRaceDetector.cs" Link="ConsecutiveRaceDetector.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceOrderAssistant.cs" Link="RaceOrderAssistant.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/ReleaseChangeLog.cs" Link="ReleaseChangeLog.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/RaceDirectorAdvance.cs" Link="RaceDirectorAdvance.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OverallQualifyingSeed.cs" Link="OverallQualifyingSeed.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/HeatDriverTransfer.cs" Link="HeatDriverTransfer.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/TrackRecords.cs" Link="TrackRecords.cs" />

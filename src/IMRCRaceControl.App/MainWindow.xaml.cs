@@ -1252,15 +1252,12 @@ public partial class MainWindow : Window
 
             entrants = ArrangeQualifyingEntrants(cls.Id, entrants, round, order);
 
-            var target = Math.Clamp(cls.MaxRacersPerHeat, 1, 30);
-            var heatCount = (int)Math.Ceiling(entrants.Count / (double)target);
-
+            var groups = OverallQualifyingSeed.SplitHeats(entrants, cls.MaxRacersPerHeat,
+                OverallQualifyingSeed.IsRanked(order));
+            var heatCount = groups.Count;
             for (var heat = 1; heat <= heatCount; heat++)
             {
-                var group = entrants
-                    .Skip((heat - 1) * target)
-                    .Take(target)
-                    .ToList();
+                var group = groups[heat - 1];
 
                 RenumberEntrants(group);
 
@@ -1313,6 +1310,8 @@ public partial class MainWindow : Window
                 .ToList(),
 
             QualificationOrder.PreviousRound => ArrangeFromPreviousRound(classId, entrants, round),
+
+            QualificationOrder.OverallRoundResults => OverallQualifyingSeed.SortEntrants(_activeEvent!.Sessions, classId, entrants, round),
 
             QualificationOrder.Manual => entrants
                 .OrderBy(e => DisplayName(e), StringComparer.OrdinalIgnoreCase)
@@ -1797,6 +1796,7 @@ public partial class MainWindow : Window
 
     private void LoadSessionIntoRaceControl(EventSessionDefinition session, bool saveSettings = true)
     {
+        CancelRaceDirectorCountdown();
         if (_activeEvent is not null) session = CombinedRaces.Run(_activeEvent.Sessions, session);
         _lapSpeech.Stop();
         if (_raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired)
@@ -2184,7 +2184,8 @@ public partial class MainWindow : Window
 
             _raceAudio.Reset();
             if (_loadedSession is {IsCombinedRace:true}) CombinedRaces.Validate(_loadedSession.CombinedMembers,Classes.ToList());
-            BeginTrackRecordRace(cls, sessionType);
+            CancelRaceDirectorCountdown();
+            BeginTrackRecordRace(cls, sessionType, raceFormat, minutes, targetLaps);
             var toneTime = DateTimeOffset.Now;
             _toneService.Play(_settings.StartTone, _settings.StartToneLength, _settings.StartToneFile);
             _endTonePlayed = false;
@@ -2299,6 +2300,7 @@ public partial class MainWindow : Window
 
         if (_recallMode)
         {
+            CancelRaceDirectorCountdown();
             _recallMode = false;
             _lapSpeech.Stop();
             _raceEngine.Reset();
@@ -2325,6 +2327,7 @@ public partial class MainWindow : Window
                 return;
         }
 
+        CancelRaceDirectorCountdown();
         _lapSpeech.Stop();
         _raceEngine.Reset();
         if (_loadedSession is not null &&
@@ -2392,6 +2395,8 @@ public partial class MainWindow : Window
         }
 
         var state = _raceEngine.State;
+        if (state == RaceState.Complete && _lastRenderedRaceState != RaceState.Complete)
+            BeginRaceDirectorCountdown(now);
 
         if (state == RaceState.Complete && _lastRenderedRaceState != RaceState.Complete && _raceEngine.AllDriversFinished)
         {
@@ -2415,6 +2420,7 @@ public partial class MainWindow : Window
 
         RaceClockText.Text = state switch
         {
+            RaceState.Complete when RaceDirectorElapsedSeconds(now) is int seconds => $"-{seconds}",
             RaceState.Ready or RaceState.FalseStart when SelectedPreStartLaps().IsLaps => $"Laps 0/{SelectedPreStartLaps().Target}",
             RaceState.Ready or RaceState.FalseStart => RaceEngine.FormatClock(TimeSpan.FromMinutes(ParseRaceMinutesOrDefault())),
             _ when _raceEngine.PracticeMode => "+" + RaceEngine.FormatClock(_raceEngine.GetMasterElapsed(now)),
@@ -2829,8 +2835,8 @@ public partial class MainWindow : Window
             _resultAutoSaveInProgress = false;
             RefreshRaceDayQueue();
 
-            // Keep the completed heat on-screen. The operator moves to another
-            // heat explicitly with Previous Race / Next Race or the dropdown.
+            // Keep the completed heat on-screen until manual navigation or
+            // the configured Race Director delay expires.
             RefreshDriverLapPanel();
         }
     }
@@ -3202,6 +3208,7 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Closed(object? sender, EventArgs e)
     {
+        CancelRaceDirectorCountdown();
         _closing = true;
         _localBoard?.Dispose();
         StopOnlinePublishing();

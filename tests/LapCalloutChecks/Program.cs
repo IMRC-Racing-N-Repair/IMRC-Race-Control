@@ -521,6 +521,44 @@ seedRounds[1].ProgressStatus = EventSessionStatus.Planned;
 Equal("seed-a",OverallQualifyingSeed.SortEntrants(seedRounds,"seed-class",seedRoster,3)[0].DriverId,"Uncompleted qualifying results excluded");
 Equal("seed-a",OverallQualifyingSeed.SortEntrants(seedRounds,"seed-class",seedRoster)[0].DriverId,"Mains use all completed qualifiers");
 
+// Balanced seeded heats retain slow-to-fast race order but fast-to-slow car order.
+var groupedSeeds = OverallQualifyingSeed.SplitHeats(Enumerable.Range(1, 10), 4, true);
+Equal("7,8,9,10", string.Join(",", groupedSeeds[0]), "Slow heat has fastest member first");
+Equal("4,5,6", string.Join(",", groupedSeeds[1]), "Middle heat has fastest member first");
+Equal("1,2,3", string.Join(",", groupedSeeds[2]), "Fast heat has fastest member first");
+Equal("1,2,3,4", string.Join(",", OverallQualifyingSeed.SplitHeats(Enumerable.Range(1,10),4,false)[0]), "Manual and random heat order preserved");
+var timeFixture = QualifyingFixture(1, 42, 42);
+timeFixture.Results[0].TotalTime = "4:05.000";
+timeFixture.Results[1].TotalTime = "4:04.000";
+Equal("seed-b", OverallQualifyingSeed.BestRunOrder([timeFixture], "seed-class")[0], "Saved total time breaks lap-count ties when lap records are unavailable");
+var previousFixture = QualifyingFixture(2, 40, 39);
+previousFixture.Results[0].TotalTime = "4:00.000";
+Equal("seed-a", OverallQualifyingSeed.BestRuns([timeFixture,previousFixture], "seed-class", onlyRound: 2)[0].DriverId, "Previous round uses only that round");
+var mainSeedFixture = new EventSessionDefinition { ClassId = "seed-class", SessionType = SessionType.Race, Entrants = [.. timeFixture.Entrants] };
+var printSeedEvent = new RaceDayEventDefinition { Sessions = [timeFixture, previousFixture, mainSeedFixture] };
+var printedSeed = RaceReports.Lineups(printSeedEvent, scope: new EventReportScope(SessionType.Race));
+Equal("#2 · 42 / 4:05.000 (Q1)", printedSeed.Sections.Single().Rows[0][3], "Mains print best overall qualifying position, time and source round instead of latest round");
+Equal("#1 · 42 / 4:04.000 (Q1)", printedSeed.Sections.Single().Rows[1][3], "Mains print fastest qualifier correctly");
+
+// Race director delay counts elapsed whole seconds and never wraps the queue.
+var directorNow = DateTimeOffset.UtcNow;
+Equal(1, RaceDirectorAdvance.ElapsedSeconds(directorNow, directorNow.AddSeconds(1.9)), "Negative count uses whole elapsed seconds");
+Equal(false, RaceDirectorAdvance.IsDue(119, true, 120), "Default delay not due early");
+Equal(true, RaceDirectorAdvance.IsDue(120, true, 120), "Default delay due at 120");
+Equal(false, RaceDirectorAdvance.IsDue(600, false, 120), "Disabled director never advances");
+Equal(false, RaceDirectorAdvance.IsDue(14, true, 0), "Minimum delay enforced");
+Equal(true, RaceDirectorAdvance.IsDue(600, true, 999), "Maximum delay enforced");
+var directorQueue = new[] {
+    new EventSessionDefinition { Id="first", ProgressStatus=EventSessionStatus.Planned },
+    new EventSessionDefinition { Id="done", ProgressStatus=EventSessionStatus.Completed },
+    new EventSessionDefinition { Id="skip", ProgressStatus=EventSessionStatus.Skipped },
+    new EventSessionDefinition { Id="next", ProgressStatus=EventSessionStatus.Planned }
+};
+Equal("next", RaceDirectorAdvance.NextPending(directorQueue,"done")?.Id, "Advance skips completed/skipped races without wrapping");
+Equal<EventSessionDefinition?>(null, RaceDirectorAdvance.NextPending(directorQueue,"next"), "Final race never wraps");
+Equal<EventSessionDefinition?>(null, RaceDirectorAdvance.NextPending(directorQueue,"stale"), "Missing race never advances");
+Equal("GAP BEHIND", DashboardColumnCatalog.ColumnId("GAP AHEAD"), "Gap Ahead display maps to persisted setting");
+
 // Upgrade notes include every skipped version and never repeat an acknowledged version.
 var releaseFixture = "## 0.17.19\n- Future\n## 0.17.18\n- Newest\n- Duplicate\n## 0.17.17\n- Middle\n- Duplicate\n## 0.17.16\n- Old";
 var releaseNotes = ReleaseChangeLog.Select(releaseFixture,new Version(0,17,18),new Version(0,17,16));

@@ -49,12 +49,11 @@ public partial class MainWindow
 
     private void ShowUnknownTransponderWindow()
     {
-        if (_unknownTransponderWindow is not null)
-        {
-            if (_unknownTransponderWindow.WindowState == WindowState.Minimized)
-                _unknownTransponderWindow.WindowState = WindowState.Normal;
+        // Never restore a minimized queue or interrupt a modal/non-modal tool.
+        // The crossing is already retained, so subsequent hits can reopen it.
+        if (_unknownTransponderWindow is not null || !IsActive || !IsEnabled ||
+            Application.Current.Windows.OfType<Window>().Any(w => w != this && w.IsVisible))
             return;
-        }
 
         _unknownTransponderWindow = new UnknownTransponderWindow(this)
         {

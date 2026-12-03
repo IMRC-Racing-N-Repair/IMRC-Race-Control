@@ -43,6 +43,15 @@ public static class DashboardColumnCatalog
         "TOTAL", "STATUS", "MANUAL"
     };
 
+    // GAP BEHIND is the persisted ID; GAP AHEAD is the racer-facing label.
+    public static string ColumnId(string header) => header switch
+    {
+        "GAP AHEAD" => "GAP BEHIND",
+        "LAST" => "LAST LAP",
+        "BEST" => "BEST LAP",
+        _ => header
+    };
+
     public static IReadOnlyList<string> AllColumns => LockedColumns.Concat(OptionalColumns).ToList();
 
     public static bool IsLegacyDefault(IReadOnlyList<string>? columns) =>

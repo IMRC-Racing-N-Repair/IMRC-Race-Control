@@ -66,9 +66,7 @@ public partial class SpectatorDashboardWindow : Window
         var selectedColumns = _raceControl.SpectatorColumns;
         foreach (var col in SpectatorStandingsGrid.Columns)
         {
-            var id = col.Header?.ToString() ?? "";
-            if (id == "LAST") id = "LAST LAP";
-            if (id == "BEST") id = "BEST LAP";
+            var id = Models.DashboardColumnCatalog.ColumnId(col.Header?.ToString() ?? "");
             col.Visibility = selectedColumns.Contains(id) ? Visibility.Visible : Visibility.Collapsed;
             if (selectedColumns.Contains(id)) col.DisplayIndex = selectedColumns.ToList().IndexOf(id);
         }

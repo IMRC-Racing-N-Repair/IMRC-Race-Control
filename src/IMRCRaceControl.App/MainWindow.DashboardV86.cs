@@ -104,7 +104,7 @@ public partial class MainWindow
 
         var columns = StandingsGrid.Columns
             .Where(c => c.Header is not null)
-            .ToDictionary(c => c.Header.ToString() ?? string.Empty, c => c, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(c => DashboardColumnCatalog.ColumnId(c.Header.ToString() ?? string.Empty), c => c, StringComparer.OrdinalIgnoreCase);
 
         _applyingDashboardColumns = true;
         try
@@ -170,7 +170,7 @@ public partial class MainWindow
 
             var columns = StandingsGrid.Columns
                 .Where(c => c.Header is not null)
-                .ToDictionary(c => c.Header.ToString() ?? string.Empty, c => c, StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(c => DashboardColumnCatalog.ColumnId(c.Header.ToString() ?? string.Empty), c => c, StringComparer.OrdinalIgnoreCase);
 
             // These three columns are permanent and cannot be moved.
             for (var i = 0; i < DashboardColumnCatalog.LockedColumns.Count; i++)
@@ -188,9 +188,9 @@ public partial class MainWindow
 
             _settings.DashboardColumnOrder = StandingsGrid.Columns
                 .Where(c => c.Header is not null &&
-                            DashboardColumnCatalog.OptionalColumns.Contains(c.Header.ToString() ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+                            DashboardColumnCatalog.OptionalColumns.Contains(DashboardColumnCatalog.ColumnId(c.Header.ToString() ?? string.Empty), StringComparer.OrdinalIgnoreCase))
                 .OrderBy(c => c.DisplayIndex)
-                .Select(c => c.Header!.ToString()!)
+                .Select(c => DashboardColumnCatalog.ColumnId(c.Header!.ToString()!))
                 .ToList();
         }
         finally

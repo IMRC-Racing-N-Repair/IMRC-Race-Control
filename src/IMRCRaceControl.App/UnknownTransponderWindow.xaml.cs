@@ -18,6 +18,17 @@ public partial class UnknownTransponderWindow : Window
 
         UnknownGrid.ItemsSource = _raceControl.UnknownTransponderHits;
         RacerGrid.ItemsSource = _raceControl.SessionRacers;
+        var highlightTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(100)
+        };
+        highlightTimer.Tick += (_, _) =>
+        {
+            foreach (var hit in _raceControl.UnknownTransponderHits)
+                hit.RefreshPassingHighlight(DateTimeOffset.UtcNow);
+        };
+        Closed += (_, _) => highlightTimer.Stop();
+        highlightTimer.Start();
     }
 
     private void UnknownGrid_PreviewMouseMove(object sender, MouseEventArgs e)

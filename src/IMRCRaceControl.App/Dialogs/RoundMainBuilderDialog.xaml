@@ -276,9 +276,9 @@
                                       Margin="0,5,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="CAR" Binding="{Binding CarNumber}" Width="42" MinWidth="42"/>
-                                    <DataGridTextColumn Header="DRIVER" Binding="{Binding DisplayName}" Width="*" MinWidth="120"/>
+                                    <DataGridTextColumn Header="DRIVER" Binding="{Binding DisplayName}" Width="*" MinWidth="85"/>
                                     <DataGridTextColumn Header="TRANSPONDER" Binding="{Binding TransponderId}" Width="112" MinWidth="100"/>
-                                    <DataGridTextColumn Header="SEED" Binding="{Binding SeedRank}" Width="48" MinWidth="48"/>
+                                    <DataGridTextColumn x:Name="LineupSeedColumn" Header="SEED" Binding="{Binding SeedRank}" Width="Auto" MinWidth="48"/>
                                 </DataGrid.Columns>
                             </DataGrid>
 

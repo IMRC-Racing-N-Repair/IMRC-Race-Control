@@ -45,6 +45,8 @@ public partial class SettingsDialog : Window
     private AppTheme _dashboardPreviewTheme;
 
     public List<string> SpectatorVisibleColumns => SpectatorColumnChecks.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
+    public bool AutoAdvanceRaceEnabled => AutoAdvanceRaceCheck.IsChecked == true;
+    public int AutoAdvanceRaceSeconds { get; private set; } = 120;
     public bool SpectatorShowHeader => SpectatorHeaderCheck.IsChecked == true;
     public bool SpectatorShowClock => SpectatorClockCheck.IsChecked == true;
     public bool SpectatorShowNextUp => SpectatorNextCheck.IsChecked == true;
@@ -114,6 +116,8 @@ public partial class SettingsDialog : Window
         DataContext = this;
 
         _sourceSettings = settings;
+        AutoAdvanceRaceCheck.IsChecked = settings.AutoAdvanceRaceEnabled;
+        AutoAdvanceRaceSecondsText.Text = Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600).ToString(CultureInfo.InvariantCulture);
         RaceStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceStartShortcut) ? "S" : settings.RaceStartShortcut;
         RaceFalseStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceFalseStartShortcut) ? "F" : settings.RaceFalseStartShortcut;
         for (var i = 1; i <= 5; i++)
@@ -434,6 +438,12 @@ public partial class SettingsDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (!int.TryParse(AutoAdvanceRaceSecondsText.Text, out var seconds) || seconds is < 15 or > 600)
+        {
+            MessageBox.Show(this, "Enter a Race Director delay from 15 to 600 seconds.", "Race Director");
+            return;
+        }
+        AutoAdvanceRaceSeconds = seconds;
         if (!ThemeService.IsValidColor(DriverCrossingColorText.Text.Trim()) || !ThemeService.IsValidColor(FinishedDriverColorText.Text.Trim()))
         {
             MessageBox.Show(this, "Enter valid crossing and finished-driver colors (for example #35C76F or #808080).", "Dashboard colors");

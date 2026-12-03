@@ -12,7 +12,7 @@ internal static class TrackRecordsChecks
         var ev=new RaceDayEventDefinition { Track=track,EventDate=new DateTime(2026,10,10),Name="Week 1" };
         EventSessionDefinition Session(string id)
         {
-            var s=new EventSessionDefinition { ClassId=id,ClassName=id,ProgressStatus=EventSessionStatus.Completed };
+            var s=new EventSessionDefinition { ClassId=id,ClassName=id,ProgressStatus=EventSessionStatus.Completed, RaceMinutesOverride=5 };
             for(int i=1;i<=12;i++)
             {
                 s.Entrants.Add(new() { CarNumber=i,DriverId="driver"+i,DriverName="Driver "+i });
@@ -21,8 +21,8 @@ internal static class TrackRecordsChecks
             return s;
         }
         var a=Session("a"); ev.Sessions.Add(a); ev.Sessions.Add(Session("b"));
-        // Same driver, another faster lap: only their best time belongs in the ranking.
-        a.Laps.Add(a.Laps[0] with { LapNumber=2,LapTime=TimeSpan.FromSeconds(4.5) });
+        // The full result, not the fastest lap, determines each driver’s record.
+        a.Laps.Add(a.Laps[0] with { LapNumber=2,LapTime=TimeSpan.FromSeconds(4.5),Elapsed=TimeSpan.FromSeconds(9.6) });
         a.Laps.Add(a.Laps[0] with { LapTime=TimeSpan.Zero });
         a.Breakouts.Add(new(99,1,"Driver 1",3,TimeSpan.FromSeconds(1),TimeSpan.FromSeconds(10),TimeSpan.FromSeconds(3),DateTimeOffset.UtcNow,"decoder"));
         var foreign=new RaceDayEventDefinition { Track=new() { Id="other" },Sessions=[Session("a")] };
@@ -35,7 +35,7 @@ internal static class TrackRecordsChecks
         Check(all.Count==3,"all classes including empty");
         var stock=all.Single(c=>c.Id=="a");
         Check(stock.Records.Count==10,"default ten unique drivers");
-        Check(stock.Records[0].Time==TimeSpan.FromSeconds(4.5),"fastest valid lap excluding other tracks, practice, running, breakout and zero");
+        Check(stock.Records[0].Laps==2 && stock.Records[0].Time==TimeSpan.FromSeconds(9.6),"best laps/time excluding other tracks, practice, running, breakout and zero");
         Check(stock.Records[0].Date==ev.EventDate,"event date retained");
         Check(stock.Records[1].Driver=="Driver 2","duplicate driver excluded");
         Check(stock.Records.Select(r=>r.Rank).SequenceEqual(Enumerable.Range(1,10)),"rank ordering");
@@ -45,23 +45,24 @@ internal static class TrackRecordsChecks
         Check(single.Count==1 && single[0].Records.Count==5,"single class selection");
         var report=TrackRecords.Report(track.Name,five,5);
         Check(report.Sections.Count==3 && report.Sections.Where(s=>s.Title!="Empty").All(s=>s.Rows.Count==5),"print matches display");
-        Check(report.Sections.Single(s=>s.Title=="Stock").Rows[0].SequenceEqual(new[]{"1","Driver 1","4.500","10/10/2026","Week 1"}),"print name time date and event");
+        Check(report.Sections.Single(s=>s.Title=="Stock").Rows[0].SequenceEqual(new[]{"1","Driver 1","2 / 0:09.600","10/10/2026","Week 1"}),"print name time date and event");
         Check(TrackRecords.Calculate(track,events,classes,50).Single(c=>c.Id=="a").Records.Count==12,"count larger than available");
         Check(TrackRecords.Calculate(track,events,[]).Any(c=>c.Id=="a"),"historical class retained");
         a.Id = "stock-history";
-        var baselines = TrackRecords.BestTimes(track.Id, events, new HashSet<string>());
-        Check(baselines["a"] == TimeSpan.FromSeconds(4.5) && baselines["b"] == TimeSpan.FromSeconds(5.1),
+        var format = TrackRecordFormat.From(a);
+        var baselines = TrackRecords.BestTimes(track.Id, events, new HashSet<string>(), format);
+        Check(baselines["a"] == new TrackRecordPerformance(2, TimeSpan.FromSeconds(9.6)) && baselines["b"] == new TrackRecordPerformance(1, TimeSpan.FromSeconds(5.1)),
             "race baselines use completed laps from the same track and class");
-        Check(!TrackRecords.BestTimes(track.Id, events, new HashSet<string> { a.Id }).ContainsKey("a"),
+        Check(!TrackRecords.BestTimes(track.Id, events, new HashSet<string> { a.Id }, format).ContainsKey("a"),
             "the race being rerun is excluded from the baseline");
         var tracking = new TrackRecordRace(baselines);
-        var earlyLap = a.Laps[0] with { LapTime=TimeSpan.FromSeconds(4.2), Finished=false };
-        var finish = earlyLap with { LapNumber=2, LapTime=TimeSpan.FromSeconds(6), Finished=true };
+        var earlyLap = a.Laps[0] with { LapTime=TimeSpan.FromSeconds(4.2), Elapsed=TimeSpan.FromSeconds(4.2), Finished=false };
+        var finish = earlyLap with { LapNumber=3, LapTime=TimeSpan.FromSeconds(6), Elapsed=TimeSpan.FromSeconds(16), Finished=true };
         Check(tracking.DriverFinished(earlyLap, "a", "Stock", [earlyLap]) is null, "no announcement before finishing");
-        Check(tracking.DriverFinished(finish, "a", "Stock", [earlyLap,finish]) is { Time.TotalSeconds:4.2 },
-            "announces the fastest accepted lap at the finish");
+        Check(tracking.DriverFinished(finish, "a", "Stock", [earlyLap,finish]) is { Laps:3, Time.TotalSeconds:16 },
+            "announces higher lap count despite slower single lap");
         Check(tracking.DriverFinished(finish, "a", "Stock", [earlyLap,finish]) is null, "does not repeat a finished driver's record");
-        var second = finish with { CarNumber=2,LapTime=TimeSpan.FromSeconds(4.3) };
+        var second = finish with { CarNumber=2,LapTime=TimeSpan.FromSeconds(4.3),Elapsed=TimeSpan.FromSeconds(17) };
         Check(tracking.DriverFinished(second, "a", "Stock", [second]) is null, "does not call a time slower than the new leader");
         var tie = finish with { CarNumber=3,LapTime=TimeSpan.FromSeconds(4.2) };
         Check(tracking.DriverFinished(tie, "a", "Stock", [tie]) is null, "does not announce ties");
@@ -73,6 +74,11 @@ internal static class TrackRecordsChecks
         tracking.Reset();
         Check(tracking.Latest is null && tracking.DriverFinished(finish, "a", "Stock", [earlyLap,finish]) is not null,
             "record tracking can be recalculated after undoing a passing");
+        var longer = Session("a"); longer.RaceMinutesOverride = 8; ev.Sessions.Add(longer);
+        var lapRace = Session("a"); lapRace.RaceFormat = RaceFormat.Laps; lapRace.TargetLaps = 20; ev.Sessions.Add(lapRace);
+        var separated = TrackRecords.Calculate(track, events, classes, 10, "a");
+        Check(separated.Count == 3 && separated.All(c => c.Records[0].Laps <= 2), "timed durations and lap races have separate record tables");
+        Check(TrackRecords.BestTimes(track.Id, events, new HashSet<string>(), TrackRecordFormat.From(longer))["a"].Laps == 1, "live baseline only uses matching race format");
         bool rejected=false; try { TrackRecords.Calculate(track,events,classes,0); } catch(ArgumentOutOfRangeException) { rejected=true; }
         Check(rejected,"invalid count");
         return checks;

@@ -18,7 +18,7 @@ public sealed partial class TrackRecordsView
         string[] names=["Alex Rivera","Jordan Lee","Taylor Smith","Sam Miller","Riley Jones","Casey Wilson","Morgan Davis","Jamie Parker","Drew Thomas","Cameron Adams","Charlie Brown","Robin Scott"];
         foreach(var cls in classes)
         {
-            var session=new EventSessionDefinition { ClassId=cls.Id,ClassName=cls.Name,ProgressStatus=EventSessionStatus.Completed };
+            var session=new EventSessionDefinition { ClassId=cls.Id,ClassName=cls.Name,ProgressStatus=EventSessionStatus.Completed, RaceMinutesOverride=5 };
             for(int i=0;i<names.Length;i++)
             {
                 session.Entrants.Add(new() { CarNumber=i+1,DriverId="driver"+i,DriverName=names[i] });

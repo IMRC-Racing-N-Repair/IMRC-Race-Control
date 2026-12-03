@@ -978,27 +978,16 @@ public partial class RoundMainBuilderDialog : Window
                 if (CurrentMode == BuildMode.QualifyingRound)
                 {
                     entrants = SortQualifying(cls.Id, entrants, round, CurrentQualSort);
-                    // For ranked/previous-round groups, put slower seeds in earlier heats.
-                    // Random and manual modes retain their explicitly requested order.
-                    if (CurrentQualSort is QualificationOrder.Ranked or QualificationOrder.PreviousRound or QualificationOrder.OverallRoundResults)
-                        entrants.Reverse();
                 }
                 else
                     entrants = SortForMains(cls.Id, entrants, CurrentMainSort);
 
                 if (CurrentMode == BuildMode.QualifyingRound)
                 {
-                    var target = Math.Clamp(cls.MaxRacersPerHeat, 1, 30);
-                    var count = Math.Max(1, (int)Math.Ceiling(entrants.Count / (double)target));
-                    var baseSize = entrants.Count / count;
-                    var extra = entrants.Count % count;
-                    var offset = 0;
-
-                    for (var heat = 0; heat < count; heat++)
+                    foreach (var heat in OverallQualifyingSeed.SplitHeats(entrants, cls.MaxRacersPerHeat,
+                                 OverallQualifyingSeed.IsRanked(CurrentQualSort)))
                     {
-                        var groupSize = baseSize + (heat < extra ? 1 : 0);
-                        var group = entrants.Skip(offset).Take(groupSize).Select(CloneEntrant).ToList();
-                        offset += groupSize;
+                        var group = heat.Select(CloneEntrant).ToList();
                         Renumber(group);
 
                         var plan = new HeatPlan
@@ -1310,14 +1299,7 @@ public partial class RoundMainBuilderDialog : Window
         if (prior.Count == 0 || prior.Any(s => s.ProgressStatus != EventSessionStatus.Completed))
             throw new InvalidOperationException($"Complete all Q{round - 1} heats before using Previous Round sorting.");
 
-        var order = GetCompletedRoundOrder(prior)
-            .Select((driverId, index) => new { driverId, index })
-            .ToDictionary(x => x.driverId, x => x.index, StringComparer.OrdinalIgnoreCase);
-
-        return entrants
-            .OrderBy(e => order.TryGetValue(e.DriverId, out var index) ? index : int.MaxValue)
-            .ThenBy(e => e.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return OverallQualifyingSeed.SortEntrants(prior, classId, entrants, onlyRound: round - 1);
     }
 
     private List<SessionEntrant> SortForMains(
@@ -1386,50 +1368,7 @@ public partial class RoundMainBuilderDialog : Window
 
         foreach (var roundGroup in completed.GroupBy(s => s.Round).OrderBy(g => g.Key))
         {
-            var performances = new List<(
-                string DriverId,
-                string DriverName,
-                int Laps,
-                double Elapsed,
-                double BestLap)>();
-
-            foreach (var session in roundGroup)
-            {
-                foreach (var result in session.Results)
-                {
-                    var entrant = session.Entrants.FirstOrDefault(e =>
-                        e.CarNumber == result.CarNumber);
-
-                    if (entrant is null || string.IsNullOrWhiteSpace(entrant.DriverId))
-                        continue;
-
-                    var laps = session.Laps
-                        .Where(l => l.CarNumber == result.CarNumber)
-                        .OrderBy(l => l.LapNumber)
-                        .ToList();
-
-                    performances.Add((
-                        entrant.DriverId,
-                        entrant.DisplayName,
-                        laps.Count,
-                        laps.Count == 0 ? double.MaxValue : laps[^1].Elapsed.TotalSeconds,
-                        laps.Count == 0 ? double.MaxValue : laps.Min(l => l.LapTime.TotalSeconds)));
-                }
-            }
-
-            var ordered = performances
-                .GroupBy(p => p.DriverId, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g
-                    .OrderByDescending(x => x.Laps)
-                    .ThenBy(x => x.Elapsed)
-                    .ThenBy(x => x.BestLap)
-                    .First())
-                .OrderByDescending(x => x.Laps)
-                .ThenBy(x => x.Elapsed)
-                .ThenBy(x => x.BestLap)
-                .ThenBy(x => x.DriverName, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
+            var ordered = OverallQualifyingSeed.BestRuns(roundGroup, classId);
             for (var i = 0; i < ordered.Count; i++)
             {
                 var performance = ordered[i];
@@ -1439,7 +1378,7 @@ public partial class RoundMainBuilderDialog : Window
                     aggregate = new QualifyingRankAggregate
                     {
                         DriverId = performance.DriverId,
-                        DriverName = performance.DriverName
+                        DriverName = performance.Name
                     };
 
                     aggregates.Add(performance.DriverId, aggregate);
@@ -1517,39 +1456,6 @@ public partial class RoundMainBuilderDialog : Window
             StringComparison.OrdinalIgnoreCase);
     }
 
-    private static List<string> GetCompletedRoundOrder(IReadOnlyList<EventSessionDefinition> sessions)
-    {
-        var performances = new List<(string DriverId, string DriverName, int Laps, double Elapsed, double BestLap)>();
-
-        foreach (var session in sessions)
-        {
-            foreach (var result in session.Results)
-            {
-                var entrant = session.Entrants.FirstOrDefault(e => e.CarNumber == result.CarNumber);
-                if (entrant is null)
-                    continue;
-
-                var laps = session.Laps.Where(l => l.CarNumber == result.CarNumber).OrderBy(l => l.LapNumber).ToList();
-                performances.Add((
-                    entrant.DriverId,
-                    entrant.DisplayName,
-                    laps.Count,
-                    laps.Count == 0 ? double.MaxValue : laps[^1].Elapsed.TotalSeconds,
-                    laps.Count == 0 ? double.MaxValue : laps.Min(l => l.LapTime.TotalSeconds)));
-            }
-        }
-
-        return performances
-            .GroupBy(p => p.DriverId, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.OrderByDescending(x => x.Laps).ThenBy(x => x.Elapsed).ThenBy(x => x.BestLap).First())
-            .OrderByDescending(x => x.Laps)
-            .ThenBy(x => x.Elapsed)
-            .ThenBy(x => x.BestLap)
-            .ThenBy(x => x.DriverName, StringComparer.OrdinalIgnoreCase)
-            .Select(x => x.DriverId)
-            .ToList();
-    }
-
     private void HeatGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_refreshingOverview || _holdingCombine || _loadingSavedFilters || _loadingOptions || _openingSavedLineup) return;
@@ -1566,6 +1472,7 @@ public partial class RoundMainBuilderDialog : Window
     {
         var selected = HeatGrid.SelectedItem as HeatPlan;
         if(selected?.IsCombinedHeader==true)selected=null;
+        UpdateSeedColumn(selected);
         EntrantGrid.ItemsSource = selected?.Entrants;
         SelectedHeatTitle.Text = selected is null
             ? "SELECT A RACE"

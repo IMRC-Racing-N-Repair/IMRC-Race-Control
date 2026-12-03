@@ -31,6 +31,8 @@ public partial class MainWindow
         if (saved != true)
             return;
 
+        _settings.AutoAdvanceRaceEnabled = dialog.AutoAdvanceRaceEnabled;
+        _settings.AutoAdvanceRaceSeconds = dialog.AutoAdvanceRaceSeconds;
         _settings.EventRegistrationDriverFirst = dialog.EventRegistrationDriverFirst;
         RefreshEventRegistrationView();
         dialog.ApplyRaceAudio(_settings);

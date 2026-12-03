@@ -10,6 +10,21 @@ public sealed record UnknownTransponderCrossing(
 public sealed class UnknownTransponderHit : INotifyPropertyChanged
 {
     private DateTimeOffset _lastSeen;
+    private DateTimeOffset _highlightUntil;
+    private bool _isPassing;
+    public bool IsPassing
+    {
+        get => _isPassing;
+        private set
+        {
+            if (_isPassing == value) return;
+            _isPassing = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public void RefreshPassingHighlight(DateTimeOffset now) => IsPassing = now < _highlightUntil;
+
     private string _lastSource = string.Empty;
 
     public string TransponderId { get; init; } = string.Empty;
@@ -44,6 +59,8 @@ public sealed class UnknownTransponderHit : INotifyPropertyChanged
 
     public void AddCrossing(DateTimeOffset timestamp, string source)
     {
+        _highlightUntil = DateTimeOffset.UtcNow.AddSeconds(1.5);
+        IsPassing = true;
         Crossings.Add(new UnknownTransponderCrossing(timestamp, source));
         LastSeen = timestamp;
         LastSource = source;
