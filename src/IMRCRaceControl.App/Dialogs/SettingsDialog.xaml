@@ -1,4 +1,17 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="IMRCRaceControl.Dialogs.SettingsDialog" Title="Race Control Settings" Width="1060" Height="760" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" FontSize="12">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="IMRCRaceControl.Dialogs.SettingsDialog" Title="Race Control Settings" Width="1120" Height="760" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" FontSize="12">
+    <Window.Resources>
+        <Style x:Key="SettingsNavigationTabStyle" TargetType="TabItem" BasedOn="{StaticResource SideNavigationTabItemStyle}">
+            <Setter Property="Width" Value="190"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Style.Triggers>
+                <Trigger Property="Header" Value="APPLICATION"><Setter Property="Margin" Value="0,0,5,12"/></Trigger>
+                <Trigger Property="Header" Value="PRACTICE"><Setter Property="Margin" Value="0,0,5,12"/></Trigger>
+                <Trigger Property="Header" Value="KEYBINDS"><Setter Property="Margin" Value="0,0,5,12"/></Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -11,7 +24,7 @@
             <TextBlock Text="Appearance, race audio, race displays, website connection, updates and saved data." Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,10"/>
         </StackPanel>
 
-        <TabControl Grid.Row="1" TabStripPlacement="Left" ItemContainerStyle="{StaticResource SideNavigationTabItemStyle}">
+        <TabControl Grid.Row="1" TabStripPlacement="Left" ItemContainerStyle="{StaticResource SettingsNavigationTabStyle}">
             <TabItem Header="APPLICATION"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
                 <TextBlock Text="EVENT REGISTRATION" FontSize="24" FontWeight="Bold" Margin="0,0,0,10"/><CheckBox x:Name="ClassFirstRegistrationCheck" Content="Use class-first registration (previous layout)" Margin="0,0,0,8"/><TextBlock Text="Default: select a driver, then choose their classes and transponder numbers. Both views share the same registrations." TextWrapping="Wrap" Margin="0,0,0,22"/>
                 <TextBlock Text="APPLICATION UPDATES" FontSize="24" FontWeight="Bold" Margin="0,0,0,10"/>
@@ -22,18 +35,49 @@
                 <Button x:Name="ManageDataButton" Content="DATA / BACKUPS" Click="ManageData_Click" HorizontalAlignment="Left" Margin="0,12,0,18"/>
                 <TextBlock Text="Opening either tool saves your current settings and closes this window. Finish any active race or practice before using these tools." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem x:Name="WebsiteConnectionTab" Header="WEBSITE CONNECTION">
-                <DockPanel>
-                    <Button x:Name="OnlineTrackInfoButton" DockPanel.Dock="Top" Content="TRACK INFO / REGISTER TRACK ONLINE" Click="TrackInfo_Click" HorizontalAlignment="Left" Margin="16,12,0,0"/>
-                    <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                </DockPanel>
-            </TabItem>
             <TabItem Header="RACE DIRECTOR"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
-                <TextBlock Text="RACE DIRECTOR" FontSize="24" FontWeight="Bold" Margin="0,0,0,12"/>
-                <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" Margin="0,0,0,12"/>
-                <TextBlock Text="Delay after race completion (15–600 seconds)"/>
-                <TextBox x:Name="AutoAdvanceRaceSecondsText" Width="100" HorizontalAlignment="Left" Margin="0,4,0,12"/>
-                <TextBlock Text="The race clock shows negative elapsed time after completion. The next race loads automatically after the delay; the operator must still press START." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBlock Text="RACE DIRECTOR" FontSize="24" FontWeight="Bold" Margin="0,0,0,4"/>
+                <TextBlock Text="Control race completion, record eligibility, and automatic race progression." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <Border Background="{DynamicResource PanelAltBrush}" Padding="12,8" Margin="0,0,0,6">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="RACE FINISH" FontSize="15" FontWeight="Bold" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Unfinished drivers: final lap grace period" FontWeight="SemiBold"/>
+                            <Grid Margin="0,2,0,3">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="88"/></Grid.ColumnDefinitions>
+                                <Slider x:Name="RaceFinishGraceSlider" Minimum="5" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Value, ElementName=RaceFinishGraceSlider, StringFormat='{}{0:0} seconds'}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="After the driver's clock expires or the lap target is reached, allow 5–60 seconds for the final crossing. Then close as DNF with earned laps. Default 30; applies to the next started race." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Background="{DynamicResource PanelAltBrush}" Padding="12,8" Margin="0,0,0,6">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="TRACK RECORDS" FontSize="15" FontWeight="Bold" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                        <StackPanel Grid.Column="1">
+                            <CheckBox x:Name="AllowMainsTrackRecordsCheck" Content="Allow track records during mains" Margin="0,0,0,3"/>
+                            <TextBlock Text="Off by default: qualifying only, including historical tables and prints. Mains race results are retained." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Background="{DynamicResource PanelAltBrush}" Padding="12,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="NEXT RACE" FontSize="15" FontWeight="Bold" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                        <StackPanel Grid.Column="1">
+                            <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" Margin="0,0,0,3"/>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="88"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Delay after race completion (15–600 seconds)" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBox x:Name="AutoAdvanceRaceSecondsText" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                            </Grid>
+                            <TextBlock Text="The race clock shows negative elapsed time after completion. The next race loads after the delay; the operator must still press START." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </StackPanel></ScrollViewer></TabItem>
             <TabItem Header="RACE INFO DISPLAY"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
                 <TextBlock Text="RACE DASHBOARD" FontWeight="Bold" Margin="0,0,0,12" FontSize="24"/><TextBlock Text="Choose the fields shown on the operator Race Dashboard. Position, car number and driver stay visible." TextWrapping="Wrap" Margin="0,0,0,8"/><ItemsControl ItemsSource="{Binding DashboardColumnOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="180" Margin="0,4,12,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="POP-OUT / WEB" FontSize="24" FontWeight="Bold" Margin="0,26,0,12"/>
@@ -47,6 +91,28 @@
                 <WrapPanel x:Name="SpectatorColumnChecks"/>
                 <Button Content="OPEN WEB / NETWORK ADDRESSES" Click="OpenWeb_Click" HorizontalAlignment="Left" Margin="0,20,0,10"/>
             </StackPanel></ScrollViewer></TabItem>
+            <TabItem Header="PRACTICE"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><TextBlock Text="LIVE PRACTICE INFORMATION" FontWeight="Bold" FontSize="20"/>
+                <CheckBox x:Name="PracticeLapSpeechMirrorCheck" Content="Announce accepted practice laps" Margin="0,12,0,2"/>
+                <TextBlock Text="Same setting as Audio → Laps &amp; Voice." Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/><TextBlock Text="Choose the extra statistics shown on active practice cards. Laps, Best and Average remain visible." TextWrapping="Wrap" Margin="0,8,0,12"/><ItemsControl ItemsSource="{Binding PracticeStatOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="180" Margin="0,4,12,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><StackPanel Margin="0,20,0,0">
+                            <TextBlock Text="PRACTICE CARD BEHAVIOR" FontWeight="Bold" FontSize="16"/>
+                            <TextBlock Text="Practice cards fill the screen in a configurable grid. A card appears only after that driver's first detected crossing." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+
+                            <TextBlock Text="Cards per row" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="PracticeCardsPerRowCombo" Margin="0,4,0,10"/>
+                            <TextBlock Text="Idle timeout (times average lap)" FontWeight="SemiBold"/>
+                            <TextBox x:Name="PracticeIdleMultiplierText" Width="100" HorizontalAlignment="Left" Margin="0,4,0,4"/>
+                            <TextBlock Text="Practice card clears after this many average laps of inactivity. Range 2–60, default 20." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Practice cards expand to the available space; extra cards arrange into additional rows." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Default live statistics:" FontWeight="SemiBold"/>
+                            <TextBlock Text="• Top 2 Consecutive&#10;• Avg Top 5&#10;• Consistency" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
+
+                            <TextBlock Text="Lap rows alternate between two subtle shades to make long practice runs easier to read." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                            <TextBlock Text="A Practice card retires after the configured multiple of that driver's average lap with no new crossing. Up to 36 active cards are displayed; additional active stints remain tracked in the database/session state until a display slot opens. The completed stint is stored in local SQLite." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </StackPanel></ScrollViewer></TabItem>
             <TabItem Header="APPEARANCE"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><Border Background="Transparent" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0" Padding="8,14">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -138,7 +204,8 @@
                                 <TextBlock Text="Before a race, drivers who have not checked in get a colored outline around their name. A crossing below the minimum lap time temporarily changes that outline color. No glow/shadow is drawn behind the driver text. In POS/Estimated Overall, only drivers in the current heat receive UP/DOWN/SAME name highlights using the colors above. Crossing highlight temporarily overrides the fastest-lap row. A new personal best highlights only the BEST LAP cell until that driver's next lap." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                 <TextBlock Text="Column order is changed directly on the Race Dashboard by dragging column headers. The layout is saved automatically." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
-                        </StackPanel></ScrollViewer></TabItem><TabItem Header="AUDIO">
+                        </StackPanel></ScrollViewer></TabItem>
+            <TabItem Header="AUDIO">
                 <TabControl Margin="12,0,0,0">
                     <TabItem Header="RACE ANNOUNCEMENTS"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12">
                         <StackPanel Margin="0,0,0,16">
@@ -269,8 +336,6 @@
                     </StackPanel></ScrollViewer></TabItem>
                 </TabControl>
             </TabItem>
-
-
             <TabItem Header="KEYBINDS"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
                     <TextBlock Text="RACE KEYBINDS" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
                     <TextBlock Text="Start race" FontWeight="SemiBold"/>
@@ -308,27 +373,12 @@
                         <TextBox x:Name="CustomAnnouncement5Text" AutomationProperties.Name="F5 custom announcement" TextWrapping="Wrap" MinHeight="42" VerticalContentAlignment="Center"/>
                     </DockPanel>
                 </StackPanel></ScrollViewer></TabItem>
-
-            <TabItem Header="PRACTICE"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><TextBlock Text="LIVE PRACTICE INFORMATION" FontWeight="Bold" FontSize="20"/><TextBlock Text="Choose the extra statistics shown on active practice cards. Laps, Best and Average remain visible." TextWrapping="Wrap" Margin="0,8,0,12"/><ItemsControl ItemsSource="{Binding PracticeStatOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="180" Margin="0,4,12,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><StackPanel Margin="0,20,0,0">
-                            <TextBlock Text="PRACTICE CARD BEHAVIOR" FontWeight="Bold" FontSize="16"/>
-                            <TextBlock Text="Practice cards fill the screen in a configurable grid. A card appears only after that driver's first detected crossing." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,10"/>
-
-                            <TextBlock Text="Cards per row" FontWeight="SemiBold"/>
-                            <ComboBox x:Name="PracticeCardsPerRowCombo" Margin="0,4,0,10"/>
-                            <TextBlock Text="Idle timeout (times average lap)" FontWeight="SemiBold"/>
-                            <TextBox x:Name="PracticeIdleMultiplierText" Width="100" HorizontalAlignment="Left" Margin="0,4,0,4"/>
-                            <TextBlock Text="Practice card clears after this many average laps of inactivity. Range 2–60, default 20." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-                            <TextBlock Text="Practice cards expand to the available space; extra cards arrange into additional rows." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-                            <TextBlock Text="Default live statistics:" FontWeight="SemiBold"/>
-                            <TextBlock Text="• Top 2 Consecutive&#10;• Avg Top 5&#10;• Consistency" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
-
-                            <TextBlock Text="Lap rows alternate between two subtle shades to make long practice runs easier to read." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-
-                            <TextBlock Text="A Practice card retires after the configured multiple of that driver's average lap with no new crossing. Up to 36 active cards are displayed; additional active stints remain tracked in the database/session state until a display slot opens. The completed stint is stored in local SQLite." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </StackPanel></ScrollViewer></TabItem></TabControl>
+            <TabItem x:Name="WebsiteConnectionTab" Header="WEBSITE CONNECTION">
+                <DockPanel>
+                    <Button x:Name="OnlineTrackInfoButton" DockPanel.Dock="Top" Content="TRACK INFO / REGISTER TRACK ONLINE" Click="TrackInfo_Click" HorizontalAlignment="Left" Margin="16,12,0,0"/>
+                    <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                </DockPanel>
+            </TabItem></TabControl>
 
         <Grid Grid.Row="2" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>

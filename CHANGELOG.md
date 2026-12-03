@@ -3,6 +3,8 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.22
+- Race Director: qualifying-only track records by default, with an opt-in for mains; consistent live, historical and print eligibility. Automatically close unfinished drivers as DNF after their clock expires or lap target is reached (5–60 seconds, default 30), preserving scored laps.
+- Widen Settings navigation, organize Race Director controls and synchronize the practice lap announcement checkbox across Audio and Practice.
 - Center the enlarged class name in the left half and lap progress/clock in the right half of spectator and local web headers, with round at top left, heat/main above center and race number at bottom right; retain existing data and visibility settings. Fit the Race page clock to its available width on smaller displays.
 - Track records now rank completed races by most laps, then lowest elapsed time, separated by timed duration or lap target. Record announcements and printouts use the same metric.
 - Add Race Director settings with optional automatic next-race loading (default on; 15–600 seconds, default 120), and show negative elapsed seconds when a race completes. Never start the next race automatically.

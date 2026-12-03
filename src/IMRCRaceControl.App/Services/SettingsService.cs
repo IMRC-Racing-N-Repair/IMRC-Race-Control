@@ -593,6 +593,7 @@ public sealed class SettingsService
         settings.PassingToneFile ??= string.Empty;
 
         settings.AutoAdvanceRaceSeconds = Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600);
+        settings.RaceFinishGraceSeconds = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
         settings.DashboardVisibleColumns ??= [];
         settings.DashboardColumnOrder ??= [];
         settings.PracticeVisibleStats ??= [];

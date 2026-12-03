@@ -47,6 +47,8 @@ public partial class SettingsDialog : Window
     public List<string> SpectatorVisibleColumns => SpectatorColumnChecks.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
     public bool AutoAdvanceRaceEnabled => AutoAdvanceRaceCheck.IsChecked == true;
     public int AutoAdvanceRaceSeconds { get; private set; } = 120;
+    public bool AllowMainsTrackRecords => AllowMainsTrackRecordsCheck.IsChecked == true;
+    public int RaceFinishGraceSeconds => (int)RaceFinishGraceSlider.Value;
     public bool SpectatorShowHeader => SpectatorHeaderCheck.IsChecked == true;
     public bool SpectatorShowClock => SpectatorClockCheck.IsChecked == true;
     public bool SpectatorShowNextUp => SpectatorNextCheck.IsChecked == true;
@@ -112,11 +114,19 @@ public partial class SettingsDialog : Window
     {
         InitializeComponent();
         InitializeLapSpeech(settings);
+        // Both pages edit the same preference, even when one tab is not loaded.
+        PracticeLapSpeechMirrorCheck.IsChecked = PracticeLapSpeechEnabledCheck.IsChecked;
+        PracticeLapSpeechEnabledCheck.Checked += (_, _) => PracticeLapSpeechMirrorCheck.IsChecked = true;
+        PracticeLapSpeechEnabledCheck.Unchecked += (_, _) => PracticeLapSpeechMirrorCheck.IsChecked = false;
+        PracticeLapSpeechMirrorCheck.Checked += (_, _) => PracticeLapSpeechEnabledCheck.IsChecked = true;
+        PracticeLapSpeechMirrorCheck.Unchecked += (_, _) => PracticeLapSpeechEnabledCheck.IsChecked = false;
         InitializeRaceAudio(settings);
         DataContext = this;
 
         _sourceSettings = settings;
         AutoAdvanceRaceCheck.IsChecked = settings.AutoAdvanceRaceEnabled;
+        AllowMainsTrackRecordsCheck.IsChecked = settings.AllowMainsTrackRecords;
+        RaceFinishGraceSlider.Value = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
         AutoAdvanceRaceSecondsText.Text = Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600).ToString(CultureInfo.InvariantCulture);
         RaceStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceStartShortcut) ? "S" : settings.RaceStartShortcut;
         RaceFalseStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceFalseStartShortcut) ? "F" : settings.RaceFalseStartShortcut;

@@ -12,17 +12,17 @@ public partial class MainWindow
     private void BeginTrackRecordRace(ClassDefinition cls, SessionType type, RaceFormat format, double minutes, int targetLaps)
     {
         _trackRecordRace = null;
-        if (_activeEvent?.Track is not { } track || type is not (SessionType.Qualifying or SessionType.Race)) return;
+        if (_activeEvent?.Track is not { } track || type is not (SessionType.Qualifying or SessionType.Race) || (type == SessionType.Race && !_settings.AllowMainsTrackRecords)) return;
         var excluded = (_loadedSession?.CombinedMembers ?? []).Select(s => s.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (_loadedSession is not null) excluded.Add(_loadedSession.Id);
         _recordFallbackClassId = cls.Id;
         _recordFallbackClassName = cls.Name;
-        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded, TrackRecordFormat.From(format, minutes, targetLaps)));
+        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded, TrackRecordFormat.From(format, minutes, targetLaps), _settings.AllowMainsTrackRecords));
     }
 
     private RaceTrackRecord? TrackRecordOnFinish(LapRecord? finish)
     {
-        if (_trackRecordRace is null || finish is not { Finished: true }) return null;
+        if (_trackRecordRace is null || (_raceEngine.SessionType == SessionType.Race && !_settings.AllowMainsTrackRecords) || finish is not { Finished: true }) return null;
         var driver = SessionRacers.FirstOrDefault(r => r.CarNumber == finish.CarNumber);
         if (driver is null) return null;
         var classId = string.IsNullOrWhiteSpace(driver.ClassId) ? _recordFallbackClassId : driver.ClassId;
@@ -42,5 +42,8 @@ public partial class MainWindow
         _raceEngine.State is RaceState.Running or RaceState.TimeExpired or RaceState.Complete
         ? _trackRecordRace?.Latest?.Banner ?? "" : "";
 
-    internal string SpectatorTrackRecordNotice => _finishedSpectatorFrame?.TrackRecord ?? LiveTrackRecordNotice;
+    private bool SpectatorRecordEligible => _settings.AllowMainsTrackRecords ||
+        (_finishedSpectatorFrame?.Type ?? _raceEngine.SessionType) != SessionType.Race;
+    internal string SpectatorTrackRecordNotice => SpectatorRecordEligible
+        ? _finishedSpectatorFrame?.TrackRecord ?? LiveTrackRecordNotice : "";
 }

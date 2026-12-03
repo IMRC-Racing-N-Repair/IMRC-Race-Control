@@ -2198,7 +2198,7 @@ public partial class MainWindow : Window
                 TimeSpan.FromSeconds(minLapSeconds),
                 sessionType,
                 startStyle,
-                toneTime);
+                toneTime, _settings.RaceFinishGraceSeconds);
             CaptureRacePersonalBestBaselines();
 
             if (_loadedSession is not null)

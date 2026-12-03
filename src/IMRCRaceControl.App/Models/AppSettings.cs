@@ -14,6 +14,8 @@ public sealed class AppSettings
     public bool SpectatorShowHeader { get; set; } = true;
     public bool AutoAdvanceRaceEnabled { get; set; } = true;
     public int AutoAdvanceRaceSeconds { get; set; } = 120;
+    public bool AllowMainsTrackRecords { get; set; } = false;
+    public int RaceFinishGraceSeconds { get; set; } = 30;
     public bool SpectatorShowClock { get; set; } = true;
     public bool SpectatorShowNextUp { get; set; } = true;
     public bool MainZoomHeader { get; set; }

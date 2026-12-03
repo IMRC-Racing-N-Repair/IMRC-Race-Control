@@ -8,7 +8,7 @@ namespace IMRCRaceControl;
 public partial class MainWindow
 {
     // Spectator output stays independent of operator navigation until NEXT RACE.
-    private sealed record FinishedSpectatorFrame(string Header, string Subheader, SpectatorHeaderDetails Details, string Event,
+    private sealed record FinishedSpectatorFrame(string Header, string Subheader, SpectatorHeaderDetails Details, string Event, SessionType Type,
         string Clock, string State, string Fastest, string Projection, string TrackRecord,
         ObservableCollection<StandingRow> Rows, ObservableCollection<RoundProjectionRow> Positions,
         string WebJson);
@@ -23,7 +23,7 @@ public partial class MainWindow
         var positions = JsonSerializer.Deserialize<ObservableCollection<RoundProjectionRow>>(JsonSerializer.Serialize(RoundProjectionRows))!;
         Services.RaceClassSections.Attach(rows);
         Services.RaceClassSections.Attach(positions);
-        _finishedSpectatorFrame = new(SpectatorRaceHeader, SpectatorRaceSubheader, SpectatorHeader, SpectatorEventText,
+        _finishedSpectatorFrame = new(SpectatorRaceHeader, SpectatorRaceSubheader, SpectatorHeader, SpectatorEventText, _raceEngine.SessionType,
             SpectatorMasterClock, SpectatorRaceState, SpectatorFastestText, SpectatorProjectionText, SpectatorTrackRecordNotice,
             rows, positions, BuildWebSnapshot());
     }

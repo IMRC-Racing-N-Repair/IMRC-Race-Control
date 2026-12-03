@@ -35,11 +35,11 @@ public static class TrackRecords
     private sealed record Performance(string ClassId, string ClassName, TrackRecordFormat Format,
         string DriverId, string Driver, TrackRecordPerformance Result, RaceDayEventDefinition Event);
     private static IEnumerable<Performance> Performances(string trackId, IEnumerable<RaceDayEventDefinition> events,
-        IReadOnlySet<string>? excluded = null)
+        IReadOnlySet<string>? excluded = null, bool includeMains = true)
     {
         foreach (var ev in events.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase)))
         foreach (var s in ev.Sessions.Where(s => s.ProgressStatus == EventSessionStatus.Completed &&
-            s.SessionType is SessionType.Qualifying or SessionType.Race &&
+            (s.SessionType == SessionType.Qualifying || (includeMains && s.SessionType == SessionType.Race)) &&
             !string.IsNullOrWhiteSpace(s.ClassId) && !(excluded?.Contains(s.Id) ?? false)))
         {
             var format = TrackRecordFormat.From(s);
@@ -52,6 +52,7 @@ public static class TrackRecords
                 laps.TryGetValue(car, out var last);
                 results.TryGetValue(car, out var row);
                 entrants.TryGetValue(car, out var entrant);
+                if (row?.Status == "DNF") continue;
                 int count = row?.Laps ?? last?.LapNumber ?? 0;
                 TimeSpan? time = last?.Elapsed;
                 if (time is null && row is not null)
@@ -78,10 +79,10 @@ public static class TrackRecords
     }
 
     public static List<TrackRecordClass> Calculate(TrackProfile track, IEnumerable<RaceDayEventDefinition> events,
-        IEnumerable<ClassDefinition> classes, int count = 10, string? classId = null, bool includeUnracedClasses = true)
+        IEnumerable<ClassDefinition> classes, int count = 10, string? classId = null, bool includeUnracedClasses = true, bool includeMains = true)
     {
         if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
-        var performance = Performances(track.Id, events).ToList();
+        var performance = Performances(track.Id, events, includeMains: includeMains).ToList();
         var discovered = performance.GroupBy(p => p.ClassId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().ClassName, StringComparer.OrdinalIgnoreCase);
         var catalog = classes.Where(c => includeUnracedClasses || discovered.ContainsKey(c.Id))
@@ -112,8 +113,8 @@ public static class TrackRecords
     }
 
     public static Dictionary<string, TrackRecordPerformance> BestTimes(string trackId, IEnumerable<RaceDayEventDefinition> events,
-        IReadOnlySet<string> excludedRaces, TrackRecordFormat format) =>
-        Performances(trackId, events, excludedRaces).Where(p => p.Format == format)
+        IReadOnlySet<string> excludedRaces, TrackRecordFormat format, bool includeMains = true) =>
+        Performances(trackId, events, excludedRaces, includeMains).Where(p => p.Format == format)
             .GroupBy(p => p.ClassId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.Result.Laps)
                 .ThenBy(p => p.Result.Time).First().Result, StringComparer.OrdinalIgnoreCase);

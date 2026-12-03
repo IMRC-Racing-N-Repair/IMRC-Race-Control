@@ -33,6 +33,15 @@ public partial class MainWindow
 
         _settings.AutoAdvanceRaceEnabled = dialog.AutoAdvanceRaceEnabled;
         _settings.AutoAdvanceRaceSeconds = dialog.AutoAdvanceRaceSeconds;
+        var recordPolicyChanged = _settings.AllowMainsTrackRecords != dialog.AllowMainsTrackRecords;
+        _settings.AllowMainsTrackRecords = dialog.AllowMainsTrackRecords;
+        _settings.RaceFinishGraceSeconds = dialog.RaceFinishGraceSeconds;
+        if (recordPolicyChanged)
+        {
+            if (!_settings.AllowMainsTrackRecords && _raceEngine.SessionType == SessionType.Race)
+                _trackRecordRace = null;
+            TrackRecordsPanel.Refresh();
+        }
         _settings.EventRegistrationDriverFirst = dialog.EventRegistrationDriverFirst;
         RefreshEventRegistrationView();
         dialog.ApplyRaceAudio(_settings);

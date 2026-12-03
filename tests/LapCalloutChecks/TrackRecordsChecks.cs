@@ -79,6 +79,15 @@ internal static class TrackRecordsChecks
         var separated = TrackRecords.Calculate(track, events, classes, 10, "a");
         Check(separated.Count == 3 && separated.All(c => c.Records[0].Laps <= 2), "timed durations and lap races have separate record tables");
         Check(TrackRecords.BestTimes(track.Id, events, new HashSet<string>(), TrackRecordFormat.From(longer))["a"].Laps == 1, "live baseline only uses matching race format");
+        var mains = Session("a"); mains.SessionType = SessionType.Race;
+        mains.Laps.Add(mains.Laps[0] with { LapNumber=10, Elapsed=TimeSpan.FromSeconds(50) });
+        ev.Sessions.Add(mains);
+        Check(TrackRecords.Calculate(track,events,classes,classId:"a",includeMains:false).All(c=>c.Records[0].Laps<10),"mains excluded from history");
+        Check(TrackRecords.Calculate(track,events,classes,classId:"a",includeMains:true).Any(c=>c.Records[0].Laps==10),"mains opt-in adds historical results");
+        Check(TrackRecords.BestTimes(track.Id,events,new HashSet<string>(),format,includeMains:false)["a"].Laps==2,"qualifying live baseline excludes mains");
+        Check(TrackRecords.BestTimes(track.Id,events,new HashSet<string>(),format,includeMains:true)["a"].Laps==10,"opt-in live baseline includes mains");
+        mains.Results.Add(new StandingRow { CarNumber=1, Laps=10, Status="DNF", TotalTime="0:50.000" });
+        Check(TrackRecords.BestTimes(track.Id,events,new HashSet<string>(),format,includeMains:true)["a"].Laps==2,"timed out driver cannot set a track record");
         bool rejected=false; try { TrackRecords.Calculate(track,events,classes,0); } catch(ArgumentOutOfRangeException) { rejected=true; }
         Check(rejected,"invalid count");
         return checks;

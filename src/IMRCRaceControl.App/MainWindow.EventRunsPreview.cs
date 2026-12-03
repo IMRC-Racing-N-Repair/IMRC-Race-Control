@@ -269,6 +269,22 @@ public partial class MainWindow
             if (panel.OnlineCompletedOnlyCheck.IsChecked != true || panel.OnlinePausePracticeCheck.IsChecked != true || panel.OnlineIntervalText.Text != "30")
                 throw new InvalidDataException("Both upload options must reload independently.");
             CheckCustomAnnouncementsPreview(dialog);
+            if (dialog.FindName("PracticeLapSpeechMirrorCheck") is not CheckBox practice ||
+                dialog.FindName("PracticeLapSpeechEnabledCheck") is not CheckBox audio ||
+                dialog.FindName("RaceFinishGraceSlider") is not Slider grace ||
+                dialog.FindName("AllowMainsTrackRecordsCheck") is not CheckBox mains)
+                throw new InvalidDataException("Missing Race Director or synchronized practice controls.");
+            practice.IsChecked = true;
+            if (audio.IsChecked != true || !dialog.PracticeLapAnnouncementsEnabled)
+                throw new InvalidDataException("Practice announcement setting did not synchronize to Audio.");
+            audio.IsChecked = false;
+            if (practice.IsChecked != false)
+                throw new InvalidDataException("Audio announcement setting did not synchronize to Practice.");
+            grace.Value = 60; mains.IsChecked = true;
+            if (dialog.RaceFinishGraceSeconds != 60 || !dialog.AllowMainsTrackRecords || grace.Minimum != 5)
+                throw new InvalidDataException("Race Director finish and record controls are not bound.");
+            if (tab.Width < 175)
+                throw new InvalidDataException("Settings navigation is too narrow for Website Connection.");
             void ColorIs(Color color, string state)
             {
                 if (HeaderWebsiteIcon.Foreground is not SolidColorBrush brush || brush.Color != color)

@@ -11,6 +11,7 @@ public sealed class RaceEngine
         public DateTimeOffset? PersonalStartedAt { get; set; }
         public DateTimeOffset? ToneFirstCrossingAt { get; set; }
         public bool Finished { get; set; }
+        public bool TimedOut { get; set; }
         public TimeSpan? FinishElapsed { get; set; }
     }
 
@@ -26,6 +27,7 @@ public sealed class RaceEngine
 
     public RaceState State { get; private set; } = RaceState.Ready;
     public DateTimeOffset? StartedAt { get; private set; }
+    public int FinishGraceSeconds { get; private set; } = 30;
     public TimeSpan Duration { get; private set; } = TimeSpan.FromMinutes(5);
     public int TargetLaps { get; private set; } = 50;
     public RaceFormat RaceFormat { get; private set; } = global::IMRCRaceControl.Models.RaceFormat.Timed;
@@ -64,7 +66,7 @@ public sealed class RaceEngine
         TimeSpan minimumLapTime,
         SessionType sessionType,
         StartStyle startStyle,
-        DateTimeOffset startTime)
+        DateTimeOffset startTime, int finishGraceSeconds = 30)
     {
         var enabled = racers
             .Where(r => r.Enabled)
@@ -100,6 +102,7 @@ public sealed class RaceEngine
         _acceptedPassings.Clear();
         _breakouts.Clear();
         _forceStopped = false;
+        FinishGraceSeconds = Math.Clamp(finishGraceSeconds, 5, 60);
         Duration = duration;
         TargetLaps = Math.Max(1, targetLaps);
         RaceFormat = sessionType == SessionType.Practice ? global::IMRCRaceControl.Models.RaceFormat.Timed : raceFormat;
@@ -181,6 +184,8 @@ public sealed class RaceEngine
         if (!_racers.TryGetValue(carNumber, out var racer))
             return new PassingResult(false, $"Car {carNumber} is not enabled for this session.", Code: PassingResultCode.UnknownCar);
 
+        // Enforce the cutoff even if a passing arrives between timer callbacks.
+        Tick(timestamp);
         if (racer.Finished)
             return new PassingResult(false, $"Car {carNumber} has already finished.", Code: PassingResultCode.AlreadyFinished);
 
@@ -208,6 +213,11 @@ public sealed class RaceEngine
         // Individual staggered start: first crossing starts that racer's personal clock.
         if (StartStyle == StartStyle.IndividualCrossing && racer.PersonalStartedAt is null)
         {
+            // Do not start a new full-length personal run after every existing
+            // timed clock has expired. The remaining grace is for finish crossings.
+            var lastStart = _racers.Values.Max(r => r.PersonalStartedAt);
+            if (!PracticeMode && !IsLappedRace && lastStart.HasValue && timestamp >= lastStart.Value + Duration)
+                return new PassingResult(false, "All timed clocks have expired; no new personal starts.", Code: PassingResultCode.NotAccepting);
             if (FieldTargetReached(racer))
             {
                 _acceptedPassings.Add(new AcceptedPassing(carNumber, timestamp, source));
@@ -328,11 +338,16 @@ public sealed class RaceEngine
         if (State is RaceState.Ready or RaceState.FalseStart or RaceState.Complete or RaceState.Armed || PracticeMode)
             return;
 
+        CloseExpiredDrivers(now);
+        if (AllDriversFinished)
+        {
+            _masterStoppedAt = now;
+            State = RaceState.Complete;
+            return;
+        }
         if (RaceFormat == global::IMRCRaceControl.Models.RaceFormat.Laps)
         {
-            State = _racers.Count > 0 && _racers.Values.All(r => r.Finished)
-                ? RaceState.Complete
-                : RaceState.Running;
+            State = RaceState.Running;
             return;
         }
 
@@ -351,6 +366,28 @@ public sealed class RaceEngine
             State = RaceState.TimeExpired;
         else
             State = RaceState.Running;
+    }
+
+    private void CloseExpiredDrivers(DateTimeOffset now)
+    {
+        var grace = TimeSpan.FromSeconds(FinishGraceSeconds);
+        // An unstarted driver has no personal clock; once all started clocks have
+        // elapsed, close that entry too rather than holding the race indefinitely.
+        var lastStart = _racers.Values.Max(r => r.PersonalStartedAt);
+        foreach (var racer in _racers.Values.Where(r => !r.Finished))
+        {
+            DateTimeOffset? expiry;
+            if (IsLappedRace)
+                expiry = Field(racer).Where(r => r.Laps.Count >= TargetLaps)
+                    .Select(r => (DateTimeOffset?)r.Laps[TargetLaps - 1].Timestamp).Min();
+            else
+                expiry = (racer.PersonalStartedAt ?? lastStart) + Duration;
+
+            if (expiry is null || now < expiry.Value + grace) continue;
+            racer.Finished = true;
+            racer.TimedOut = true;
+            racer.FinishElapsed = racer.Laps.LastOrDefault()?.Elapsed ?? TimeSpan.Zero;
+        }
     }
 
     public PassingResult UndoLastPassing(DateTimeOffset now)
@@ -382,6 +419,7 @@ public sealed class RaceEngine
             racer.PersonalStartedAt = null;
             racer.ToneFirstCrossingAt = null;
             racer.Finished = false;
+            racer.TimedOut = false;
             racer.FinishElapsed = null;
         }
 
@@ -546,6 +584,8 @@ public sealed class RaceEngine
 
     private string GetStatus(RacerRuntime racer, DateTimeOffset now)
     {
+        if (racer.TimedOut)
+            return "DNF";
         if (racer.Finished)
             return "FINISHED";
         if (_forceStopped)
@@ -574,6 +614,8 @@ public sealed class RaceEngine
 
     private string GetClock(RacerRuntime racer, DateTimeOffset now)
     {
+        if (racer.TimedOut && racer.PersonalStartedAt is null)
+            return "—";
         if (racer.PersonalStartedAt is null)
             return "WAITING";
         if (racer.Finished && racer.FinishElapsed.HasValue)
@@ -739,6 +781,7 @@ public sealed class RaceEngine
             racer.PersonalStartedAt = null;
             racer.ToneFirstCrossingAt = null;
             racer.Finished = false;
+            racer.TimedOut = false;
             racer.FinishElapsed = null;
         }
 

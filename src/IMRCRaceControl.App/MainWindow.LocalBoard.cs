@@ -34,6 +34,7 @@ public partial class MainWindow
             node["clock"] = $"-{seconds}";
             node["clockCaption"] = "MASTER CLOCK";
         }
+        if (!SpectatorRecordEligible) node["trackRecord"] = "";
         node["showOverall"] = ShowSpectatorOverall;
         node["showHeader"] = ShowSpectatorHeader;
         node["showClock"] = ShowSpectatorClock;

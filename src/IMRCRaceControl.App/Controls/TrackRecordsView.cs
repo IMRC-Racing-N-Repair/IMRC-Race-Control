@@ -21,6 +21,7 @@ public sealed partial class TrackRecordsView : UserControl
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,12) };
     private readonly Button _print = new() { Content="PRINT / PDF" };
     private Func<(TrackProfile Track, IReadOnlyList<TrackProfile> ImportedTracks, List<RaceDayEventDefinition> Events, List<ClassDefinition> Classes)>? _source;
+    private Func<bool> _includeMains = () => false;
     private RaceReport? _report;
     private bool _refreshing;
     // Cache the ranked records per venue. Changing the class filter or print
@@ -39,7 +40,7 @@ public sealed partial class TrackRecordsView : UserControl
             !string.Equals(_cachedTrackId,track.Id,StringComparison.OrdinalIgnoreCase))
         {
             _cachedRecords = TrackRecords.Calculate(track,data.Events,data.Classes,wanted,
-                includeUnracedClasses:track.Id==data.Track.Id);
+                includeUnracedClasses:track.Id==data.Track.Id, includeMains:_includeMains());
             _cachedTrackId = track.Id;
             _cachedCount = wanted;
         }
@@ -69,7 +70,7 @@ public sealed partial class TrackRecordsView : UserControl
         Loaded+=(_,_)=> { if (_tracks.Items.Count == 0) Refresh(); };
         _print.Click+=(_,_)=> { if(_report is not null) new ReportPrintDialog(_report) { Owner=Window.GetWindow(this) }.ShowDialog(); };
     }
-    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source) { _source=source; Refresh(); }
+    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source, Func<bool>? includeMains = null) { _source=source; _includeMains=includeMains ?? (() => false); Refresh(); }
     public void Refresh()
     {
         if(_source is null) return;
