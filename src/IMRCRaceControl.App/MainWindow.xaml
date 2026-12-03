@@ -165,11 +165,14 @@
                                     </WrapPanel>
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,4,0">
                                     <TextBlock Text="RACE CLOCK" Foreground="{DynamicResource MutedBrush}"
                                                HorizontalAlignment="Right" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="RaceClockText" Text="0:00.0"
-                                               FontSize="28" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                    <Viewbox x:Name="RaceClockFit" Stretch="Uniform" StretchDirection="DownOnly"
+                                             HorizontalAlignment="Right">
+                                        <TextBlock x:Name="RaceClockText" Text="0:00.0"
+                                                   FontSize="28" FontWeight="Bold" TextAlignment="Right"/>
+                                    </Viewbox>
                                     <CheckBox x:Name="RaceLapCalloutsCheck" Content="LAP CALLOUTS"
                                               Click="RaceLapCallouts_Click" Margin="0,4,0,0"
                                               HorizontalAlignment="Right"

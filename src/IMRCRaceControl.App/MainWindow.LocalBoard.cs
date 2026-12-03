@@ -30,7 +30,10 @@ public partial class MainWindow
         var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
         node["columns"] = JsonSerializer.SerializeToNode(SpectatorColumns);
         if (RaceDirectorElapsedSeconds(DateTimeOffset.Now) is int seconds)
+        {
             node["clock"] = $"-{seconds}";
+            node["clockCaption"] = "MASTER CLOCK";
+        }
         node["showOverall"] = ShowSpectatorOverall;
         node["showHeader"] = ShowSpectatorHeader;
         node["showClock"] = ShowSpectatorClock;
@@ -69,7 +72,7 @@ public partial class MainWindow
         var keys = new[]{"AccentDarkBrush","DashboardBackgroundBrush","DashboardPanelBrush","DashboardRowBrush","DashboardAlternateRowBrush","DashboardTextBrush","DashboardCheckInGlowBrush","DashboardMinimumLapGlowBrush","DriverCrossingBrush","DashboardFastestLapHighlightBrush","DashboardFastestLapHighlightTextBrush","DashboardNewBestLapHighlightBrush","DashboardNewBestLapHighlightTextBrush","FinishedDriverBrush","FinishedDriverContrastBrush","DashboardPositionUpBrush","DashboardPositionDownBrush","DashboardPositionSameBrush"};
         return ApplyWebDisplayPreferences(JsonSerializer.Serialize(new {
             title=SpectatorIsPractice?"PRACTICE":SpectatorRaceHeader, subtitle=SpectatorRaceSubheader,
-            clock=SpectatorIsPractice?"":SpectatorMasterClock, state=SpectatorRaceState, practice=SpectatorIsPractice,
+            clock=SpectatorIsPractice?"":SpectatorMasterClock, clockCaption=SpectatorShowsLapProgress?"LAP PROGRESS":"MASTER CLOCK", state=SpectatorRaceState, practice=SpectatorIsPractice,
             next=GetNextRacePreview(), trackRecord=SpectatorTrackRecordNotice, colors=keys.ToDictionary(k=>k,Color),
             crossingStyle=_settings.DriverCrossingStyle, finishedStyle=_settings.FinishedDriverStyle,
             showOverall=_settings.WebShowOverallPosition, projectionInfo=SpectatorProjectionText,

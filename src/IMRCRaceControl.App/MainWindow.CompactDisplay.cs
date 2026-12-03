@@ -66,7 +66,19 @@ public partial class MainWindow
         if (QueueCompactNextText.Foreground is not SolidColorBrush nextBrush ||
             FastestSessionText.Foreground is not SolidColorBrush fastestBrush || nextBrush.Color != fastestBrush.Color)
             throw new InvalidDataException("Compact next race must use the fastest-lap warning color.");
+        var originalClock = RaceClockText.Text;
+        foreach (var clock in new[] { "Laps 0/50", "Laps 999/999", "COMPLETE", "-120", "4:52.0" })
+        {
+            RaceClockText.Text = clock;
+            UpdateLayout();
+            var textBounds = RaceClockText.TransformToAncestor(RaceClockFit).TransformBounds(new Rect(RaceClockText.RenderSize));
+            if (textBounds.IsEmpty || textBounds.Left < -1 || textBounds.Right > RaceClockFit.ActualWidth + 1 ||
+                RaceClockFit.ActualWidth > RaceClockColumn.ActualWidth + 1)
+                throw new InvalidDataException($"Compact race clock clips '{clock}'.");
+        }
+        RaceClockText.Text = originalClock;
+        UpdateLayout();
         File.WriteAllText(Path.Combine(output,"Compact-720p-Layout-Checks.txt"),
-            "PASS: compact physical-pixel display at 720p / 150%, usable standings and driver lap table, all four side controls, matching warning color.");
+            "PASS: compact physical-pixel display at 720p / 150%, usable standings and driver lap table, all four side controls, matching warning color, uncut lap progress and clock states.");
     }
 }

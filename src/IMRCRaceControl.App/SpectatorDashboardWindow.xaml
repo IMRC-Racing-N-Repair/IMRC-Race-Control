@@ -32,31 +32,35 @@
                 CornerRadius="0"
                 Padding="10"
                 Margin="0,0,0,7">
-            <StackPanel HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                <TextBlock x:Name="RaceHeaderText"
-                           Text="NO RACE SELECTED"
-                           TextAlignment="Center"
-                           FontSize="30"
-                           FontWeight="Bold"/>
-                <TextBlock x:Name="RaceSubheaderText"
-                           Text="Load a race from Race Control"
-                           TextAlignment="Center"
-                           FontSize="19"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource MutedBrush}"
-                           Margin="0,3,0,0"/>
-                <TextBlock x:Name="ClockCaptionText" Text="MASTER CLOCK"
-                           TextAlignment="Center"
-                           Foreground="{DynamicResource MutedBrush}"
-                           FontWeight="SemiBold"
-                           Margin="0,6,0,0"/>
-                <TextBlock x:Name="MasterClockText"
-                           Text="0:00.0"
-                           TextAlignment="Center"
-                           FontSize="44"
-                           FontWeight="Bold"/>
-            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="SpectatorIdentityColumn" Width="3*"/>
+                    <ColumnDefinition x:Name="SpectatorClockColumn" Width="2*"/>
+                </Grid.ColumnDefinitions>
+                <Viewbox x:Name="SpectatorIdentityPanel" Stretch="Uniform" StretchDirection="DownOnly"
+                         HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,12,0">
+                    <StackPanel>
+                        <TextBlock x:Name="RaceHeaderText" Text="NO RACE SELECTED"
+                                   FontSize="30" FontWeight="Bold"/>
+                        <TextBlock x:Name="RaceSubheaderText" Text="Load a race from Race Control"
+                                   FontSize="19" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Viewbox>
+                <Border x:Name="SpectatorClockPanel" Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1,0,0,0" Padding="12,0,8,0">
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly"
+                             HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock x:Name="ClockCaptionText" Text="MASTER CLOCK"
+                                       TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"
+                                       FontWeight="SemiBold"/>
+                            <TextBlock x:Name="MasterClockText" Text="0:00.0"
+                                       TextAlignment="Right" FontSize="38" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Viewbox>
+                </Border>
+            </Grid>
         </Border>
 
         <controls:NextRaceStrip x:Name="SpectatorNextRaceStrip" Grid.Row="1" TextElement.FontSize="20"/>

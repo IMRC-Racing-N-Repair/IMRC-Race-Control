@@ -59,8 +59,6 @@ public partial class SpectatorDashboardWindow : Window
         var hz = _raceControl.IncludePopoutHeader ? z : 1;
         SpectatorHeader.LayoutTransform = new System.Windows.Media.ScaleTransform(hz,hz);
         PopoutHeaderZoom.IsChecked = _raceControl.IncludePopoutHeader;
-        SpectatorHeader.Visibility = _raceControl.ShowSpectatorHeader || _raceControl.ShowSpectatorClock ? Visibility.Visible : Visibility.Collapsed;
-        RaceHeaderText.Visibility = RaceSubheaderText.Visibility = _raceControl.ShowSpectatorHeader ? Visibility.Visible : Visibility.Collapsed;
         SpectatorNextRaceStrip.ShowStrip = _raceControl.ShowSpectatorNext;
         SpectatorOverallColumn.Width = new GridLength(_raceControl.ShowSpectatorOverall ? 390 : 0);
         var selectedColumns = _raceControl.SpectatorColumns;
@@ -76,7 +74,14 @@ public partial class SpectatorDashboardWindow : Window
         RaceBoard.Visibility = practice ? Visibility.Collapsed : Visibility.Visible;
         SpectatorPracticeCards.Visibility = practice ? Visibility.Visible : Visibility.Collapsed;
         PracticeEmptyText.Visibility = practice && _raceControl.VisiblePracticeCards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        ClockCaptionText.Visibility = MasterClockText.Visibility = practice || !_raceControl.ShowSpectatorClock ? Visibility.Collapsed : Visibility.Visible;
+        var showIdentity = _raceControl.ShowSpectatorHeader;
+        var showClock = !practice && _raceControl.ShowSpectatorClock;
+        SpectatorHeader.Visibility = showIdentity || showClock ? Visibility.Visible : Visibility.Collapsed;
+        SpectatorIdentityPanel.Visibility = showIdentity ? Visibility.Visible : Visibility.Collapsed;
+        SpectatorClockPanel.Visibility = showClock ? Visibility.Visible : Visibility.Collapsed;
+        SpectatorIdentityColumn.Width = new GridLength(showIdentity ? 3 : 0, GridUnitType.Star);
+        SpectatorClockColumn.Width = new GridLength(showClock ? 2 : 0, GridUnitType.Star);
+        SpectatorClockPanel.BorderThickness = new Thickness(showIdentity && showClock ? 1 : 0, 0, 0, 0);
         if (practice)
         {
             RaceHeaderText.Text = "PRACTICE";
