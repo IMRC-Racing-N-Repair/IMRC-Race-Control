@@ -2,7 +2,7 @@ name: Build draft release
 on:
   workflow_dispatch:
   push:
-    branches: [main, prepare-v0.17.15-race-flow-improvements]
+    branches: [main, dev]
     paths: ['src/**', 'tests/**', 'scripts/**', 'CHANGELOG.md', '.github/workflows/release.yml', '.config/**']
     tags: ['v*']
 permissions:
