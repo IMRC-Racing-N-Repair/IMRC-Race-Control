@@ -4,7 +4,7 @@ Keep all release history in this file. Add each new version at the top; do not c
 
 ## 0.17.23
 - Race Director: qualifying-only track records by default, with an opt-in for mains; consistent live, historical and print eligibility. Automatically close unfinished drivers as DNF after their clock expires or lap target is reached (5–60 seconds, default 30), preserving scored laps.
-- Widen and group Settings navigation, make Race Director panels compact with side-by-side labels and controls, and synchronize the practice lap announcement checkbox across Audio and Practice. Preserve Appearance and Race Info Display.
+- Widen and group Settings navigation, make Race Director panels compact with side-by-side labels and controls, and synchronize the practice lap announcement checkbox across Audio and Practice. Use the approved Floot-style grouped sidebar, page headings and compact bordered two-column cards in the actual Windows Settings dialog; retain Appearance and Race Info Display options. Add screenshots of the real dialog at normal and compact window sizes to draft build artifacts.
 
 ## 0.17.22
 - Center the enlarged class name in the left half and lap progress/clock in the right half of spectator and local web headers, with round at top left, heat/main above center and race number at bottom right; retain existing data and visibility settings. Fit the Race page clock to its available width on smaller displays.

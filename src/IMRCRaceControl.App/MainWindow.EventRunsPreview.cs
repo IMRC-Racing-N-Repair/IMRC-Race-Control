@@ -137,6 +137,7 @@ public partial class MainWindow
             main.CheckEventRoundsDivider();
             main.CheckPracticeCardLayout(output);
             main.CheckWebsiteConnectionPreview();
+            CheckSettingsLayoutPreview(output);
             CheckThemedReleaseDialogs(output);
             main.CheckCompactDisplayPreview(output);
             File.WriteAllText(Path.Combine(output, "Dashboard-Startup-Checks.txt"),

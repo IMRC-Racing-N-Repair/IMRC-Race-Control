@@ -102,6 +102,15 @@ jobs:
             artifacts/branding/*Error.txt
             artifacts/branding/*Progress.txt
           if-no-files-found: ignore
+      - name: Save actual Settings screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Settings-UI-Preview
+          path: |
+            artifacts/branding/Settings-*.png
+            artifacts/branding/Settings-Layout-Checks.txt
+          if-no-files-found: ignore
       - name: Save build artifacts
         uses: actions/upload-artifact@v4
         with:
