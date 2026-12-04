@@ -38,11 +38,26 @@ internal static class LineupPrintDocument
             var footerRows=new StackPanel();
             var legend=Text("Best qual: overall position, best completed laps/time and qualifying round.   Rating/SR: driver performance / safety.   * Starting ratings.",8);
             legend.Margin=new Thickness(0,0,0,4);footerRows.Children.Add(legend);
-            if(!string.IsNullOrWhiteSpace(report.EventFooter))
+            if(report.EventDetails is { } details)
             {
-                var eventSummary=Text(report.EventFooter,10,true,true);
-                eventSummary.Margin=new Thickness(0,2,0,4);
-                footerRows.Children.Add(eventSummary);
+                var summaryGrid=new Grid();
+                summaryGrid.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
+                summaryGrid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(1,GridUnitType.Star) });
+                var fields=new[] { ("Event:",details.EventName), ("Date:",details.EventDate),
+                    ("Registered Drivers:",details.RegisteredDrivers.ToString()), ("Class Entries:",details.ClassEntries.ToString()) };
+                for(var row=0;row<fields.Length;row++)
+                {
+                    summaryGrid.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
+                    var label=Text(fields[row].Item1,10,true);label.Margin=new Thickness(0,1,9,1);
+                    var value=Text(fields[row].Item2,10);value.Margin=new Thickness(0,1,0,1);
+                    Grid.SetRow(label,row);Grid.SetRow(value,row);Grid.SetColumn(value,1);
+                    summaryGrid.Children.Add(label);summaryGrid.Children.Add(value);
+                }
+                var summaryBox=new Border { Child=summaryGrid, Width=Math.Min(contentWidth,292),
+                    HorizontalAlignment=HorizontalAlignment.Left, BorderBrush=rule, BorderThickness=new Thickness(1),
+                    Background=Brushes.White, Padding=new Thickness(8,5,8,5), Margin=new Thickness(0,1,0,5) };
+                // The dedicated box is independent of the legend and print metadata.
+                footerRows.Children.Insert(0,summaryBox);
             }
             var footerLine=new Grid();
             footerLine.Children.Add(Text("Printed "+printedAt,8));

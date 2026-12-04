@@ -134,16 +134,16 @@ public static class EligibilityPrintChecks
             new() { DriverId="STABLE",ClassId="PRINT" } // duplicate legacy registration
         ];
         var footerReport=RaceReports.Lineups(printEvent,"print",new(SessionType.Qualifying,2));
-        Eq("Club Racing • 12/04/2026 • Drivers: 2 • Entries: 3",footerReport.EventFooter,"Lineup footer counts all event drivers and distinct class entries, not selected class or round");
+        Eq(new LineupEventDetails("Club Racing","12/04/2026",2,3),footerReport.EventDetails,"Lineup footer counts all event drivers and distinct class entries, not selected class or round");
         foreach(var name in new[]{"Club Racing 12/4/2026","12/04/26 Club Racing","Club Racing 2026-12-04","Club Racing Dec 4, 2026","Club Racing 12/4"})
         {
             printEvent.Name=name;
             var dated=RaceReports.Lineups(printEvent,"print",new(SessionType.Qualifying,2));
-            Eq(name+" • Drivers: 2 • Entries: 3",dated.EventFooter,"Event date is not repeated in footer: "+name);
+            Eq(new LineupEventDetails(name,"12/04/2026",2,3),dated.EventDetails,"Event box retains the exact event name and an independent date field: "+name);
             Eq(name+" • Qualifying round 2",dated.Subtitle,"Event date is not repeated in header: "+name);
         }
         printEvent.Name="Club Racing 12/4/2025";
-        Eq("Club Racing 12/4/2025 • 12/04/2026 • Drivers: 2 • Entries: 3",RaceReports.Lineups(printEvent).EventFooter,"A different date in the name does not suppress the event date");
+        Eq(new LineupEventDetails("Club Racing 12/4/2025","12/04/2026",2,3),RaceReports.Lineups(printEvent).EventDetails,"The box shows the actual date even when the name contains a different date");
         printEvent.Name="Club Racing";
         var rated = RaceReports.Lineups(printEvent,scope:new(SessionType.Qualifying,2),ratings:[new() { ClassId="other",DriverId="stable",Rating=999,Safety=1 },new() { ClassId="print",DriverId="stable",Rating=1674,Safety=4.21 }]);
         Eq("Rating / SR",rated.Sections[0].Columns[4],"Lineup labels individual Rating/SR");

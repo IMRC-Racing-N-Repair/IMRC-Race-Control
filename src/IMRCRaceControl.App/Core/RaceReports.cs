@@ -8,7 +8,7 @@ public sealed class RaceReport
     public string Subtitle { get; set; } = "";
     public string EmptyMessage { get; set; } = "No results or lineups match this selection.";
     public bool IsLineup { get; set; }
-    public string EventFooter { get; set; } = "";
+    public LineupEventDetails? EventDetails { get; set; }
     public bool IsLapMatrix { get; set; }
     public List<ReportSection> Sections { get; } = [];
     public ReportSection? ResultsSummary { get; set; }
@@ -16,6 +16,7 @@ public sealed class RaceReport
     public Dictionary<(int Section, int Lap, int Column), ReportLapDetail> LapDetails { get; } = [];
     public Dictionary<string, ReportTextStyle> TextStyles { get; } = new(StringComparer.Ordinal);
 }
+public sealed record LineupEventDetails(string EventName, string EventDate, int RegisteredDrivers, int ClassEntries);
 public sealed record ReportLapDetail(int Position, string Pace, bool BestLap);
 public sealed record ReportSection(string Title, string[] Columns, List<string[]> Rows, string Notes = "", string RoundHeading = "", string ClassColor = "#DCE1E6", int RaceNumber = 0)
 {
@@ -231,7 +232,7 @@ public static class RaceReports
         var totals = EventRegistration.Summarize(ev);
         var report = new RaceReport { Title = "Race event lineups", IsLineup = true,
             Subtitle = $"{eventLabel} • {scope.Label}",
-            EventFooter = $"{eventLabel} • Drivers: {totals.Drivers} • Entries: {totals.Entries}",
+            EventDetails = new(ev.Name.Trim(), ev.EventDate.ToString("MM/dd/yyyy",CultureInfo.InvariantCulture), totals.Drivers, totals.Entries),
             EmptyMessage = "No saved lineups match this event, round and class. Save the round in Rounds / Mains first; races do not need to be completed." };
         var rentalLabels = new RentalPrintFormatting(rentals, report);
         var ratingRows = (ratings ?? []).GroupBy(r => (r.ClassId, r.DriverId)).ToDictionary(g => g.Key, g => g.First());

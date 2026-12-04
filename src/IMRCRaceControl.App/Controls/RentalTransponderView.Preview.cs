@@ -175,11 +175,18 @@ public partial class RentalTransponderView
                System.Windows.Documents.FixedPage.GetTop(footer)-7)
                 throw new InvalidDataException("Lineup content overlaps the measured footer.");
             var footerRows=(System.Windows.Controls.StackPanel)footer.Child;
-            var eventText=footerRows.Children.OfType<System.Windows.Controls.TextBlock>()
-                .Select(text=>string.Concat(text.Inlines.OfType<System.Windows.Documents.Run>().Select(run=>run.Text)))
-                .Single(text=>text.Contains("Drivers:"));
-            if(!eventText.Contains("Drivers: 8 • Entries: 21") || !eventText.Contains("IMRC Club Racing"))
-                throw new InvalidDataException("Lineup footer must show event-wide totals on every page.");
+            var eventBox=footerRows.Children.OfType<System.Windows.Controls.Border>().Single();
+            if(eventBox.HorizontalAlignment!=HorizontalAlignment.Left || eventBox.BorderThickness.Left<=0 ||
+                eventBox.ActualWidth>footer.ActualWidth || eventBox.ActualWidth>293 ||
+                !ReferenceEquals(footerRows.Children[0],eventBox))
+                throw new InvalidDataException("The separate event box must be compact, bordered and left aligned above the legend.");
+            var eventGrid=(System.Windows.Controls.Grid)eventBox.Child;
+            var fields=eventGrid.Children.OfType<System.Windows.Controls.TextBlock>()
+                .Select(text=>string.Concat(text.Inlines.OfType<System.Windows.Documents.Run>().Select(run=>run.Text))).ToArray();
+            var expected=new[] {"Event:","IMRC Club Racing","Date:",printEvent.EventDate.ToString("MM/dd/yyyy",System.Globalization.CultureInfo.InvariantCulture),
+                "Registered Drivers:","8","Class Entries:","21"};
+            if(eventGrid.RowDefinitions.Count!=4 || !fields.SequenceEqual(expected))
+                throw new InvalidDataException("The event box must show four independently labeled rows with event-wide counts on every page.");
             foreach(var table in body.Children.OfType<System.Windows.Controls.Border>().Select(b=>b.Child).OfType<System.Windows.Controls.Grid>())
             {
                 var cells=table.Children.OfType<System.Windows.Controls.TextBlock>().ToList();
@@ -190,7 +197,7 @@ public partial class RentalTransponderView
                     throw new InvalidDataException("Transponder is too far from the driver column.");
             }
         }
-        if(!report.EventFooter.Contains("Drivers: 8 • Entries: 21"))throw new InvalidDataException("Incorrect event-wide lineup totals.");
+        if(report.EventDetails is not { RegisteredDrivers:8, ClassEntries:21 })throw new InvalidDataException("Incorrect event-wide lineup totals.");
         CheckLineupPrintPage(page);
         var printImage = new RenderTargetBitmap(816, 1056, 96, 96, PixelFormats.Pbgra32);
         printImage.Render(page);
