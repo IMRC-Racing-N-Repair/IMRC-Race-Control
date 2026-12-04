@@ -63,5 +63,17 @@ public sealed class DriverRatingRaceRow
     public string ConsistencyDisplay => Consistency.HasValue ? $"{Consistency:0.0}%" : "—";
     public string SafetyStatus { get; init; } = "";
     public string Note { get; init; } = "";
+    public double ActualScore { get; init; }
+    public double ExpectedScore { get; init; }
+    public double? SafetyMedianSeconds { get; init; }
+    public double? SafetyIncidentThresholdSeconds { get; init; }
+    public int CandidateSafetyLaps { get; init; }
+    public int MinimumSafetyLaps { get; init; }
+    public int SafetyWindowLimit { get; init; }
+    public int SafetyWindowLaps { get; init; }
+    public double SafetyWindowQuality { get; init; }
+    public int SafetyWindowIncidents { get; init; }
+    public double SafetyPenaltyPerIncident { get; init; }
+    public double SafetyBase => (300 + 5 * SafetyWindowQuality) / (SafetyWindowLaps + 100);
     public string DateDisplay => Date.LocalDateTime.ToString("MM/dd/yyyy HH:mm");
 }

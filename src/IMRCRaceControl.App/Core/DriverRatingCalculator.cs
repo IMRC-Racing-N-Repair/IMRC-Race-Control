@@ -105,10 +105,14 @@ public static class DriverRatingCalculator
                 var key = (session.ClassId, entrant.DriverId);
                 var row = states[key];
                 var delta = 0d;
+                var actualScore = 0d;
+                var expectedScore = 0d;
                 foreach (var opponent in starters.Where(r => r.CarNumber != result.CarNumber))
                 {
                     var actual = result.Position == opponent.Position ? .5 : result.Position < opponent.Position ? 1 : 0;
                     var expected = 1 / (1 + Math.Pow(10, (before[opponent.CarNumber] - before[result.CarNumber]) / 400));
+                    actualScore += actual / (starters.Count - 1);
+                    expectedScore += expected / (starters.Count - 1);
                     delta += 32 * (actual - expected) / (starters.Count - 1);
                 }
                 row.Rating = Math.Clamp(before[result.CarNumber] + delta, 100, 4000);
@@ -129,11 +133,13 @@ public static class DriverRatingCalculator
                     var deviation = Math.Sqrt(laps.Average(t => (t - average) * (t - average)));
                     consistency = Math.Clamp(100 * (1 - deviation / average), 0, 100);
                 }
+                double? safetyMedian = null, safetyThreshold = null;
                 if (eligible)
                 {
                     var sorted = laps.Order().ToList();
                     var median = sorted.Count % 2 == 0 ? (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2 : sorted[sorted.Count / 2];
                     var threshold = median + Math.Max(seconds, median * slowdown / 100);
+                    safetyMedian = median; safetyThreshold = threshold;
                     foreach (var lap in laps)
                     {
                         var incident = lap > threshold;
@@ -159,6 +165,12 @@ public static class DriverRatingCalculator
                     SafetyBefore = safetyBefore, SafetyAfter = row.Safety,
                     SafetyLaps = eligible ? laps.Count : 0, EstimatedIncidents = incidents, Consistency = consistency,
                     SafetyStatus = review?.ExcludeSafety == true ? "Excluded by review" : eligible ? "Estimated from lap consistency" : $"Needs {minLaps} laps after lap 1",
+                    ActualScore = actualScore, ExpectedScore = expectedScore,
+                    SafetyMedianSeconds = safetyMedian, SafetyIncidentThresholdSeconds = safetyThreshold,
+                    CandidateSafetyLaps = laps.Count, MinimumSafetyLaps = minLaps,
+                    SafetyWindowLimit = windowSize, SafetyWindowLaps = row.SafetyLaps,
+                    SafetyWindowQuality = windows[key].Sum(l => l.Quality),
+                    SafetyWindowIncidents = row.EstimatedIncidents, SafetyPenaltyPerIncident = accidentPenalty,
                     Note = review?.Note ?? ""
                 });
             }

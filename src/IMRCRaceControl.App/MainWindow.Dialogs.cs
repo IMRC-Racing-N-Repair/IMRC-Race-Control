@@ -58,7 +58,6 @@ public partial class MainWindow
 
             ClassGrid.Items.Refresh();
             RaceClassCombo.Items.Refresh();
-            AssignmentClassCombo.Items.Refresh();
             RefreshAssignmentRows();
             RefreshEventClassChoices();
             UpdateClassDetail(item);

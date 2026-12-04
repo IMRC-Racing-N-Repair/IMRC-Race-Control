@@ -120,6 +120,17 @@ jobs:
             artifacts/branding/Drivers-*.png
             artifacts/branding/Drivers-Layout-Checks.txt
           if-no-files-found: ignore
+      - name: Save actual Event workspace screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Event-UI-Preview
+          path: |
+            artifacts/branding/Event-Driver-Registration*.png
+            artifacts/branding/Event-Workspace*.png
+            artifacts/branding/Event-Registration-Checks.txt
+            artifacts/branding/Event-Workspace-Checks.txt
+          if-no-files-found: ignore
       - name: Save build artifacts
         uses: actions/upload-artifact@v4
         with:

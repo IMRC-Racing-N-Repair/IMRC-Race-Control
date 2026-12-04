@@ -45,7 +45,8 @@ public partial class MainWindow
                 _settings.EventRoundsHeightShare = share;
                 RestoreEventRoundsDivider();
                 if (Math.Abs(EventRegistrationRow.Height.Value-(1-share)) > 0.0001 ||
-                    Math.Abs(EventRoundsRow.Height.Value-share) > 0.0001)
+                    Math.Abs(_eventRoundsHeight.Value-share) > 0.0001 ||
+                    (EventRoundsSection.Visibility==Visibility.Visible && Math.Abs(EventRoundsRow.Height.Value-share)>0.0001))
                     throw new InvalidOperationException("Saved event divider ratio did not restore.");
             }
         }

@@ -8,9 +8,10 @@ public partial class MainWindow
     private void RefreshEventRegistrationView()
     {
         if(DriverRegistrationView is null || ClassFirstRegistrationPanel is null)return;
-        DriverRegistrationView.Visibility=_settings.EventRegistrationDriverFirst ? Visibility.Visible : Visibility.Collapsed;
-        ClassFirstRegistrationPanel.Visibility=_settings.EventRegistrationDriverFirst ? Visibility.Collapsed : Visibility.Visible;
-        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,NewRegistrationClass);
+        DriverRegistrationView.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Visible : Visibility.Collapsed;
+        ClassFirstRegistrationPanel.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Collapsed : Visibility.Visible;
+        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver);
+        RefreshEventSummary();
     }
     private void ShowRegistrationLineupWarning() => MessageBox.Show(this,
         "Saved rounds and races have been kept.\n\nPlace any newly added driver into a race using Open Rounds / Mains, then reprint the lineup. If removing a registration, update their saved race placements there too.",
@@ -28,6 +29,7 @@ public partial class MainWindow
             .Select(a=>a.SeedRank).Where(n=>n>0).ToList();
         var warn=EventRegistration.Set(ev,driverId,classId,included,transponder,
             defaults.Count>0 ? defaults.Min() : 0);
+        RefreshEventSummary();
         var assignment=ev.DriverAssignments.FirstOrDefault(a=>a.DriverId==driverId && a.ClassId==classId);
         if(assignment is not null) UpdateFutureSessionTransponder(assignment);
 
@@ -78,10 +80,15 @@ public partial class MainWindow
         var driver=ShowDriverEditor();if(driver is null)return;
         await CaptureAndSaveSettingsAsync();RefreshEventRegistrationView();DriverRegistrationView.SelectDriver(driver.Id);
     }
-    private async void NewRegistrationClass()
+    private void RefreshEventSummary()
     {
-        if(_activeEvent?.Status!=EventStatus.Active)return;
-        var cls=ShowClassEditor();if(cls is null)return;
-        await CaptureAndSaveSettingsAsync();RefreshEventRegistrationView();
+        if (EventSummaryPanel is null) return;
+        EventSummaryPanel.Visibility = _activeEvent is null ? Visibility.Collapsed : Visibility.Visible;
+        var summary = EventRegistration.Summarize(_activeEvent);
+        EventRegisteredCount.Text = $"{summary.Drivers}  Registered drivers";
+        EventEntryCount.Text = $"{summary.Entries}  Class entries";
+        EventMissingTxCount.Text = $"{summary.MissingTransponders}  Missing transponders";
+        EventMissingTxCount.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, summary.MissingTransponders>0 ? "WarnBrush" : "MutedBrush");
+        EventScheduledCount.Text = $"{summary.ScheduledRaces}  Scheduled races";
     }
 }

@@ -514,7 +514,7 @@ public partial class MainWindow : Window
             AssignmentPanel.Visibility = Visibility.Collapsed;
             AssignmentEmptyPrompt.Visibility = Visibility.Visible;
             AssignmentRows.Clear();
-            ClearAssignmentEditor();
+            ClearAssignmentSelection();
             return;
         }
 
@@ -524,7 +524,7 @@ public partial class MainWindow : Window
         AssignmentEmptyPrompt.Visibility = Visibility.Collapsed;
         AssignmentPanel.Visibility = Visibility.Visible;
         SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
-        ClearAssignmentEditor();
+        ClearAssignmentSelection();
         RefreshAssignmentRows();
     }
 
@@ -605,7 +605,7 @@ public partial class MainWindow : Window
         AssignmentPanel.Visibility = Visibility.Collapsed;
         AssignmentEmptyPrompt.Visibility = Visibility.Visible;
         AssignmentRows.Clear();
-        ClearAssignmentEditor();
+        ClearAssignmentSelection();
         RefreshEventDriverChoices();
         RefreshPlannedSessions();
 
@@ -627,102 +627,92 @@ public partial class MainWindow : Window
         UpdateSessionRosterText();
     }
 
-    private void NewAssignment_Click(object sender, RoutedEventArgs e)
+    private async void NewAssignment_Click(object sender, RoutedEventArgs e)
     {
-        if (_editingDriver is null)
+        if (_editingDriver is not DriverProfile driver)
         {
             FooterStatusText.Text = "Select a driver before adding a class assignment.";
             return;
         }
-
-        ClearAssignmentEditor();
-        AssignmentEditorPanel.Visibility = Visibility.Visible;
-        RemoveAssignmentButton.Visibility = Visibility.Collapsed;
-        AssignmentClassCombo.Focus();
+        var dialog = new Dialogs.ClassAssignmentDialog(Classes, (cls, tx) =>
+            _driverAssignments.Any(a => a.DriverId == driver.Id && a.ClassId == cls.Id &&
+                string.Equals(a.TransponderId.Trim(), tx, StringComparison.OrdinalIgnoreCase)))
+            { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.SelectedClass is not ClassDefinition selectedClass) return;
+        var item = new DriverClassAssignment { DriverId = driver.Id, ClassId = selectedClass.Id,
+            TransponderId = dialog.Transponder, SeedRank = dialog.Seed };
+        _driverAssignments.Add(item);
+        RefreshAssignmentRows();
+        AssignmentGrid.SelectedItem = AssignmentRows.FirstOrDefault(r => r.AssignmentId == item.Id);
+        await CaptureAndSaveSettingsAsync();
+        FooterStatusText.Text = $"Saved {driver.DisplayName}'s {selectedClass.Name} assignment.";
     }
 
     private void AssignmentGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (AssignmentEditorPanel is null) return;
+        if (RemoveAssignmentButton is not null)
+            RemoveAssignmentButton.IsEnabled = AssignmentGrid.SelectedItem is AssignmentViewRow;
         RefreshProfileRatingHistory();
-        if (AssignmentGrid.SelectedItem is not AssignmentViewRow row)
-        {
-            AssignmentEditorTitleText.Text = "NEW CLASS ASSIGNMENT";
-            AssignmentEditorPanel.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        AssignmentEditorPanel.Visibility = Visibility.Visible;
-        RemoveAssignmentButton.Visibility = Visibility.Visible;
-        AssignmentEditorTitleText.Text = $"EDIT • {row.ClassName}";
-        AssignmentClassCombo.SelectedItem = Classes.FirstOrDefault(c => c.Id == row.ClassId);
-        AssignmentTransponderText.Text = row.TransponderId;
-        AssignmentRankText.Text = row.SeedRank.ToString();
     }
 
-    private async void AddAssignment_Click(object sender, RoutedEventArgs e)
+    private bool _allowAssignmentCellEdit;
+    private void AssignmentGrid_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_editingDriver is not DriverProfile driver)
+        if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source ||
+            FindVisualParent<DataGridCell>(source) is not DataGridCell cell ||
+            (cell.Column != AssignmentTxColumn && cell.Column != AssignmentSeedColumn) ||
+            cell.DataContext is not AssignmentViewRow row || cell.IsEditing) return;
+        AssignmentGrid.SelectedItem = row;
+        AssignmentGrid.CurrentCell = new DataGridCellInfo(row, cell.Column);
+        _allowAssignmentCellEdit = true;
+        try { e.Handled = AssignmentGrid.BeginEdit(e); }
+        finally { _allowAssignmentCellEdit = false; }
+    }
+
+    private void AssignmentGrid_BeginningEdit(object sender, DataGridBeginningEditEventArgs e)
+    {
+        if ((e.Column != AssignmentTxColumn && e.Column != AssignmentSeedColumn) ||
+            (!_allowAssignmentCellEdit && e.EditingEventArgs is not KeyEventArgs { Key: Key.F2 }))
+            e.Cancel = true;
+    }
+
+    private bool TryUpdateAssignmentValue(AssignmentViewRow row, bool isSeed, string value, out string error)
+    {
+        error = "";
+        var item = _driverAssignments.FirstOrDefault(a => a.Id == row.AssignmentId && a.DriverId == _editingDriver?.Id);
+        if (item is null) { error = "Assignment no longer exists."; return false; }
+        if (isSeed)
         {
-            MessageBox.Show(this, "Select a driver first.", "Assignment", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (AssignmentClassCombo.SelectedItem is not ClassDefinition cls)
-        {
-            MessageBox.Show(this, "Select the class this driver is running.", "Assignment", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (!int.TryParse(AssignmentRankText.Text, out var rank) || rank < 0)
-        {
-            MessageBox.Show(this, "Rank must be 0 or a positive whole number.", "Assignment", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        var transponder = AssignmentTransponderText.Text.Trim();
-        var selectedRow = AssignmentGrid.SelectedItem as AssignmentViewRow;
-        var editingAssignment = selectedRow is null
-            ? null
-            : _driverAssignments.FirstOrDefault(a => a.Id == selectedRow.AssignmentId && a.DriverId == driver.Id);
-
-        var duplicate = _driverAssignments.Any(a =>
-            a.Id != editingAssignment?.Id &&
-            a.DriverId == driver.Id &&
-            a.ClassId == cls.Id &&
-            string.Equals(a.TransponderId.Trim(), transponder, StringComparison.OrdinalIgnoreCase));
-
-        if (duplicate)
-        {
-            MessageBox.Show(this,
-                "That class/transponder assignment already exists for this driver.",
-                "Assignment",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            return;
-        }
-
-        if (editingAssignment is null)
-        {
-            _driverAssignments.Add(new DriverClassAssignment
-            {
-                DriverId = driver.Id,
-                ClassId = cls.Id,
-                TransponderId = transponder,
-                SeedRank = rank
-            });
+            if (!int.TryParse(value, out var seed) || seed < 0)
+            { error = "Seed must be 0 or a positive whole number."; return false; }
+            item.SeedRank = row.SeedRank = seed;
         }
         else
         {
-            editingAssignment.ClassId = cls.Id;
-            editingAssignment.TransponderId = transponder;
-            editingAssignment.SeedRank = rank;
+            var tx = value.Trim();
+            if (_driverAssignments.Any(a => a.Id != item.Id && a.DriverId == item.DriverId &&
+                a.ClassId == item.ClassId && string.Equals(a.TransponderId.Trim(), tx, StringComparison.OrdinalIgnoreCase)))
+            { error = "That class/transponder assignment already exists for this driver."; return false; }
+            item.TransponderId = row.TransponderId = tx;
         }
+        return true;
+    }
 
-        RefreshAssignmentRows();
-        ClearAssignmentEditor();
+    private async void AssignmentGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit || e.Row.Item is not AssignmentViewRow row ||
+            e.EditingElement is not TextBox editor) return;
+        var isSeed = e.Column == AssignmentSeedColumn;
+        if (!TryUpdateAssignmentValue(row, isSeed, editor.Text, out var error))
+        {
+            e.Cancel = true;
+            FooterStatusText.Text = error + " Correct the value or press Esc.";
+            return;
+        }
+        editor.Text = isSeed ? row.SeedRank.ToString() : row.TransponderId;
+        editor.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         await CaptureAndSaveSettingsAsync();
-        FooterStatusText.Text = $"Saved {driver.DisplayName}'s {cls.Name} assignment.";
+        FooterStatusText.Text = $"Saved {row.Driver}'s {row.ClassName} assignment.";
     }
 
     private async void RemoveAssignment_Click(object sender, RoutedEventArgs e)
@@ -747,22 +737,16 @@ public partial class MainWindow : Window
 
         _driverAssignments.Remove(item);
         RefreshAssignmentRows();
-        ClearAssignmentEditor();
+        ClearAssignmentSelection();
         await CaptureAndSaveSettingsAsync();
         FooterStatusText.Text = $"Removed {_editingDriver.DisplayName}'s {row.ClassName} assignment.";
     }
 
-    private void CancelAssignment_Click(object sender, RoutedEventArgs e) => ClearAssignmentEditor();
-
-    private void ClearAssignmentEditor()
+    private void ClearAssignmentSelection()
     {
-        if (AssignmentEditorPanel is null) return;
-        AssignmentEditorPanel.Visibility = Visibility.Collapsed;
+        if (AssignmentGrid is null) return;
         AssignmentGrid.SelectedItem = null;
-        AssignmentEditorTitleText.Text = "NEW CLASS ASSIGNMENT";
-        AssignmentClassCombo.SelectedItem = null;
-        AssignmentTransponderText.Clear();
-        AssignmentRankText.Text = "0";
+        RefreshProfileRatingHistory();
     }
 
     private void RefreshAssignmentRows(DriverRatingResult? ratingResult = null)
@@ -947,7 +931,7 @@ public partial class MainWindow : Window
         EventClassDownButton.IsEnabled = editable;
         EventNewDriverButton.IsEnabled = editable;
         RoundMainBuilderButton.IsEnabled = editable;
-        var roundsVisible = _activeEvent?.Status != EventStatus.Completed;
+        var roundsVisible = _activeEvent?.Status == EventStatus.Active;
         if (!roundsVisible && EventRoundsSection.Visibility != Visibility.Collapsed)
             _eventRoundsHeight = EventRoundsRow.Height;
         EventRoundsSection.Visibility = EventRoundsSplitter.Visibility = roundsVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -1006,6 +990,7 @@ public partial class MainWindow : Window
             LoadSelectedHeatEditor(null);
 
         RefreshRaceDayQueue();
+        RefreshEventSummary();
     }
 
     private async void NewEvent_Click(object sender, RoutedEventArgs e)

@@ -110,6 +110,14 @@ static class V140Checks
         var incidentRatings = Calculate();
         Check(incidentRatings.Standings.Single(r => r.DriverId == a.Id).EstimatedIncidents == 1, "Large slow lap becomes estimated incident");
         Check(incidentRatings.Standings.Single(r => r.DriverId == a.Id).Safety < ratings.Standings[0].Safety, "Estimated incident reduces safety");
+        var audit = incidentRatings.History.Single(r => r.DriverId == a.Id);
+        Near(1, audit.ActualScore, "Winner actual score");
+        Near(.5, audit.ExpectedScore, "Equal ratings expected score");
+        Near(audit.RatingAfter, audit.RatingBefore + 32 * (audit.ActualScore - audit.ExpectedScore), "Rating audit reproduces change");
+        Near(4, audit.SafetyMedianSeconds!.Value, "Audit median excludes launch lap");
+        Near(5, audit.SafetyIncidentThresholdSeconds!.Value, "Audit uses configured incident threshold");
+        Check(audit.CandidateSafetyLaps == 19 && audit.SafetyWindowLaps == 19 && audit.SafetyWindowIncidents == 1, "Audit rolling lap and incident counts");
+        Near(audit.SafetyAfter, Math.Clamp(audit.SafetyBase - audit.SafetyWindowIncidents * audit.SafetyPenaltyPerIncident, 0, 5), "Audit reproduces safety");
         var review = new DriverRatingReview { EventId = ev.Id, SessionId = race1.Id, DriverId = a.Id, ExcludeSafety = true, Note = "Missed read" };
         var reviewed = DriverRatingCalculator.Calculate([ev], [a, b], settings, [review]);
         Near(3, reviewed.Standings.Single(r => r.DriverId == a.Id).Safety, "Reviewed exclusion removes safety contribution");

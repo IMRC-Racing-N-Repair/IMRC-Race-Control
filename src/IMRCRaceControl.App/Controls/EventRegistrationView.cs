@@ -2,12 +2,21 @@ using System.Windows;
 using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Automation;
+using System.Windows.Data;
 using System.Windows.Media;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Core;
 namespace IMRCRaceControl.Controls;
 public sealed class EventRegistrationView : UserControl
 {
-    private readonly ListBox _drivers = new() { DisplayMemberPath="Label" };
+    private readonly DataGrid _drivers = new() { AutoGenerateColumns=false, IsReadOnly=true, CanUserAddRows=false, CanUserDeleteRows=false, SelectionMode=DataGridSelectionMode.Single, CanUserResizeRows=false, HeadersVisibility=DataGridHeadersVisibility.Column };
+    private string _driverSort = nameof(DriverRow.First);
+    private ListSortDirection _driverSortDirection = ListSortDirection.Ascending;
+    private readonly ComboBox _filter = new() { ItemsSource = new[] { "All drivers", "Registered", "Not entered" }, SelectedIndex = 0, MinWidth = 110 };
+    private readonly TextBlock _driverCount = new() { FontSize = 11, Margin = new Thickness(0,5,0,0) };
+    private readonly TextBlock _entryCount = new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,0,0) };
+    private readonly Grid _workspace = new();
+    private readonly Border _idle = new() { Visibility = Visibility.Collapsed };
     private readonly TextBox _search = new();
     private const int DefaultClassZoom = 5;
     private readonly WrapPanel _classes = new() { ItemWidth=174, Orientation=Orientation.Horizontal };
@@ -17,38 +26,44 @@ public sealed class EventRegistrationView : UserControl
         IsSnapToTickEnabled=true, SmallChange=1, LargeChange=1, Width=130, VerticalAlignment=VerticalAlignment.Center };
     private readonly TextBlock _classZoomLabel = new() { Width=48, VerticalAlignment=VerticalAlignment.Center };
     private readonly List<ClassTile> _classTiles = [];
-    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count);
+    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count, TextBox Number);
     private readonly TextBlock _selected = new() { FontSize=17,FontWeight=FontWeights.SemiBold };
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
-    private readonly Button _newDriver = new() { Content="+ NEW DRIVER" }, _newClass=new() { Content="+ CLASS" };
+    private readonly Button _newDriver = new() { Content="+ NEW DRIVER", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(3,0,0,0) };
     private RaceDayEventDefinition? _event;
     private List<DriverProfile> _profiles=[]; private List<ClassDefinition> _definitions=[]; private List<DriverClassAssignment> _defaults=[];
     private Func<string,string,string,bool,string,Task>? _save;
-    private bool _refreshing;
-    private sealed class DriverRow(string id, string label) : INotifyPropertyChanged
+    private bool _refreshing, _changingTileState;
+    private sealed class DriverRow(string id, string first, string last, int count) : INotifyPropertyChanged
     {
         public string Id { get; } = id;
-        private string _label = label;
-        public string Label
+        public string First { get; } = first;
+        public string Last { get; } = last;
+        private int _count = count;
+        public int Count
         {
-            get => _label;
-            set
-            {
-                if (_label == value) return;
-                _label = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
-            }
+            get => _count;
+            set { if(_count==value)return; _count=value; PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(Count))); }
         }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
-    private int DriverClassCount(string driverId) =>
-        _event?.DriverAssignments.Where(a => string.Equals(a.DriverId, driverId, StringComparison.OrdinalIgnoreCase))
-            .Select(a => a.ClassId).Distinct(StringComparer.OrdinalIgnoreCase).Count() ?? 0;
+    private void ApplyDriverSort()
+    {
+        if (_drivers.ItemsSource is null) return;
+        var view=CollectionViewSource.GetDefaultView(_drivers.ItemsSource);
+        using(view.DeferRefresh())
+        {
+            view.SortDescriptions.Clear();
+            view.SortDescriptions.Add(new SortDescription(_driverSort,_driverSortDirection));
+            view.SortDescriptions.Add(new SortDescription(_driverSort==nameof(DriverRow.First)?nameof(DriverRow.Last):nameof(DriverRow.First),ListSortDirection.Ascending));
+        }
+        foreach(var column in _drivers.Columns)
+            column.SortDirection=column.SortMemberPath==_driverSort?_driverSortDirection:null;
+    }
 
-    private int ClassRacerCount(string classId) =>
-        _event?.DriverAssignments.Where(a => string.Equals(a.ClassId, classId, StringComparison.OrdinalIgnoreCase))
-            .Select(a => a.DriverId).Distinct(StringComparer.OrdinalIgnoreCase).Count() ?? 0;
+    private int DriverClassCount(string driverId) => EventRegistration.DriverClassCount(_event,driverId);
+    private int ClassRacerCount(string classId) => EventRegistration.ClassEntryCount(_event,classId);
 
     // Only update the affected labels: no list reset, control disabling, or tile regeneration.
     private void UpdateLiveRegistrationCounts(string driverId, string classId)
@@ -59,68 +74,136 @@ public sealed class EventRegistrationView : UserControl
         if (profile is not null && selectedRow is not null)
         {
             var count = DriverClassCount(driverId);
-            selectedRow.Label = $"{profile.DisplayName}  •  {count} {(count == 1 ? "class" : "classes")}";
+            selectedRow.Count = count;
         }
 
         var classTile = _classTiles.FirstOrDefault(t =>
             string.Equals(t.Check.Tag as string, classId, StringComparison.OrdinalIgnoreCase));
         if (classTile is not null)
             classTile.Count.Text = $"({ClassRacerCount(classId)})";
+        if((_drivers.SelectedItem as DriverRow)?.Id != driverId) return;
+        _entryCount.Text = $"{DriverClassCount(driverId)} entered classes";
+        if((_filter.SelectedIndex==1 && DriverClassCount(driverId)==0) || (_filter.SelectedIndex==2 && DriverClassCount(driverId)>0))
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,new Action(()=>
+            {
+                if((_drivers.SelectedItem as DriverRow)?.Id==driverId) RefreshDrivers();
+            }));
     }
     public EventRegistrationView()
     {
-        var root=new Grid(); root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(.8,GridUnitType.Star) });root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(10) });root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(1.8,GridUnitType.Star) });
-        var left=new DockPanel { Margin=new Thickness(7) };var top=new StackPanel();
-        top.Children.Add(new TextBlock { Text="DRIVERS",FontSize=15,FontWeight=FontWeights.Bold });
-        top.Children.Add(_search);_search.ToolTip="Search drivers by name or nickname";top.Children.Add(_newDriver);
-        DockPanel.SetDock(top,Dock.Top);left.Children.Add(top);left.Children.Add(_drivers);root.Children.Add(left);
-        var right=new DockPanel { Margin=new Thickness(7) };Grid.SetColumn(right,2);root.Children.Add(right);
-        var header=new StackPanel();
-        var heading=new DockPanel();_newClass.HorizontalAlignment=HorizontalAlignment.Right;_newClass.MinWidth=90;
-        DockPanel.SetDock(_newClass,Dock.Right);heading.Children.Add(_newClass);_selected.TextWrapping=TextWrapping.Wrap;heading.Children.Add(_selected);header.Children.Add(heading);
-        header.Children.Add(new TextBlock { Text="Select classes and enter a transponder for each. Changes save automatically.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,6) });
-        var zoom = new WrapPanel { Margin=new Thickness(0,0,0,4) };
+        var root=_workspace;
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(.36,GridUnitType.Star), MinWidth=250, MaxWidth=365 });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(10) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(1,GridUnitType.Star) });
+        var left=new DockPanel();var top=new StackPanel { Margin=new Thickness(7,6,7,5) };
+        var leftHeading = new DockPanel();
+        DockPanel.SetDock(_newDriver,Dock.Right);leftHeading.Children.Add(_newDriver);
+        leftHeading.Children.Add(new TextBlock { Text="01 · REGISTER DRIVERS",FontSize=13,FontWeight=FontWeights.Bold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap });
+        top.Children.Add(leftHeading);
+        _search.ToolTip="Search drivers by name or nickname";
+        _search.Margin=new Thickness(0,5,0,3);
+        top.Children.Add(_search);
+        var filterRow=new DockPanel();
+        DockPanel.SetDock(_filter,Dock.Left);filterRow.Children.Add(_filter);filterRow.Children.Add(_driverCount);
+        top.Children.Add(filterRow);
+        DockPanel.SetDock(top,Dock.Top);left.Children.Add(top);
+        _drivers.Margin=new Thickness(8,0,8,8);
+        _drivers.Columns.Add(new DataGridTextColumn { Header="FIRST NAME",Binding=new Binding(nameof(DriverRow.First)),SortMemberPath=nameof(DriverRow.First),Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
+        _drivers.Columns.Add(new DataGridTextColumn { Header="LAST NAME",Binding=new Binding(nameof(DriverRow.Last)),SortMemberPath=nameof(DriverRow.Last),Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
+        _drivers.Columns.Add(new DataGridTextColumn { Header="CLASSES",Binding=new Binding(nameof(DriverRow.Count)),Width=57,CanUserSort=false });
+        _drivers.RowHeight=24;
+        _drivers.Sorting+=(_,e)=>
+        {
+            e.Handled=true;
+            if(e.Column.SortMemberPath!=nameof(DriverRow.First) && e.Column.SortMemberPath!=nameof(DriverRow.Last)) return;
+            var selectedDriver=(_drivers.SelectedItem as DriverRow)?.Id;
+            _driverSortDirection=_driverSort==e.Column.SortMemberPath && _driverSortDirection==ListSortDirection.Ascending ? ListSortDirection.Descending : ListSortDirection.Ascending;
+            _driverSort=e.Column.SortMemberPath;
+            _refreshing=true;
+            try { ApplyDriverSort();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==selectedDriver); }
+            finally { _refreshing=false; }
+        };
+        left.Children.Add(_drivers);root.Children.Add(RegistrationPanel(left));
+        var right=new DockPanel();
+        var rightPanel=RegistrationPanel(right);Grid.SetColumn(rightPanel,2);root.Children.Add(rightPanel);
+        var header=new StackPanel { Margin=new Thickness(7,6,7,0) };
+        header.Children.Add(new TextBlock { Text="02 · CLASSES & TRANSPONDERS",FontSize=13,FontWeight=FontWeights.Bold });
+        var heading=new DockPanel { Margin=new Thickness(0,5,0,3) };
+        DockPanel.SetDock(_entryCount,Dock.Right);heading.Children.Add(_entryCount);
+        _selected.TextWrapping=TextWrapping.Wrap;heading.Children.Add(_selected);header.Children.Add(heading);
+        header.Children.Add(new TextBlock { Text="Toggle classes for the selected driver. (Count) = current event entries. Changes save automatically.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,5),FontSize=11 });
+        var zoom = new WrapPanel();
         zoom.Children.Add(new TextBlock { Text="Class size", VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(0,0,5,0) });
-        var smaller = new Button { Content="−", MinWidth=26, ToolTip="Smaller class cards; fully left switches to list" };
-        var larger = new Button { Content="+", MinWidth=26, ToolTip="Larger class cards" };
+        var smaller = new Button { Content="−", MinWidth=24, MinHeight=23, Padding=new Thickness(4,1,4,1), Margin=new Thickness(2,0,2,0), ToolTip="Smaller class cards; fully left switches to list" };
+        var larger = new Button { Content="+", MinWidth=24, MinHeight=23, Padding=new Thickness(4,1,4,1), Margin=new Thickness(2,0,2,0), ToolTip="Larger class cards" };
         AutomationProperties.SetName(smaller,"Zoom out class cards");
         AutomationProperties.SetName(larger,"Zoom in class cards");
         AutomationProperties.SetName(_classZoom,"Class and transponder display size");
         _classZoom.ToolTip = "Drag all the way left for a compact list. The default card size is 100%.";
         zoom.Children.Add(smaller); zoom.Children.Add(_classZoom); zoom.Children.Add(larger); zoom.Children.Add(_classZoomLabel);
-        header.Children.Add(zoom);
+        zoom.HorizontalAlignment=HorizontalAlignment.Right;
         smaller.Click+=(_,_)=>_classZoom.Value--;
         larger.Click+=(_,_)=>_classZoom.Value++;
         _classZoom.ValueChanged+=(_,_)=> { ApplyClassLayout(); smaller.IsEnabled=_classZoom.Value>0; larger.IsEnabled=_classZoom.Value<_classZoom.Maximum; };
-        DockPanel.SetDock(header,Dock.Top);right.Children.Add(header);DockPanel.SetDock(_status,Dock.Bottom);right.Children.Add(_status);
+        DockPanel.SetDock(header,Dock.Top);right.Children.Add(header);
+        var footer=new DockPanel { Margin=new Thickness(7,3,7,3) };
+        DockPanel.SetDock(zoom,Dock.Right);footer.Children.Add(zoom);footer.Children.Add(_status);
+        _status.FontSize=10;_status.VerticalAlignment=VerticalAlignment.Center;_status.Margin=new Thickness(0);
+        DockPanel.SetDock(footer,Dock.Bottom);right.Children.Add(footer);
+        _classScroll.Margin=new Thickness(8,0,4,0);
         _classScroll.Content=_classes;
         _classScroll.SizeChanged+=(_,_)=>ApplyClassLayout();
         _classScroll.ScrollChanged+=(_,e)=> { if (e.ViewportWidthChange!=0) ApplyClassLayout(); };
         right.Children.Add(_classScroll);
         ApplyClassLayout();
-        left.SetResourceReference(Panel.BackgroundProperty,"PanelBrush");right.SetResourceReference(Panel.BackgroundProperty,"PanelBrush");Content=root;
+
+        _driverCount.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
+        _entryCount.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
+        _idle.SetResourceReference(Border.BackgroundProperty,"PanelBrush");
+        _idle.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");
+        _idle.BorderThickness=new Thickness(1);_idle.CornerRadius=new CornerRadius(5);
+        var idleText=new StackPanel { VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(20) };
+        idleText.Children.Add(new TextBlock { Text="Ready when you are",FontSize=21,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center });
+        var hint=new TextBlock { Text="Create or select an event above to register drivers, assign classes and build rounds.",TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,MaxWidth=420,Margin=new Thickness(0,9,0,0) };
+        hint.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");idleText.Children.Add(hint);_idle.Child=idleText;
+        var container=new Grid();container.Children.Add(root);container.Children.Add(_idle);Content=container;
+        _filter.SelectionChanged+=(_,_)=>RefreshDrivers();
         _search.TextChanged+=(_,_)=>RefreshDrivers();_drivers.SelectionChanged+=(_,_)=> { if(!_refreshing)RefreshClasses(); };
     }
+    private static Border RegistrationPanel(UIElement content)
+    {
+        var border=new Border { Child=content,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4) };
+        border.SetResourceReference(Border.BackgroundProperty,"PanelBrush");
+        border.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");
+        return border;
+    }
+
     public void Configure(RaceDayEventDefinition? ev,IEnumerable<DriverProfile> drivers,IEnumerable<ClassDefinition> classes,IEnumerable<DriverClassAssignment> defaults,
-        Func<string,string,string,bool,string,Task> save,Action newDriver,Action newClass)
+        Func<string,string,string,bool,string,Task> save,Action newDriver)
     {
         _event=ev;_profiles=drivers.ToList();_definitions=classes.ToList();_defaults=defaults.ToList();_save=save;
-        _newDriver.Command=null;_newClass.Command=null;
-        NewDriver=newDriver;NewClass=newClass;
-        if(!_wired) { _wired=true;_newDriver.Click+=(_,_)=>NewDriver?.Invoke();_newClass.Click+=(_,_)=>NewClass?.Invoke(); }
-        _newDriver.IsEnabled=_newClass.IsEnabled=ev?.Status==EventStatus.Active;
+        _newDriver.Command=null;
+        NewDriver=newDriver;
+        if(!_wired) { _wired=true;_newDriver.Click+=(_,_)=>NewDriver?.Invoke(); }
+        _newDriver.IsEnabled=ev?.Status==EventStatus.Active;
+        _workspace.Visibility=ev is null ? Visibility.Collapsed : Visibility.Visible;
+        _idle.Visibility=ev is null ? Visibility.Visible : Visibility.Collapsed;
         RefreshDrivers();
     }
-    private bool _wired;private Action? NewDriver,NewClass;
-    public void SelectDriver(string id) { _search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); }
+    private bool _wired;private Action? NewDriver;
+    public void SelectDriver(string id) { _filter.SelectedIndex=0;_search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); }
     private void RefreshDrivers()
     {
         var selected=(_drivers.SelectedItem as DriverRow)?.Id;
         _refreshing=true;
         var query=_search.Text.Trim();
-        _drivers.ItemsSource=_profiles.Where(d=>(d.DisplayName+" "+d.FullName).Contains(query,StringComparison.OrdinalIgnoreCase)).OrderBy(d=>d.DisplayName)
-            .Select(d=>new DriverRow(d.Id,$"{d.DisplayName}  •  {DriverClassCount(d.Id)} {(DriverClassCount(d.Id)==1 ? "class" : "classes")}")).ToList();
+        _drivers.ItemsSource=_profiles.Where(d=>(d.DisplayName+" "+d.FullName).Contains(query,StringComparison.OrdinalIgnoreCase))
+            .Where(d=>_filter.SelectedIndex!=1 || DriverClassCount(d.Id)>0)
+            .Where(d=>_filter.SelectedIndex!=2 || DriverClassCount(d.Id)==0)
+            .Select(d=>new DriverRow(d.Id,string.IsNullOrWhiteSpace(d.FirstName)&&string.IsNullOrWhiteSpace(d.LastName)?d.DisplayName:d.FirstName,d.LastName,DriverClassCount(d.Id))).ToList();
+        ApplyDriverSort();
         _drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==selected) ?? _drivers.Items.Cast<DriverRow>().FirstOrDefault();
+        _driverCount.Text=$"  {_drivers.Items.Count} / {_profiles.Count}";
         _refreshing=false;RefreshClasses();
     }
     private void RefreshClasses()
@@ -128,27 +211,31 @@ public sealed class EventRegistrationView : UserControl
         _classes.Children.Clear();
         _classTiles.Clear();
         var driver=_drivers.SelectedItem as DriverRow;
-        _selected.Text=driver is null ? "Select a driver" : _profiles.First(d=>d.Id==driver.Id).DisplayName+" • CLASSES & TRANSPONDERS";
+        _selected.Text=driver is null ? "Select a driver" : _profiles.First(d=>d.Id==driver.Id).DisplayName;
+        _entryCount.Text=driver is null ? "" : $"{DriverClassCount(driver.Id)} entered classes";
         if(driver is null || _event is null)return;
         var eventId=_event.Id;
         foreach(var cls in _definitions.OrderBy(c=>c.Name))
         {
             var assignment=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
             var defaults=_defaults.Where(a=>a.DriverId==driver.Id && a.ClassId==cls.Id).Select(a=>a.TransponderId).Where(t=>!string.IsNullOrWhiteSpace(t)).Distinct();
-            var row=new Grid { Margin=new Thickness(6,4,6,4),MinHeight=43 };
+            var row=new Grid { Margin=new Thickness(6,3,6,3),MinHeight=39 };
             row.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });row.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(0) });
             var check=new CheckBox { Content=new TextBlock { Text=cls.Name,TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold },Tag=cls.Id,IsChecked=assignment is not null,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,2) };
             var classCount = new TextBlock { Text=$"({ClassRacerCount(cls.Id)})", HorizontalAlignment=HorizontalAlignment.Right, VerticalAlignment=VerticalAlignment.Center, FontWeight=FontWeights.SemiBold, FontSize=11, Margin=new Thickness(3,0,0,2), ToolTip="Number of racers assigned to this class in the current event" };
             Grid.SetColumn(classCount,1);row.Children.Add(classCount);
-            var number=new TextBox { Text=assignment?.TransponderId ?? string.Join(";",defaults),IsEnabled=assignment is not null,ToolTip="Transponder number for this driver and class (optional)",Margin=new Thickness(0) };
+            var number=new TextBox { Text=assignment?.TransponderId ?? string.Join(";",defaults),IsEnabled=assignment is not null,ToolTip="Transponder number for this driver and class (optional)",Margin=new Thickness(0),MinHeight=22,Padding=new Thickness(4,1,4,1) };
+            SetTransponderState(number,assignment is not null);
             var field=new DockPanel();var label=new TextBlock { Text="TX #",Width=34,VerticalAlignment=VerticalAlignment.Center,FontSize=10 };DockPanel.SetDock(label,Dock.Left);field.Children.Add(label);field.Children.Add(number);
             Grid.SetRow(field,1);row.Children.Add(check);row.Children.Add(field);row.IsEnabled=_event.Status==EventStatus.Active;
             var color=new SolidColorBrush((Color)ColorConverter.ConvertFromString(cls.PrintColor));
-            var border=new Border { Child=row,BorderBrush=color,BorderThickness=assignment is not null ? new Thickness(4,1,1,1) : new Thickness(1),CornerRadius=new CornerRadius(4),Margin=new Thickness(0,2,5,3) };
+            if(check.Content is TextBlock className) className.Foreground=color;
+            var border=new Border { Child=row,BorderBrush=color,BorderThickness=assignment is not null ? new Thickness(4,1,1,1) : new Thickness(2,1,1,1),CornerRadius=new CornerRadius(4),Margin=new Thickness(0,2,5,3) };
             border.SetResourceReference(Border.BackgroundProperty,assignment is not null ? "PanelHoverBrush" : "InputBrush");_classes.Children.Add(border);
-            _classTiles.Add(new(border,row,check,field,classCount));
+            _classTiles.Add(new(border,row,check,field,classCount,number));
             check.Click+=async(_,_)=>await Save(eventId,driver.Id,cls.Id,check.IsChecked==true,number.Text);
             if (_event.Status == EventStatus.Active) border.Cursor = System.Windows.Input.Cursors.Hand;
             border.MouseLeftButtonUp += async (_,e) =>
@@ -162,7 +249,7 @@ public sealed class EventRegistrationView : UserControl
             };
             number.LostKeyboardFocus+=async(_,_)=>
             {
-                if(_event?.Id!=eventId)return;
+                if(_changingTileState || _event?.Id!=eventId)return;
                 var current=_event?.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
                 if(current is not null && current.TransponderId!=number.Text.Trim())await Save(eventId,driver.Id,cls.Id,true,number.Text);
             };
@@ -178,19 +265,27 @@ public sealed class EventRegistrationView : UserControl
         var viewport = _classScroll.ViewportWidth;
         var available = Math.Max(90, (double.IsFinite(viewport) && viewport > 0 ? viewport : _classScroll.ActualWidth) - 2);
         _classes.ItemWidth = list ? available : Math.Min(available, 174 * scale);
-        foreach (var (border, grid, check, transponder, count) in _classTiles)
+        foreach (var (border, grid, check, transponder, count, number) in _classTiles)
         {
             border.LayoutTransform = list ? Transform.Identity : new ScaleTransform(scale,scale);
-            grid.MinHeight = list ? 27 : 43;
-            grid.Margin = list ? new Thickness(6,2,6,2) : new Thickness(6,4,6,4);
+            grid.MinHeight = list ? 25 : 39;
+            grid.Margin = list ? new Thickness(6,2,6,2) : new Thickness(6,3,6,3);
             Grid.SetColumnSpan(check,1);
-            count.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
+            count.Visibility = Visibility.Visible;
+            grid.ColumnDefinitions[2].Width = list ? GridLength.Auto : new GridLength(0);
             Grid.SetRow(transponder,list ? 0 : 1);
-            Grid.SetColumn(transponder,list ? 1 : 0);
-            Grid.SetColumnSpan(transponder,list ? 1 : 2);
+            Grid.SetColumn(transponder,list ? 2 : 0);
+            Grid.SetColumnSpan(transponder,list ? 1 : 3);
             transponder.Width = list ? Math.Clamp(available * .42,70,170) : double.NaN;
             transponder.Margin = list ? new Thickness(6,0,0,0) : new Thickness(0);
         }
+    }
+
+    private static void SetTransponderState(TextBox number,bool included)
+    {
+        var missing = included && string.IsNullOrWhiteSpace(number.Text);
+        number.SetResourceReference(Control.BorderBrushProperty,missing ? "WarnBrush" : "BorderBrush");
+        number.ToolTip = missing ? "Missing transponder for this entered class" : "Transponder number for this driver and class (optional)";
     }
 
     private async Task Save(string eventId,string driver,string cls,bool included,string number)
@@ -198,14 +293,24 @@ public sealed class EventRegistrationView : UserControl
         // Keep the driver/class grid interactive while a change is queued.
         // Never disable the whole control or rebuild every visual tile per click.
         if(_save is null)return;
-        var tile=_classTiles.FirstOrDefault(t=>t.Check.Tag is string id && id==cls);
+        // A previous field can lose focus as a different driver is selected.
+        // Save its model change, but never mutate the newly selected driver's tiles.
+        var tile=(_drivers.SelectedItem as DriverRow)?.Id==driver
+            ? _classTiles.FirstOrDefault(t=>t.Check.Tag is string id && id==cls) : null;
         if(tile is not null)
         {
-            tile.Check.IsChecked=included;
-            tile.Transponder.IsEnabled=included;
-            tile.Border.BorderThickness=included ? new Thickness(4,1,1,1) : new Thickness(1);
-            tile.Border.SetResourceReference(Border.BackgroundProperty,
-                included ? "PanelHoverBrush" : "InputBrush");
+            _changingTileState=true;
+            try
+            {
+                tile.Check.IsChecked=included;
+                tile.Transponder.IsEnabled=included;
+                tile.Number.IsEnabled=included;
+                SetTransponderState(tile.Number,included);
+                tile.Border.BorderThickness=included ? new Thickness(4,1,1,1) : new Thickness(2,1,1,1);
+                tile.Border.SetResourceReference(Border.BackgroundProperty,
+                    included ? "PanelHoverBrush" : "InputBrush");
+            }
+            finally { _changingTileState=false; }
         }
         try
         {
@@ -226,14 +331,58 @@ public sealed class EventRegistrationView : UserControl
         var driver=new DriverProfile { FirstName="Alex",LastName="Rivera" };
         var second=new DriverProfile { FirstName="Jordan",LastName="Lee" };
         var classes=new[] { new ClassDefinition { Id="stock",Name="21.5 Stock",PrintColor="#009FE3" },new ClassDefinition { Id="mod",Name="Modified Touring",PrintColor="#EF5350" },new ClassDefinition { Id="novice",Name="Novice",PrintColor="#24BD60" },new ClassDefinition { Id="truck",Name="25.5 Foam Tire Truck",PrintColor="#ED54A4" },new ClassDefinition { Id="open",Name="Open",PrintColor="#F2D000" },new ClassDefinition { Id="nascar",Name="Losi NASCAR",PrintColor="#F58A1F" } };
-        var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" }] };
+        var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" },new() { DriverId=second.Id,ClassId="stock",TransponderId="" }] };
         var view=new EventRegistrationView();
-        view.Configure(ev,[driver,second],classes,[],(eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{},()=>{});
+        view.Configure(ev,[driver,second],classes,[],(eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{});
         var window=new Window { Width=1100,Height=560,Content=view };window.Show();
-        window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout();
-        var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)view.ActualWidth,(int)view.ActualHeight,96,96,PixelFormats.Pbgra32);image.Render(view);
-        var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
-        using(var file=System.IO.File.Create(System.IO.Path.Combine(output,"Event-Driver-Registration.png")))png.Save(file);
-        window.Close();
+        void Layout() { window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout(); }
+        void Capture(string name)
+        {
+            Layout();
+            var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)view.ActualWidth,(int)view.ActualHeight,96,96,PixelFormats.Pbgra32);
+            image.Render(view);
+            var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+            using var file=System.IO.File.Create(System.IO.Path.Combine(output,name));png.Save(file);
+        }
+        try
+        {
+        Layout();
+        if(view._drivers.Columns.Count!=3 || view._drivers.Items.Cast<DriverRow>().First().First!="Alex")
+            throw new InvalidOperationException("Registration must show separate alphabetical first/last name columns.");
+        view._driverSortDirection=ListSortDirection.Descending;view.ApplyDriverSort();
+        if(view._drivers.Items.Cast<DriverRow>().First().First!="Jordan") throw new InvalidOperationException("Descending first-name sorting failed.");
+        view._driverSort=nameof(DriverRow.Last);view._driverSortDirection=ListSortDirection.Ascending;
+        view.ApplyDriverSort();
+        if(view._drivers.Items.Cast<DriverRow>().First().Last!="Lee") throw new InvalidOperationException("Last-name sorting failed.");
+        view._driverSortDirection=ListSortDirection.Descending;view.ApplyDriverSort();
+        if(view._drivers.Items.Cast<DriverRow>().First().Last!="Rivera") throw new InvalidOperationException("Descending last-name sorting failed.");
+        view._driverSort=nameof(DriverRow.First);view._driverSortDirection=ListSortDirection.Ascending;view.ApplyDriverSort();view.SelectDriver(driver.Id);
+        if(view._classTiles.Count!=classes.Length || view._classTiles.Any(t=>t.Count.Visibility!=Visibility.Visible))
+            throw new InvalidOperationException("All classes and event counts must be displayed.");
+        if(view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Count.Text!="(2)")
+            throw new InvalidOperationException("Class counts must include every driver in the event.");
+        var stockColor=((SolidColorBrush)view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Border.BorderBrush).Color;
+        var novice=view._classTiles.Single(t=>(string)t.Check.Tag=="novice");
+        view.Save(ev.Id,driver.Id,"novice",true,"1234567").GetAwaiter().GetResult();
+        if(!novice.Number.IsEnabled || novice.Count.Text!="(1)" || novice.Check.IsChecked!=true)
+            throw new InvalidOperationException("Class toggle did not enable TX or update count.");
+        view.Save(ev.Id,driver.Id,"novice",false,"1234567").GetAwaiter().GetResult();
+        if(novice.Number.IsEnabled || novice.Count.Text!="(0)" || novice.Check.IsChecked!=false)
+            throw new InvalidOperationException("Class removal did not update count or disable TX.");
+        Capture("Event-Driver-Registration.png");
+        if(view._drivers.RowHeight>26 || view._classTiles.Any(t=>t.Border.ActualHeight>90))
+            throw new InvalidOperationException("Registration rows or class tiles are too tall.");
+        view._classZoom.Value=0;
+        window.Width=980;window.Height=520;
+        Layout();
+        if(view._classTiles.Any(t=>t.Count.Visibility!=Visibility.Visible || t.Border.ActualHeight>44) ||
+           ((SolidColorBrush)view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Border.BorderBrush).Color!=stockColor ||
+           view._classZoomLabel.Text!="List")
+            throw new InvalidOperationException("Compact list must retain class colors, counts and tight rows.");
+        Capture("Event-Driver-Registration-List.png");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Event-Registration-Checks.txt"),
+            "PASS: all classes displayed, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes.");
+        }
+        finally { window.Close(); }
     }
 }

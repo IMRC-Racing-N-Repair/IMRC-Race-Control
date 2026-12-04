@@ -112,6 +112,9 @@ foreach ($dialog in @('EventEditorDialog','ClassEditorDialog','RentalAppearanceD
 if (-not (Test-Path (Join-Path $branding "Transponder-Print-Continuation.png"))) { throw "Missing long-lineup pagination preview" }
 
 if (-not (Test-Path (Join-Path $branding "Event-Driver-Registration.png"))) { throw "Missing compact class-card event registration preview" }
+if (-not (Test-Path (Join-Path $branding "Event-Driver-Registration-List.png"))) { throw "Missing colored compact-list event registration preview" }
+if (-not (Test-Path (Join-Path $branding "Event-Registration-Checks.txt"))) { throw "Missing event registration sorting and layout checks" }
+foreach ($preview in @('Event-Workspace-1280.png','Event-Workspace-980.png','Event-Workspace-NoEvent.png','Event-Workspace-Checks.txt')) { if (-not (Test-Path (Join-Path $branding $preview))) { throw "Missing actual event workspace preview: $preview" } }
 
 if (-not (Test-Path (Join-Path $branding "Dialog-CompletedRaceExportDialog.png"))) { throw "Missing completed race export preview (breakout lap matrix build)" }
 if (-not (Test-Path (Join-Path $branding "Dialog-ReportPrintDialog.png"))) { throw "Missing completed lap report preview" }

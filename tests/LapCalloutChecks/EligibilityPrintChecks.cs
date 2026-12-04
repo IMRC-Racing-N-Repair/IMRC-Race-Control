@@ -154,6 +154,17 @@ public static class EligibilityPrintChecks
         Eq(2,registrationEvent.DriverAssignments.Count,"Driver can enter multiple classes with separate transponders");
         Eq(false,EventRegistration.Set(registrationEvent,"late","c",true,"444"),"Transponder-only edit does not duplicate registration or warning");
         Eq(savedSessions,JsonSerializer.Serialize(registrationEvent.Sessions),"Registration edits do not rebuild races");
+        Eq(new EventRegistrationSummary(1,2,0,2),EventRegistration.Summarize(registrationEvent),"Event summary counts unique drivers, class entries and saved races");
+        EventRegistration.Set(registrationEvent,"existing","c",true,"");
+        Eq(new EventRegistrationSummary(2,3,1,2),EventRegistration.Summarize(registrationEvent),"Missing TX and total drivers update as class is toggled on");
+        Eq(2,EventRegistration.ClassEntryCount(registrationEvent,"c"),"Class count includes both drivers");
+        Eq(2,EventRegistration.DriverClassCount(registrationEvent,"late"),"Driver count is independent of class count");
+        EventRegistration.Set(registrationEvent,"existing","c",true,"111");
+        Eq(0,EventRegistration.Summarize(registrationEvent).MissingTransponders,"Editing TX removes warning without changing entry counts");
+        EventRegistration.Set(registrationEvent,"existing","c",false,"111");
+        Eq(1,EventRegistration.ClassEntryCount(registrationEvent,"c"),"Class toggle off updates count");
+        Eq(new EventRegistrationSummary(1,2,0,2),EventRegistration.Summarize(registrationEvent),"Summary updates while preserving planned and completed races");
+        Eq(new EventRegistrationSummary(0,0,0,0),EventRegistration.Summarize(null),"No active event summary is empty");
         Eq(true,new AppSettings().EventRegistrationDriverFirst,"Driver-first registration is default");
         Eq(false,JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(new AppSettings { EventRegistrationDriverFirst=false }))!.EventRegistrationDriverFirst,"Class-first preference survives serialization");
         return checks;

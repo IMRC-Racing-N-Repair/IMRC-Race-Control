@@ -55,20 +55,17 @@ public partial class MainWindow
         Layout();
         if (DriverGrid.ItemContainerGenerator.ContainerFromItem(samples[0]) is not ListBoxItem row ||
             row.ActualHeight>34 || DriverGrid.ActualWidth>290 || AssignmentRows.Count!=2 ||
-            AssignmentEditorPanel.Visibility!=Visibility.Collapsed || AssignmentGrid.ActualHeight>160)
+            AssignmentGrid.ActualHeight>160 || RemoveAssignmentButton.IsEnabled)
             throw new InvalidDataException("Driver directory or assignment table is not compact.");
         Capture("Drivers-Profiles-1280.png");
-        NewAssignment_Click(this,new RoutedEventArgs());
-        Layout();
-        if(AssignmentEditorPanel.Visibility!=Visibility.Visible || RemoveAssignmentButton.Visibility!=Visibility.Collapsed)
-            throw new InvalidDataException("New assignment must open the compact editor.");
-        Capture("Drivers-Assignment-1280.png");
-        CancelAssignment_Click(this,new RoutedEventArgs());
         AssignmentGrid.SelectedIndex=0;
         Layout();
-        if(AssignmentEditorPanel.Visibility!=Visibility.Visible || RemoveAssignmentButton.Visibility!=Visibility.Visible ||
-           AssignmentTransponderText.Text!="1002702")
-            throw new InvalidDataException("Selecting an assignment must populate its edit fields.");
+        if (!RemoveAssignmentButton.IsEnabled || AssignmentGrid.SelectedItem is not AssignmentViewRow selected ||
+            selected.TransponderId != "1002702" ||
+            TryUpdateAssignmentValue(selected,true,"-1",out _) ||
+            !TryUpdateAssignmentValue(selected,true,"3",out _) || selected.SeedRank != 3 ||
+            !TryUpdateAssignmentValue(selected,false," 1002702 ",out _) || selected.TransponderId != "1002702")
+            throw new InvalidDataException("Inline assignment editing failed validation or persistence.");
         if(ProfileRatingHistory.Count!=1 || ProfileRatingHistory[0].ClassId!=cls.Id)
             throw new InvalidDataException("Profile history did not select the correct driver-class mains.");
         Capture("Drivers-History-1280.png");
@@ -79,16 +76,16 @@ public partial class MainWindow
         var breakdown=new Dialogs.RaceRatingDetailsDialog(ev,ev.Sessions[1],_ratingResult!.ForRace(ev.Id,ev.Sessions[1]),samples[0].Id);
         try
         {
-            if(breakdown.RaceGrid.Items.Count!=2 || breakdown.RaceGrid.Columns.Count<15)
+            if(breakdown.RaceGrid.Items.Count!=2 || breakdown.RaceGrid.Columns.Count<15 || !breakdown.CalculationDetail.Text.Contains("Rolling window:"))
                 throw new InvalidDataException("Race details must contain both starters and full rating/safety columns.");
         }
         finally { breakdown.Close(); }
-        CancelAssignment_Click(this,new RoutedEventArgs());
-        if(AssignmentEditorPanel.Visibility!=Visibility.Collapsed || AssignmentGrid.SelectedItem is not null)
-            throw new InvalidDataException("Cancel must close the assignment editor.");
+        ClearAssignmentSelection();
+        if(RemoveAssignmentButton.IsEnabled || AssignmentGrid.SelectedItem is not null)
+            throw new InvalidDataException("Clearing selection must disable remove.");
         Width=980;Height=620;
         Capture("Drivers-Profiles-980.png");
         File.WriteAllText(Path.Combine(output,"Drivers-Layout-Checks.txt"),
-            "PASS: compact real Windows directory rows and assignment table; new, select/edit, and cancel editor states; normal and compact screenshots.");
+            "PASS: compact real Windows directory rows and assignment table; class-specific history, inline edit validation, full race calculation details; normal and compact screenshots.");
     }
 }

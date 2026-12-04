@@ -80,16 +80,28 @@ public partial class MainWindow
             ProfileRatingHistory.Add(race);
         ProfileRatingHistoryHeading.Text = ProfileRatingHistory.Count == 0
             ? $"{assignment.ClassName} • No rated mains yet."
-            : $"{assignment.ClassName} • {ProfileRatingHistory.Count} rated mains • Double-click a race for the full field.";
+            : $"{assignment.ClassName} • {ProfileRatingHistory.Count} rated mains • Click a date or event for the full field.";
+    }
+
+    private void RatingHistoryRace_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            FindVisualParent<DataGridCell>(source) is DataGridCell cell &&
+            cell.Column.Header is string header && (header == "DATE" || header == "EVENT") &&
+            cell.DataContext is DriverRatingRaceRow race)
+            OpenRatingHistoryRace(race, e);
     }
 
     private void RatingHistoryRace_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left || sender is not DataGrid grid || e.OriginalSource is not DependencyObject source)
-            return;
-        // Header/scrollbar double clicks must not open the previously selected race.
-        if (ItemsControl.ContainerFromElement(grid, source) is not DataGridRow row || row.Item is not DriverRatingRaceRow race)
-            return;
+        if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source ||
+            FindVisualParent<DataGridCell>(source) is not DataGridCell cell ||
+            cell.Column.Header is "DATE" or "EVENT" || cell.DataContext is not DriverRatingRaceRow race) return;
+        OpenRatingHistoryRace(race, e);
+    }
+
+    private void OpenRatingHistoryRace(DriverRatingRaceRow race, MouseButtonEventArgs e)
+    {
         if (_ratingResult is null) return;
         var ev = Events.FirstOrDefault(x => x.Id == race.EventId);
         var session = ev?.Sessions.FirstOrDefault(x => x.Id == race.SessionId && x.ClassId == race.ClassId);
