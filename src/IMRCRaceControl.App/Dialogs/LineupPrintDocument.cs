@@ -13,7 +13,7 @@ internal static class LineupPrintDocument
         var document = new FixedDocument();
         document.DocumentPaginator.PageSize = new Size(width,height);
         var contentWidth = width-56;
-        var contentHeight = height-84;
+        double contentHeight = 0;
         var printedAt = DateTime.Now.ToString("g");
         StackPanel panel = new(); double used = 0; string currentRound = "";
         var rule = new SolidColorBrush(Color.FromRgb(185,190,197));
@@ -35,24 +35,38 @@ internal static class LineupPrintDocument
             Grid.SetColumn(titles,1); header.Children.Add(titles); Add(header);
             var subtitle=Text(report.Subtitle,10); subtitle.Margin=new Thickness(0,0,0,9); Add(subtitle);
             Add(new Border { Height=2, Background=Brushes.Black, Margin=new Thickness(0,0,0,3) });
+            var footerRows=new StackPanel();
             var legend=Text("Best qual: overall position, best completed laps/time and qualifying round.   Rating/SR: driver performance / safety.   * Starting ratings.",8);
-            FixedPage.SetLeft(legend,28);FixedPage.SetTop(legend,height-43);page.Children.Add(legend);
-            var footer=new Grid { Width=contentWidth };
-            footer.Children.Add(Text("Printed "+printedAt,8));
-            var pageNumber=Text($"Page {document.Pages.Count+1}",8);pageNumber.HorizontalAlignment=HorizontalAlignment.Right;footer.Children.Add(pageNumber);
-            FixedPage.SetLeft(footer,28);FixedPage.SetTop(footer,height-27);page.Children.Add(footer);
+            legend.Margin=new Thickness(0,0,0,4);footerRows.Children.Add(legend);
+            if(!string.IsNullOrWhiteSpace(report.EventFooter))
+            {
+                var eventSummary=Text(report.EventFooter,10,true,true);
+                eventSummary.Margin=new Thickness(0,2,0,4);
+                footerRows.Children.Add(eventSummary);
+            }
+            var footerLine=new Grid();
+            footerLine.Children.Add(Text("Printed "+printedAt,8));
+            var pageNumber=Text($"Page {document.Pages.Count+1}",8);pageNumber.HorizontalAlignment=HorizontalAlignment.Right;footerLine.Children.Add(pageNumber);
+            footerRows.Children.Add(footerLine);
+            var footer=new Border { Width=contentWidth,Child=footerRows,Padding=new Thickness(0,5,0,0),BorderBrush=rule,BorderThickness=new Thickness(0,1,0,0) };
+            var footerHeight=Measure(footer);
+            var footerTop=height-16-footerHeight;
+            FixedPage.SetLeft(footer,28);FixedPage.SetTop(footer,footerTop);page.Children.Add(footer);
+            // Reserve the actual wrapped footer height on every paper size.
+            contentHeight=footerTop-24-8;
             document.Pages.Add(new PageContent { Child=page });
         }
         Border TableRow(string[] values,bool heading,bool alternate=false)
         {
-            var grid=new Grid(); var weights=new[] {.42,2.2,1.2,1.7,.95};
+            var grid=new Grid(); var weights=new[] {.42,1.65,1.2,1.95,1.1};
             for(var i=0;i<values.Length;i++)
             {
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(i<weights.Length ? weights[i] : 1,GridUnitType.Star) });
                 var text=Text(values[i],heading ? 10 : 11.5,heading);
                 text.Margin=new Thickness(6,5,6,5); text.VerticalAlignment=VerticalAlignment.Center;
-                if(i==0) text.TextAlignment=TextAlignment.Center;
-                if(i==values.Length-1) text.TextAlignment=TextAlignment.Right;
+                // Driver names remain left aligned; all other lineup headers
+                // and values, including transponder, seeding and ratings, are centered.
+                text.TextAlignment=i==1 ? TextAlignment.Left : TextAlignment.Center;
                 Grid.SetColumn(text,i);grid.Children.Add(text);
             }
             return new Border { Child=grid, Background=heading ? Brushes.WhiteSmoke : alternate ? PrintBranding.Stripe("") : Brushes.White,

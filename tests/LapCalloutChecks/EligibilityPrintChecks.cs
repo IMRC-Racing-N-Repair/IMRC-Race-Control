@@ -125,6 +125,26 @@ public static class EligibilityPrintChecks
         Eq("Q1 · 42 / 4:02.345",RaceReports.PreviousRoundResult(printEvent,next,"stable"),"Prior round survives car/name changes and ignores future rounds");
         Eq("—",RaceReports.PreviousRoundResult(printEvent,prior,"stable"),"First round has no invented prior result");
         Eq("—",RaceReports.PreviousRoundResult(printEvent,next,"new"),"New driver has no invented result");
+        printEvent.Name="Club Racing";
+        printEvent.EventDate=new DateTime(2026,12,4);
+        printEvent.DriverAssignments=[
+            new() { DriverId="stable",ClassId="print" },
+            new() { DriverId="stable",ClassId="other" },
+            new() { DriverId="second",ClassId="other" },
+            new() { DriverId="STABLE",ClassId="PRINT" } // duplicate legacy registration
+        ];
+        var footerReport=RaceReports.Lineups(printEvent,"print",new(SessionType.Qualifying,2));
+        Eq("Club Racing • 12/04/2026 • Drivers: 2 • Entries: 3",footerReport.EventFooter,"Lineup footer counts all event drivers and distinct class entries, not selected class or round");
+        foreach(var name in new[]{"Club Racing 12/4/2026","12/04/26 Club Racing","Club Racing 2026-12-04","Club Racing Dec 4, 2026","Club Racing 12/4"})
+        {
+            printEvent.Name=name;
+            var dated=RaceReports.Lineups(printEvent,"print",new(SessionType.Qualifying,2));
+            Eq(name+" • Drivers: 2 • Entries: 3",dated.EventFooter,"Event date is not repeated in footer: "+name);
+            Eq(name+" • Qualifying round 2",dated.Subtitle,"Event date is not repeated in header: "+name);
+        }
+        printEvent.Name="Club Racing 12/4/2025";
+        Eq("Club Racing 12/4/2025 • 12/04/2026 • Drivers: 2 • Entries: 3",RaceReports.Lineups(printEvent).EventFooter,"A different date in the name does not suppress the event date");
+        printEvent.Name="Club Racing";
         var rated = RaceReports.Lineups(printEvent,scope:new(SessionType.Qualifying,2),ratings:[new() { ClassId="other",DriverId="stable",Rating=999,Safety=1 },new() { ClassId="print",DriverId="stable",Rating=1674,Safety=4.21 }]);
         Eq("Rating / SR",rated.Sections[0].Columns[4],"Lineup labels individual Rating/SR");
         Eq("1674 / 4.21",rated.Sections[0].Rows[0][4],"Rating/SR uses individual class rating and safety");

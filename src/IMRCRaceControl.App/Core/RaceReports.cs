@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Core;
 public sealed class RaceReport
@@ -6,6 +8,7 @@ public sealed class RaceReport
     public string Subtitle { get; set; } = "";
     public string EmptyMessage { get; set; } = "No results or lineups match this selection.";
     public bool IsLineup { get; set; }
+    public string EventFooter { get; set; } = "";
     public bool IsLapMatrix { get; set; }
     public List<ReportSection> Sections { get; } = [];
     public ReportSection? ResultsSummary { get; set; }
@@ -203,12 +206,32 @@ public static class RaceReports
     }
 
     private static string Number(decimal n) => n.ToString("0.##");
+
+    // Match the event's actual date (not just any number or year in its name).
+    private static string EventNameAndDate(RaceDayEventDefinition ev)
+    {
+        string[] fullFormats = ["M/d/yyyy","MM/dd/yyyy","M/d/yy","MM/dd/yy","M/dd/yyyy","MM/d/yyyy",
+            "yyyy-MM-dd","M-d-yyyy","MM-dd-yyyy","M-d-yy","MM-dd-yy","M-dd-yyyy","MM-d-yyyy",
+            "MMM d, yyyy","MMMM d, yyyy","MMM d yyyy","MMMM d yyyy","d MMM yyyy","d MMMM yyyy"];
+        string[] shortFormats = ["M/d","MM/dd","M/dd","MM/d","M-d","MM-dd","MMM d","MMMM d","d MMM","d MMMM"];
+        var name = ev.Name.Trim();
+        bool ContainsDate(IEnumerable<string> formats, bool shortDate) => formats
+            .Select(format => ev.EventDate.ToString(format,CultureInfo.InvariantCulture))
+            .Any(date => Regex.IsMatch(name,@"(?<![\p{L}\p{N}/-])"+Regex.Escape(date)+
+                @"(?![\p{L}\p{N}/-])"+(shortDate ? @"(?!,?\s+\d{2,4}\b)" : ""),RegexOptions.IgnoreCase|RegexOptions.CultureInvariant));
+        // Do not match a short date embedded in a different full date.
+        var dateAlreadyInName = ContainsDate(fullFormats,false) || ContainsDate(shortFormats,true);
+        return dateAlreadyInName ? name : $"{name} • {ev.EventDate:MM/dd/yyyy}";
+    }
     public static RaceReport Lineups(RaceDayEventDefinition ev, string? classId = null, EventReportScope? scope = null, RentalTransponderState? rentals = null, IEnumerable<ClassDefinition>? classes = null, IEnumerable<DriverRatingRow>? ratings = null)
     {
         scope ??= new EventReportScope();
         RaceSchedule.AssignRaceNumbers(ev.Sessions);
+        var eventLabel = EventNameAndDate(ev);
+        var totals = EventRegistration.Summarize(ev);
         var report = new RaceReport { Title = "Race event lineups", IsLineup = true,
-            Subtitle = $"{ev.Name} • {ev.EventDate:MM/dd/yyyy} • {scope.Label}",
+            Subtitle = $"{eventLabel} • {scope.Label}",
+            EventFooter = $"{eventLabel} • Drivers: {totals.Drivers} • Entries: {totals.Entries}",
             EmptyMessage = "No saved lineups match this event, round and class. Save the round in Rounds / Mains first; races do not need to be completed." };
         var rentalLabels = new RentalPrintFormatting(rentals, report);
         var ratingRows = (ratings ?? []).GroupBy(r => (r.ClassId, r.DriverId)).ToDictionary(g => g.Key, g => g.First());

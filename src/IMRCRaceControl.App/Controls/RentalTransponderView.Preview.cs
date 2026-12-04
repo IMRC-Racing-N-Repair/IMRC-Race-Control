@@ -154,7 +154,8 @@ public partial class RentalTransponderView
             var next=new EventSessionDefinition { ClassId=cls.Id,ClassName=cls.Name,Round=2 };
             for(var i=0;i<count;i++)
             {
-                var id=cls.Id+i;
+                var id="driver"+i;
+                printEvent.DriverAssignments.Add(new EventDriverAssignment { DriverId=id,ClassId=cls.Id,TransponderId=i==0 ? "1000001" : (6001200+i).ToString() });
                 prior.Entrants.Add(new SessionEntrant { DriverId=id,DriverName=names[i],CarNumber=i+1 });
                 prior.Results.Add(new StandingRow { CarNumber=i+1,Laps=40-i,TotalTime=$"4:{i+1:00}.345",Position=i+1 });
                 next.Entrants.Add(new SessionEntrant { DriverId=id,DriverName=names[i],CarNumber=i+1,TransponderId=i==0 ? "1000001" : (6001200+i).ToString() });
@@ -166,6 +167,31 @@ public partial class RentalTransponderView
         var document = IMRCRaceControl.Dialogs.LineupPrintDocument.Build(report, 816, 1056);
         var page = document.Pages[0].Child;
         page.Measure(new Size(816, 1056)); page.Arrange(new Rect(0, 0, 816, 1056)); page.UpdateLayout();
+        void CheckLineupPrintPage(System.Windows.Documents.FixedPage sheet)
+        {
+            var body=sheet.Children.OfType<System.Windows.Controls.StackPanel>().Single();
+            var footer=sheet.Children.OfType<System.Windows.Controls.Border>().Single();
+            if(System.Windows.Documents.FixedPage.GetTop(body)+body.ActualHeight>
+               System.Windows.Documents.FixedPage.GetTop(footer)-7)
+                throw new InvalidDataException("Lineup content overlaps the measured footer.");
+            var footerRows=(System.Windows.Controls.StackPanel)footer.Child;
+            var eventText=footerRows.Children.OfType<System.Windows.Controls.TextBlock>()
+                .Select(text=>string.Concat(text.Inlines.OfType<System.Windows.Documents.Run>().Select(run=>run.Text)))
+                .Single(text=>text.Contains("Drivers:"));
+            if(!eventText.Contains("Drivers: 8 • Entries: 21") || !eventText.Contains("IMRC Club Racing"))
+                throw new InvalidDataException("Lineup footer must show event-wide totals on every page.");
+            foreach(var table in body.Children.OfType<System.Windows.Controls.Border>().Select(b=>b.Child).OfType<System.Windows.Controls.Grid>())
+            {
+                var cells=table.Children.OfType<System.Windows.Controls.TextBlock>().ToList();
+                if(cells.Count!=5 || cells[1].TextAlignment!=TextAlignment.Left ||
+                    new[]{0,2,3,4}.Any(i=>cells[i].TextAlignment!=TextAlignment.Center))
+                    throw new InvalidDataException("Lineup columns must be centered except driver name.");
+                if(table.ColumnDefinitions[1].ActualWidth>=table.ActualWidth*.30)
+                    throw new InvalidDataException("Transponder is too far from the driver column.");
+            }
+        }
+        if(!report.EventFooter.Contains("Drivers: 8 • Entries: 21"))throw new InvalidDataException("Incorrect event-wide lineup totals.");
+        CheckLineupPrintPage(page);
         var printImage = new RenderTargetBitmap(816, 1056, 96, 96, PixelFormats.Pbgra32);
         printImage.Render(page);
         var printEncoder = new PngBitmapEncoder(); printEncoder.Frames.Add(BitmapFrame.Create(printImage));
@@ -179,8 +205,13 @@ public partial class RentalTransponderView
         foreach(var sheet in longDocument.Pages)
         {
             sheet.Child.Measure(new Size(816,1056));sheet.Child.Arrange(new Rect(0,0,816,1056));sheet.Child.UpdateLayout();
-            foreach(var child in sheet.Child.Children.OfType<System.Windows.Controls.StackPanel>())
-                if(System.Windows.Documents.FixedPage.GetTop(child)+child.ActualHeight>1013)throw new InvalidDataException("Lineup contents overlap the footer.");
+            CheckLineupPrintPage(sheet.Child);
+        }
+        var smallDocument=IMRCRaceControl.Dialogs.LineupPrintDocument.Build(report,480,600);
+        foreach(var sheet in smallDocument.Pages)
+        {
+            sheet.Child.Measure(new Size(480,600));sheet.Child.Arrange(new Rect(0,0,480,600));sheet.Child.UpdateLayout();
+            CheckLineupPrintPage(sheet.Child);
         }
         var continued=longDocument.Pages[1].Child;
         var continuation=new RenderTargetBitmap(816,1056,96,96,PixelFormats.Pbgra32);continuation.Render(continued);
