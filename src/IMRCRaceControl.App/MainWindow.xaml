@@ -893,10 +893,22 @@
                                 </Grid>
                             </Border>
                             <UniformGrid x:Name="EventSummaryPanel" Columns="4" Visibility="Collapsed">
-                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="8,5"><TextBlock x:Name="EventRegisteredCount" FontWeight="SemiBold" TextWrapping="Wrap"/></Border>
-                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><TextBlock x:Name="EventEntryCount" FontWeight="SemiBold" TextWrapping="Wrap"/></Border>
-                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><TextBlock x:Name="EventMissingTxCount" FontWeight="SemiBold" TextWrapping="Wrap"/></Border>
-                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><TextBlock x:Name="EventScheduledCount" FontWeight="SemiBold" TextWrapping="Wrap"/></Border>
+                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="8,5"><DockPanel>
+                                    <TextBlock x:Name="EventRegisteredCount" Text="0" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="EventRegisteredCountLabel" Text="Registered drivers" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel></Border>
+                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><DockPanel>
+                                    <TextBlock x:Name="EventEntryCount" Text="0" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="EventEntryCountLabel" Text="Class entries" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel></Border>
+                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><DockPanel>
+                                    <TextBlock x:Name="EventMissingTxCount" Text="0" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="EventMissingTxCountLabel" Text="Missing transponders" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel></Border>
+                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,1" Padding="8,5"><DockPanel>
+                                    <TextBlock x:Name="EventScheduledCount" Text="0" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="EventScheduledCountLabel" Text="Scheduled races" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel></Border>
                             </UniformGrid>
                         </StackPanel>
 

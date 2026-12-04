@@ -85,24 +85,15 @@ public partial class MainWindow
         if (EventSummaryPanel is null) return;
         EventSummaryPanel.Visibility = _activeEvent is null ? Visibility.Collapsed : Visibility.Visible;
         var summary = EventRegistration.Summarize(_activeEvent);
-        SetEventSummaryValue(EventRegisteredCount,summary.Drivers,"Registered drivers");
-        SetEventSummaryValue(EventEntryCount,summary.Entries,"Class entries");
-        SetEventSummaryValue(EventMissingTxCount,summary.MissingTransponders,"Missing transponders",summary.MissingTransponders>0);
-        EventMissingTxCount.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, summary.MissingTransponders>0 ? "WarnBrush" : "MutedBrush");
-        SetEventSummaryValue(EventScheduledCount,summary.ScheduledRaces,"Scheduled races");
+        EventRegisteredCount.Text = summary.Drivers.ToString();
+        EventEntryCount.Text = summary.Entries.ToString();
+        EventMissingTxCount.Text = summary.MissingTransponders.ToString();
+        EventMissingTxCount.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, summary.MissingTransponders>0 ? "WarnBrush" : "TextBrush");
+        EventMissingTxCountLabel.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, summary.MissingTransponders>0 ? "WarnBrush" : "MutedBrush");
+        EventScheduledCount.Text = summary.ScheduledRaces.ToString();
         EventRoundsTitle.Text = $"03 · ROUNDS / MAINS  ({summary.ScheduledRaces})";
         EventNoScheduledRaces.Visibility = summary.ScheduledRaces==0 ? Visibility.Visible : Visibility.Collapsed;
         EventStatusText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             _activeEvent?.Status==EventStatus.Active?"GoodBrush":"MutedBrush");
-    }
-    private static void SetEventSummaryValue(System.Windows.Controls.TextBlock block,int count,string caption,bool warning=false)
-    {
-        block.Inlines.Clear();
-        var number=new System.Windows.Documents.Run(count.ToString()) { FontSize=18,FontWeight=FontWeights.Bold };
-        number.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty,warning?"WarnBrush":"TextBrush");
-        block.Inlines.Add(number);
-        var label=new System.Windows.Documents.Run("  "+caption) { FontSize=11 };
-        label.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty,warning?"WarnBrush":"MutedBrush");
-        block.Inlines.Add(label);
     }
 }

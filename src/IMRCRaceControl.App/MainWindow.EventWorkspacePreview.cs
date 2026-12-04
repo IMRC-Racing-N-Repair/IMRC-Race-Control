@@ -51,13 +51,21 @@ public partial class MainWindow
         LoadEventToEditor(ev);
         MainTabs.SelectedItem=EventTab;DriverRegistrationView.SelectDriver(drivers[0].Id);
         Layout();
+        Capture("Event-Workspace-1280.png");
+        // Verify the actual visible count and caption controls independently.
+        void CheckSummary(System.Windows.Controls.TextBlock count,System.Windows.Controls.TextBlock label,string expected,string caption)
+        {
+            if(count.Text!=expected || label.Text!=caption || count.Visibility!=Visibility.Visible || label.Visibility!=Visibility.Visible)
+                throw new InvalidDataException($"Event summary {caption}: expected {expected}, actual number '{count.Text}', label '{label.Text}', visible={count.IsVisible}/{label.IsVisible}.");
+        }
+        CheckSummary(EventRegisteredCount,EventRegisteredCountLabel,"9","Registered drivers");
+        CheckSummary(EventEntryCount,EventEntryCountLabel,"10","Class entries");
+        CheckSummary(EventMissingTxCount,EventMissingTxCountLabel,"1","Missing transponders");
+        CheckSummary(EventScheduledCount,EventScheduledCountLabel,"4","Scheduled races");
         if(EventSummaryPanel.Visibility!=Visibility.Visible ||
-           !EventRegisteredCount.Text.StartsWith("9  ") || !EventEntryCount.Text.StartsWith("10  ") ||
-           !EventMissingTxCount.Text.StartsWith("1  ") || !EventScheduledCount.Text.StartsWith("4  ") ||
            !RoundMainBuilderButton.IsEnabled || PlannedSessions.Count!=4 ||
            EventRoundsTitle.Text!="03 · ROUNDS / MAINS  (4)" || EventNoScheduledRaces.Visibility!=Visibility.Collapsed)
-            throw new InvalidDataException("Event workspace summary and saved rounds must reflect the selected event.");
-        Capture("Event-Workspace-1280.png");
+            throw new InvalidDataException($"Event workspace visibility={EventSummaryPanel.Visibility}, builder enabled={RoundMainBuilderButton.IsEnabled}, planned={PlannedSessions.Count}, rounds title='{EventRoundsTitle.Text}', empty state={EventNoScheduledRaces.Visibility}.");
         Width=980;Height=620;
         Capture("Event-Workspace-980.png");
         if(DriverRegistrationView.ActualWidth<=0 || PlannedSessionGrid.ActualHeight<=35 ||
