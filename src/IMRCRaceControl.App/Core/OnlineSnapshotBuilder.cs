@@ -81,7 +81,9 @@ public static class OnlineSnapshotBuilder
                             var row = hasTiming ? timing.FirstOrDefault(r => r.CarNumber == timingCar) : null;
                             var driverLaps = row is null ? Array.Empty<LapRecord>() : lapData.Where(l => l.CarNumber == timingCar)
                                 .OrderBy(l => l.LapNumber).ToArray();
-                            return new { name = e.DisplayName, carNumber = e.CarNumber, position = row?.Position ?? e.CarNumber,
+                            return new { name = e.DisplayName, carNumber = e.CarNumber,
+                                transponderId = string.IsNullOrWhiteSpace(e.TransponderId) ? null : e.TransponderId.Trim(),
+                                position = row?.Position ?? e.CarNumber,
                                 laps = row?.Laps ?? 0, time = row?.TotalTime ?? "—", best = row?.BestLap ?? "—",
                                 lastLap = row?.LastLap ?? "—", gap = row?.GapToLeader ?? "—", finished = row?.IsFinished ?? false,
                                 pace = hasTiming ? (row is not null && row.Laps == driverLaps.Length
