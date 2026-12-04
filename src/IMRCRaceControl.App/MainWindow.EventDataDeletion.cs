@@ -16,7 +16,7 @@ public partial class MainWindow
         var layout = new DockPanel { Margin=new Thickness(16) };
         var header = new StackPanel { Margin=new Thickness(0,0,0,10) };
         header.Children.Add(new TextBlock { Text="DELETE SAVED RACE EVENTS",FontSize=20,FontWeight=FontWeights.Bold });
-        header.Children.Add(new TextBlock { Text="Select individual events to delete, including completed or imported events. Hold Ctrl or Shift to select multiple. A verified database backup is made first. Drivers, classes and practice history are retained.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,8) });
+        header.Children.Add(new TextBlock { Text="Select individual events to delete, including completed or imported events. Hold Ctrl or Shift to select multiple. Two confirmations and a verified database backup are required. Drivers, classes and practice history are retained.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,8) });
         header.Children.Add(new TextBlock { Text="This removes local event results, laps, lineups and related series entries. Previously exported archives and online results are not deleted.",TextWrapping=TextWrapping.Wrap,Foreground=(System.Windows.Media.Brush)FindResource("MutedBrush") });
         DockPanel.SetDock(header,Dock.Top);layout.Children.Add(header);
         var footer=new DockPanel { Margin=new Thickness(0,10,0,0) };
@@ -61,7 +61,10 @@ public partial class MainWindow
         var names=string.Join("\n",selected.Take(10).Select(ev=>$"• {ev.EventDate:MM/dd/yyyy} — {ev.Name}"));
         if(selected.Count>10)names+=$"\n… and {selected.Count-10} more";
         if(MessageBox.Show(owner,$"Permanently remove {selected.Count} selected event(s) from the local database?\n\n{names}\n\nAll saved races, laps, lineups and associated series points will be removed. A backup is required before deletion. Existing archive files and published online results are unchanged.\n\nContinue?",
-            "Confirm event deletion",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
+            "Confirm event deletion — step 1 of 2",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
+
+        var confirmation=new Dialogs.EventDeletionConfirmationDialog(selected) { Owner=owner };
+        if(confirmation.ShowDialog()!=true || !confirmation.IsExactConfirmation)return false;
 
         string? backup=null;
         try
