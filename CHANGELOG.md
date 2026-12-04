@@ -2,6 +2,9 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.24
+- IMRC Live: publish saved race-day transponder numbers in planned, live and historical lineups, plus the event registration list (driver, class, and optional TX) before heats exist. Preserve private driver identifiers locally; keep unknown TX unassigned.
+
 ## 0.17.23
 - Expand the class color palette from 9 to 30 readable colors, preserving existing colors and legacy mappings. Add regional announcer preferences including British and Australian English, individually named installed voices with accent and gender labels, and Add / Refresh Windows Voices controls. Missing compatible voices are labeled and safely fall back to the Windows default until installed.
 - Lineup printouts: bring Transponder closer to Driver and center the Transponder, qualifying seed and Rating / SR columns. Repeat the event name, actual date, registered driver count and class entry count in a compact four-row bordered box at the bottom left of every page, separate from the legend and page number.

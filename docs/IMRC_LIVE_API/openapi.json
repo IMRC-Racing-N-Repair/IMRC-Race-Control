@@ -1270,6 +1270,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "transponderId": {
+            "type": "string",
+            "description": "TX assigned to this entrant for this race, when recorded."
+          },
           "carNumber": {
             "type": "integer",
             "minimum": 0
@@ -1349,7 +1353,10 @@
           },
           "raceFormat": {
             "type": "string",
-            "enum": ["timed", "laps"],
+            "enum": [
+              "timed",
+              "laps"
+            ],
             "description": "Effective Race Control race format; optional for older records."
           },
           "durationSeconds": {
@@ -1416,6 +1423,14 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "entries": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "description": "Optional event registration roster. Empty means no registered entries; absent means not uploaded by the publisher."
           }
         },
         "required": [
@@ -1986,6 +2001,35 @@
             "minimum": 0
           }
         }
+      },
+      "Entry": {
+        "type": "object",
+        "description": "Saved event registration, independent of races. TX is omitted when unknown.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "classId": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "className": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "transponderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "name",
+          "className"
+        ]
       }
     }
   }

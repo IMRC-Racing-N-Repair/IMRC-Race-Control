@@ -48,6 +48,8 @@ public static class OnlineSnapshotBuilder
         var current = events.FirstOrDefault(e => e.Id == currentEventId);
         var rows = liveRows.ToList(); var laps = liveLaps.ToList();
         var documents = new List<OnlineDocument>();
+        var driverById = drivers.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First());
+        var classById = classes.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         foreach (var ev in events)
         {
             var races = ev.Sessions.Where(s => s.SessionType != SessionType.Practice && (!completedOnly || s.ProgressStatus == EventSessionStatus.Completed))
@@ -81,7 +83,9 @@ public static class OnlineSnapshotBuilder
                             var row = hasTiming ? timing.FirstOrDefault(r => r.CarNumber == timingCar) : null;
                             var driverLaps = row is null ? Array.Empty<LapRecord>() : lapData.Where(l => l.CarNumber == timingCar)
                                 .OrderBy(l => l.LapNumber).ToArray();
-                            return new { name = e.DisplayName, carNumber = e.CarNumber, position = row?.Position ?? e.CarNumber,
+                            return new { name = e.DisplayName, carNumber = e.CarNumber,
+                                transponderId = string.IsNullOrWhiteSpace(e.TransponderId) ? null : e.TransponderId.Trim(),
+                                position = row?.Position ?? e.CarNumber,
                                 laps = row?.Laps ?? 0, time = row?.TotalTime ?? "—", best = row?.BestLap ?? "—",
                                 lastLap = row?.LastLap ?? "—", gap = row?.GapToLeader ?? "—", finished = row?.IsFinished ?? false,
                                 pace = hasTiming ? (row is not null && row.Laps == driverLaps.Length
@@ -90,9 +94,29 @@ public static class OnlineSnapshotBuilder
                         }).ToArray()
                     };
                 }).ToArray();
+            // Registration is independent of generated heats. Do not substitute a driver's
+            // current profile TX for the registration saved with this event.
+            var savedEntrants = ev.Sessions.Where(s => s.SessionType != SessionType.Practice)
+                .SelectMany(s => s.Entrants).ToLookup(e => e.DriverId);
+            var entries = ev.DriverAssignments.GroupBy(a => (a.DriverId, a.ClassId)).Select(g => g.First())
+                .Select(a => new {
+                    name = driverById.GetValueOrDefault(a.DriverId)?.DisplayName
+                        ?? savedEntrants[a.DriverId].FirstOrDefault()?.DisplayName ?? "",
+                    classId = a.ClassId,
+                    className = classById.GetValueOrDefault(a.ClassId)?.Name
+                        ?? ev.Sessions.FirstOrDefault(s => s.ClassId == a.ClassId)?.ClassName ?? "Unknown class",
+                    transponderId = string.IsNullOrWhiteSpace(a.TransponderId) ? null : a.TransponderId.Trim()
+                }).Where(e => !string.IsNullOrWhiteSpace(e.name) && !string.IsNullOrWhiteSpace(e.classId))
+                .OrderBy(e => e.className, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(e => e.name, StringComparer.OrdinalIgnoreCase).ToArray();
+            // Old imported completed events may lack a registration roster; leave it unknown
+            // instead of replacing actual registration data with an inferred empty list.
+            var registration = ev.Status == EventStatus.Completed && ev.DriverAssignments.Count == 0
+                && ev.Sessions.Any(s => s.SessionType != SessionType.Practice && s.Entrants.Count > 0)
+                ? null : entries;
             var value = JsonSerializer.SerializeToElement(new { id = ev.Id, name = ev.Name,
                 date = ev.EventDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                status = ev.Status == EventStatus.Completed ? "completed" : ev.Id == currentEventId ? "active" : "upcoming", races }, EventJson);
+                status = ev.Status == EventStatus.Completed ? "completed" : ev.Id == currentEventId ? "active" : "upcoming", entries = registration, races }, EventJson);
             documents.Add(new("event", ev.Id, value, !completedOnly && ev.Id == currentEventId));
         }
         var excludedSeries = 0;
