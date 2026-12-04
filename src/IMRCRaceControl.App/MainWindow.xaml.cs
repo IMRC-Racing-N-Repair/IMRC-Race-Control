@@ -514,7 +514,7 @@ public partial class MainWindow : Window
             AssignmentPanel.Visibility = Visibility.Collapsed;
             AssignmentEmptyPrompt.Visibility = Visibility.Visible;
             AssignmentRows.Clear();
-            AssignmentGrid.SelectedItem = null;
+            ClearAssignmentEditor();
             return;
         }
 
@@ -523,7 +523,7 @@ public partial class MainWindow : Window
 
         AssignmentEmptyPrompt.Visibility = Visibility.Collapsed;
         AssignmentPanel.Visibility = Visibility.Visible;
-        SelectedDriverAssignmentsTitleText.Text = $"{selected.DisplayName.ToUpperInvariant()} • CLASS / TRANSPONDER SETUP";
+        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
         ClearAssignmentEditor();
         RefreshAssignmentRows();
     }
@@ -539,7 +539,7 @@ public partial class MainWindow : Window
         DriverGrid.SelectedItem = driver;
         AssignmentEmptyPrompt.Visibility = Visibility.Collapsed;
         AssignmentPanel.Visibility = Visibility.Visible;
-        SelectedDriverAssignmentsTitleText.Text = $"{driver.DisplayName.ToUpperInvariant()} • CLASS / TRANSPONDER SETUP";
+        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
         RefreshAssignmentRows();
         await CaptureAndSaveSettingsAsync();
         FooterStatusText.Text = $"Driver '{driver.DisplayName}' created.";
@@ -560,7 +560,7 @@ public partial class MainWindow : Window
         DriverDirectorySearchText.Clear();
         DriverGrid.SelectedItem = driver;
         DriverGrid.Items.Refresh();
-        SelectedDriverAssignmentsTitleText.Text = $"{driver.DisplayName.ToUpperInvariant()} • CLASS / TRANSPONDER SETUP";
+        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
         RefreshAssignmentRows();
         await CaptureAndSaveSettingsAsync();
         FooterStatusText.Text = $"Driver '{driver.DisplayName}' updated.";
@@ -636,17 +636,23 @@ public partial class MainWindow : Window
         }
 
         ClearAssignmentEditor();
+        AssignmentEditorPanel.Visibility = Visibility.Visible;
+        RemoveAssignmentButton.Visibility = Visibility.Collapsed;
         AssignmentClassCombo.Focus();
     }
 
     private void AssignmentGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (AssignmentEditorPanel is null) return;
         if (AssignmentGrid.SelectedItem is not AssignmentViewRow row)
         {
             AssignmentEditorTitleText.Text = "NEW CLASS ASSIGNMENT";
+            AssignmentEditorPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
+        AssignmentEditorPanel.Visibility = Visibility.Visible;
+        RemoveAssignmentButton.Visibility = Visibility.Visible;
         AssignmentEditorTitleText.Text = $"EDIT • {row.ClassName}";
         AssignmentClassCombo.SelectedItem = Classes.FirstOrDefault(c => c.Id == row.ClassId);
         AssignmentTransponderText.Text = row.TransponderId;
@@ -745,8 +751,12 @@ public partial class MainWindow : Window
         FooterStatusText.Text = $"Removed {_editingDriver.DisplayName}'s {row.ClassName} assignment.";
     }
 
+    private void CancelAssignment_Click(object sender, RoutedEventArgs e) => ClearAssignmentEditor();
+
     private void ClearAssignmentEditor()
     {
+        if (AssignmentEditorPanel is null) return;
+        AssignmentEditorPanel.Visibility = Visibility.Collapsed;
         AssignmentGrid.SelectedItem = null;
         AssignmentEditorTitleText.Text = "NEW CLASS ASSIGNMENT";
         AssignmentClassCombo.SelectedItem = null;
@@ -1088,48 +1098,8 @@ public partial class MainWindow : Window
 
     private async void DeleteEvent_Click(object sender, RoutedEventArgs e)
     {
-        if (_raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired)
-        {
-            MessageBox.Show(this, "End or reset the live race before deleting an event.", "Delete event",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        if (_activeEvent is null)
-            return;
-
-        if (MessageBox.Show(
-                this,
-                $"Delete event '{_activeEvent.Name}' and all of its planned sessions?",
-                "Delete event",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            return;
-
-        var deletedEventId = _activeEvent.Id;
-        Events.Remove(_activeEvent);
-
-        foreach (var series in SeriesDefinitions)
-            series.EventIds.RemoveAll(id => string.Equals(id, deletedEventId, StringComparison.OrdinalIgnoreCase));
-
-        _activeEvent = Events.FirstOrDefault();
-
-        _suppressUiEvents = true;
-        try
-        {
-            EventSelectCombo.SelectedItem = _activeEvent;
-        }
-        finally
-        {
-            _suppressUiEvents = false;
-        }
-
-        LoadEventToEditor(_activeEvent);
-        UpdateRaceDashboardAvailability();
-        RebuildSessionQueueOrder();
-        RefreshRaceDayFlow();
-
-        await CaptureAndSaveSettingsAsync();
+        if (_activeEvent is not null)
+            await ConfirmAndDeleteEventsAsync(this, new[] { _activeEvent });
     }
 
     private async void BuildQualifiers_Click(object sender, RoutedEventArgs e)

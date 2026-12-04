@@ -140,6 +140,7 @@ public partial class MainWindow
             CheckSettingsLayoutPreview(output);
             CheckThemedReleaseDialogs(output);
             main.CheckCompactDisplayPreview(output);
+            main.CheckDriverProfilesPreview(output);
             File.WriteAllText(Path.Combine(output, "Dashboard-Startup-Checks.txt"),
                 "PASS: real dashboard XAML initializes; centered and padded projection columns resolve; current-heat text follows the theme and resets for historical rows; Website Connection panel, Track Details registration shortcut, independent practice interval and pause, header indicator and custom announcement keybinds validated.");
         }

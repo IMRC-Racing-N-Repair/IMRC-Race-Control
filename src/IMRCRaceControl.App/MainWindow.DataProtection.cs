@@ -39,6 +39,11 @@ public partial class MainWindow
         detected.Click += (_,_) => OpenDetectedRaceImport(dialog);
         // One import entry point automatically identifies LiveTime, RCSP and Race Control.
         actions.Children.Add(backup); actions.Children.Add(open); actions.Children.Add(restore); actions.Children.Add(detected); panel.Children.Add(actions);
+        panel.Children.Add(new TextBlock { Text="MANAGE SAVED EVENTS",FontWeight=FontWeights.Bold,Margin=new Thickness(0,14,0,5) });
+        panel.Children.Add(new TextBlock { Text="Remove selected race events and their results from this local database. A recovery backup is created automatically.",TextWrapping=TextWrapping.Wrap });
+        var deleteEvents = new Button { Content="DELETE SAVED EVENTS…",HorizontalAlignment=HorizontalAlignment.Left };
+        deleteEvents.Click += (_,_) => OpenEventDeletion(dialog);
+        panel.Children.Add(deleteEvents);
         panel.Children.Add(new TextBlock { Text="If an older repair already removed the old database, a surviving database or backup is needed to recover those records. An installer cannot recreate deleted results.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0) });
         dialog.Content=panel; dialog.ShowDialog();
     }

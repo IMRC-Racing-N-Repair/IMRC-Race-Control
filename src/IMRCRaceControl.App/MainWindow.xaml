@@ -1421,155 +1421,91 @@
             <TabItem x:Name="DriversTab" Header="DRIVERS">
                 <TabControl x:Name="DriverAreaTabs" SelectionChanged="DriverAreaTabs_SelectionChanged">
                 <TabItem Header="PROFILES">
-                <Grid Margin="5">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="1.05*"/>
-                        <RowDefinition Height="10"/>
-                        <RowDefinition Height="1*"/>
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0">
+                    <Grid x:Name="DriverProfilesWorkspace" Margin="5">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.5*"/>
+                            <ColumnDefinition Width="285"/>
                             <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="0,0,0,1" CornerRadius="0" Padding="8" Margin="0,0,0,6">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="DRIVER DIRECTORY" FontWeight="Bold" FontSize="13"/>
-                                        <TextBlock Text="Search by name or nickname" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
-                                        <TextBox x:Name="DriverDirectorySearchText" TextChanged="DriverDirectorySearchText_Changed"
-                                                 AutomationProperties.Name="Search drivers" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="+ NEW DRIVER" Click="NewDriver_Click"
-                                            VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                </Grid>
-                            </Border>
-
-                            <ListBox x:Name="DriverGrid" Grid.Row="1"
-                                     SelectionMode="Extended"
-                                     SelectionChanged="DriverGrid_SelectionChanged">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="46"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="36" Height="36" CornerRadius="18"
-                                                    Background="{DynamicResource PanelAltBrush}"
-                                                    BorderBrush="{DynamicResource BorderStrongBrush}"
-                                                    BorderThickness="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}"
-                                                           FontWeight="Bold" FontSize="12"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" MaxWidth="28"/>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" FontSize="12"/>
-                                                <TextBlock Text="{Binding DirectorySubtext}" Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-
-                        <Border Grid.Column="2" Background="{DynamicResource PanelBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                                CornerRadius="0" Padding="9">
-                            <StackPanel>
-                                <TextBlock Text="DRIVER PROFILE" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock x:Name="DriverProfileTitleText" Text="Select a driver" FontWeight="Bold" FontSize="15" Margin="0,12,0,10"/>
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="First name" Foreground="{DynamicResource MutedBrush}"/>
-                                        <TextBlock x:Name="DriverProfileFirstNameText" Text="—" Margin="0,2,0,8"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Last name" Foreground="{DynamicResource MutedBrush}"/>
-                                        <TextBlock x:Name="DriverProfileLastNameText" Text="—" Margin="0,2,0,8"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="Nickname / scoring display" Foreground="{DynamicResource MutedBrush}"/>
-                                <TextBlock x:Name="DriverProfileNicknameText" Text="—" Margin="0,2,0,4"/>
-                                <TextBlock Text="Driver UUID" Foreground="{DynamicResource MutedBrush}"/>
-                                <TextBox x:Name="DriverProfileUuidText" IsReadOnly="True" FontSize="11" ToolTip="Permanent UUID reserved for the future driver system. Select and copy with Ctrl+C."/>
-                                <TextBlock Text="Nickname is shown during scoring. If blank, Race Control uses first and last name."
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-                                <WrapPanel>
-                                    <Button Content="EDIT DRIVER" Click="EditDriver_Click"/>
-                                    <Button Content="DELETE SELECTED" Click="DeleteDriver_Click" Background="{DynamicResource AccentDarkBrush}"
-                                            ToolTip="Hold Ctrl and click to select multiple drivers."/>
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <Grid Grid.Row="2">
-                        <Border x:Name="AssignmentEmptyPrompt"
-                                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="0,0,0,1" CornerRadius="0" Padding="22">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="SELECT A DRIVER" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Class, transponder, and ranking information appears here only for the selected driver."
-                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                                           TextAlignment="Center" MaxWidth="620" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="AssignmentPanel" Visibility="Collapsed"
-                                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="0,0,0,1" CornerRadius="0" Padding="12">
+                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8">
                             <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-
-                                <Grid Margin="0,0,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <StackPanel Margin="0,0,0,6">
+                                    <DockPanel LastChildFill="True">
+                                        <Button DockPanel.Dock="Right" Content="+ NEW DRIVER" Click="NewDriver_Click" Margin="4,0,0,0"/>
+                                        <TextBlock Text="DRIVER DIRECTORY" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Search by name or nickname" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0"/>
+                                    <TextBox x:Name="DriverDirectorySearchText" TextChanged="DriverDirectorySearchText_Changed" AutomationProperties.Name="Search drivers"/>
+                                    <DockPanel Margin="0,3,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="Select a driver" Foreground="{DynamicResource MutedBrush}"/>
+                                        <TextBlock Text="{Binding ElementName=DriverGrid, Path=Items.Count, StringFormat='{}{0} drivers'}" Foreground="{DynamicResource MutedBrush}"/>
+                                    </DockPanel>
+                                </StackPanel>
+                                <ListBox x:Name="DriverGrid" Grid.Row="1" SelectionMode="Extended" SelectionChanged="DriverGrid_SelectionChanged" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Height" Value="33"/>
+                                            <Setter Property="Padding" Value="8,0"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="Row" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="3,0,0,1" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                                            <DockPanel>
+                                                                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="›" FontSize="16" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                                                <ContentPresenter VerticalAlignment="Center"/>
+                                                            </DockPanel>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource PanelHoverBrush}"/></Trigger>
+                                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentDarkBrush}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Chevron" Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
+                                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"/></DataTemplate></ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12,9" Margin="0,0,0,10">
                                     <StackPanel>
-                                        <TextBlock x:Name="SelectedDriverAssignmentsTitleText"
-                                                   Text="DRIVER CLASS / TRANSPONDER SETUP"
-                                                   FontWeight="Bold" FontSize="13"/>
-                                        <TextBlock Text="Rating is the driver’s performance score in this class. Last SOF is the average pre-race rating of the starters in their last rated main. New drivers start at 1500 and Safety 3.00."
-                                                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                        <DockPanel LastChildFill="True">
+                                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                                <Button Content="EDIT DRIVER" Click="EditDriver_Click"/>
+                                                <Button Content="DELETE SELECTED" Click="DeleteDriver_Click" Background="{DynamicResource AccentDarkBrush}" ToolTip="Hold Ctrl and click to select multiple drivers."/>
+                                            </WrapPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="DRIVER PROFILE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+                                                <TextBlock x:Name="DriverProfileTitleText" Text="Select a driver" FontWeight="Bold" FontSize="21" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Separator Margin="0,6"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                                            <StackPanel><TextBlock Text="First name" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="DriverProfileFirstNameText" Text="—" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="1"><TextBlock Text="Last name" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="DriverProfileLastNameText" Text="—" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="2"><TextBlock Text="Nickname / scoring display" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/><TextBlock x:Name="DriverProfileNicknameText" Text="—" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                        </Grid>
+                                        <DockPanel Margin="0,6,0,0"><TextBlock DockPanel.Dock="Left" Text="Driver UUID" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/><TextBox x:Name="DriverProfileUuidText" IsReadOnly="True" FontSize="11" ToolTip="Permanent UUID. Select and copy with Ctrl+C." Margin="0" MinHeight="23" Padding="4,1"/></DockPanel>
+                                        <TextBlock Text="Nickname is shown during scoring. If blank, Race Control uses first and last name." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Content="+ ADD CLASS ASSIGNMENT"
-                                            Click="NewAssignment_Click" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                </Grid>
-
-                                <Grid Grid.Row="1">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2.1*"/>
-                                        <ColumnDefinition Width="12"/>
-                                        <ColumnDefinition Width="0.75*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <DataGrid x:Name="AssignmentGrid"
-                                              ItemsSource="{Binding AssignmentRows}"
-                                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                                              SelectionChanged="AssignmentGrid_SelectionChanged">
+                                </Border>
+                                <Border x:Name="AssignmentEmptyPrompt" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12">
+                                    <StackPanel><TextBlock Text="SELECT A DRIVER" FontWeight="Bold" FontSize="14"/><TextBlock Text="Class, transponder, and ranking information appears here for the selected driver." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                                </Border>
+                                <Border x:Name="AssignmentPanel" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12,9">
+                                    <StackPanel>
+                                        <DockPanel LastChildFill="True" Margin="0,0,0,8">
+                                            <Button DockPanel.Dock="Right" Content="+ ADD CLASS ASSIGNMENT" Click="NewAssignment_Click" VerticalAlignment="Center" Margin="8,0,0,0" Background="{DynamicResource AccentDarkBrush}"/>
+                                            <TextBlock x:Name="SelectedDriverAssignmentsTitleText" Text="CLASS / TRANSPONDER ASSIGNMENTS" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <DataGrid x:Name="AssignmentGrid" ItemsSource="{Binding AssignmentRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="AssignmentGrid_SelectionChanged" MaxHeight="252" MinHeight="52" ToolTip="Select an assignment to edit or remove it.">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="CLASS" Binding="{Binding ClassName}" Width="1.2*"/>
                                             <DataGridTextColumn Header="TRANSPONDER" Binding="{Binding TransponderId}" Width="1.2*"/>
@@ -1578,38 +1514,30 @@
                                             <DataGridTextColumn Header="SAFETY" Binding="{Binding SafetyDisplay}" Width="65"/>
                                             <DataGridTextColumn Header="SEED" Binding="{Binding SeedRank}" Width="50"/>
                                         </DataGrid.Columns>
-                                    </DataGrid>
-
-                                    <Border Grid.Column="2" Background="{DynamicResource PageBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="6" Padding="12">
-                                        <StackPanel>
-                                            <TextBlock x:Name="AssignmentEditorTitleText" Text="NEW CLASS ASSIGNMENT"
-                                                       FontWeight="Bold" FontSize="13"/>
-                                            <TextBlock Text="Class" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
-                                            <ComboBox x:Name="AssignmentClassCombo"
-                                                      ItemsSource="{Binding Classes}" DisplayMemberPath="Name"/>
-                                            <TextBlock Text="Transponder number" Foreground="{DynamicResource MutedBrush}"/>
-                                            <TextBox x:Name="AssignmentTransponderText"/>
-                                            <TextBlock Text="Rank / seed" Foreground="{DynamicResource MutedBrush}"/>
-                                            <TextBox x:Name="AssignmentRankText" Text="0"/>
-                                            <TextBlock Text="1 = highest seed. 0 = unranked. Rankings can also be updated from completed event results."
-                                                       Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
-                                                       Margin="0,-5,0,8"/>
-                                            <WrapPanel>
-                                                <Button Content="SAVE ASSIGNMENT" Click="AddAssignment_Click"
-                                                        Background="{DynamicResource GoodBrush}" Foreground="#101318"/>
-                                                <Button Content="REMOVE" Click="RemoveAssignment_Click"
-                                                        Background="{DynamicResource AccentDarkBrush}"/>
-                                            </WrapPanel>
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                            </Grid>
-                        </Border>
+                                        </DataGrid>
+                                        <Border x:Name="AssignmentEditorPanel" Visibility="Collapsed" Background="{DynamicResource PageBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock x:Name="AssignmentEditorTitleText" Text="NEW CLASS ASSIGNMENT" FontWeight="Bold" FontSize="13"/>
+                                                <Grid Margin="0,5,0,0">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Class" Foreground="{DynamicResource MutedBrush}"/><ComboBox x:Name="AssignmentClassCombo" ItemsSource="{Binding Classes}" DisplayMemberPath="Name"/></StackPanel>
+                                                    <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Transponder number" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/><TextBox x:Name="AssignmentTransponderText"/></StackPanel>
+                                                    <StackPanel Grid.Column="2" Margin="0,0,8,0"><TextBlock Text="Rank / seed" Foreground="{DynamicResource MutedBrush}"/><TextBox x:Name="AssignmentRankText" Text="0"/></StackPanel>
+                                                    <Button Grid.Column="3" Content="SAVE" Click="AddAssignment_Click" Background="{DynamicResource GoodBrush}" Foreground="#101318" VerticalAlignment="Bottom"/>
+                                                </Grid>
+                                                <DockPanel LastChildFill="True">
+                                                    <WrapPanel DockPanel.Dock="Right"><Button x:Name="RemoveAssignmentButton" Content="REMOVE" Click="RemoveAssignment_Click" Background="{DynamicResource AccentDarkBrush}"/><Button Content="CANCEL" Click="CancelAssignment_Click"/></WrapPanel>
+                                                    <TextBlock Text="1 = highest seed. 0 = unranked. Rankings can also be updated from completed event results." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="Rating measures class performance. Last SOF is the average pre-race rating of starters in their last rated main. New drivers start at 1500 and Safety 3.00." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Grid>
-                </Grid>
-            </TabItem>
+                </TabItem>
 
                 <TabItem Header="RATINGS / SAFETY">
                 <Grid Margin="10">

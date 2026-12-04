@@ -111,6 +111,15 @@ jobs:
             artifacts/branding/Settings-*.png
             artifacts/branding/Settings-Layout-Checks.txt
           if-no-files-found: ignore
+      - name: Save actual Drivers screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Drivers-UI-Preview
+          path: |
+            artifacts/branding/Drivers-*.png
+            artifacts/branding/Drivers-Layout-Checks.txt
+          if-no-files-found: ignore
       - name: Save build artifacts
         uses: actions/upload-artifact@v4
         with:

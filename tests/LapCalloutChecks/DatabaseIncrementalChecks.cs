@@ -137,7 +137,35 @@ internal static class DatabaseIncrementalChecks
                 await Row("EventSessionLaps","EventId",a.Id)!=oldLap1 ||
                 await Row("EventSessionLaps","EventId",c.Id)!=oldLap2)
                 throw new Exception("Targeted registration edit changed historical results or failed to persist.");
-            return 6;
+            // Removing one event must erase only that event's indexed history and
+            // series membership, retain practice history, and leave a readable backup.
+            settings = reloaded!;
+            settings.Series=[new RaceSeriesDefinition { Id="series",EventIds=[a.Id,c.Id] }];
+            await db.SaveApplicationStateAsync(settings);
+            await using (var fixture=new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                await fixture.OpenAsync();
+                await using var cmd=fixture.CreateCommand();
+                cmd.CommandText="INSERT INTO PracticeStints(StintId,DriverId,DriverName,TransponderId,StartedAt,EndedAt,LapCount) VALUES('practice','driver-1','Driver','1234567','2026-11-15','2026-11-15',1);";
+                await cmd.ExecuteNonQueryAsync();
+            }
+            var retainedLap=await Row("EventSessionLaps","EventId",c.Id);
+            var backup=await DataProtectionService.BackupAsync(path,Path.Combine(root,"backups"),true);
+            if(backup is null)throw new Exception("Pre-delete backup missing.");
+            var backupState=await new RaceControlDatabaseService(backup,Path.Combine(root,"backups")).LoadApplicationStateAsync();
+            if(backupState?.Events.Count!=2)throw new Exception("Pre-delete backup did not retain both events.");
+            settings.Events.RemoveAll(e=>e.Id==a.Id);
+            settings.Series[0].EventIds.Remove(a.Id);
+            await db.SaveApplicationStateAsync(settings);
+            var deleted=await db.LoadApplicationStateAsync();
+            if(deleted?.Events.Count!=1 || deleted.Events[0].Id!=c.Id || deleted.Series[0].EventIds.Single()!=c.Id ||
+               await Row("Events","Id",a.Id)!=0 || await Row("EventSessions","EventId",a.Id)!=0 ||
+               await Row("EventSessionLaps","EventId",a.Id)!=0 || await Row("EventDriverAssignments","EventId",a.Id)!=0 ||
+               await Row("EventClasses","EventId",a.Id)!=0 || await Row("SeriesEvents","EventId",a.Id)!=0 ||
+               await Row("EventSessionLaps","EventId",c.Id)!=retainedLap ||
+               await Row("PracticeStints","StintId","practice")==0)
+                throw new Exception("Deleting an event did not preserve unrelated local data.");
+            return 7;
         }
         finally { try { Directory.Delete(root,true); } catch { } }
     }
