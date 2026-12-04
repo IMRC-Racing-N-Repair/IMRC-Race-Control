@@ -54,7 +54,8 @@ public partial class MainWindow
         if(EventSummaryPanel.Visibility!=Visibility.Visible ||
            !EventRegisteredCount.Text.StartsWith("9  ") || !EventEntryCount.Text.StartsWith("10  ") ||
            !EventMissingTxCount.Text.StartsWith("1  ") || !EventScheduledCount.Text.StartsWith("4  ") ||
-           !RoundMainBuilderButton.IsEnabled || PlannedSessions.Count!=4)
+           !RoundMainBuilderButton.IsEnabled || PlannedSessions.Count!=4 ||
+           EventRoundsTitle.Text!="03 · ROUNDS / MAINS  (4)" || EventNoScheduledRaces.Visibility!=Visibility.Collapsed)
             throw new InvalidDataException("Event workspace summary and saved rounds must reflect the selected event.");
         Capture("Event-Workspace-1280.png");
         Width=980;Height=620;

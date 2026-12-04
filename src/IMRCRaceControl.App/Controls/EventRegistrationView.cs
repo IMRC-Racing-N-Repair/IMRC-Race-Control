@@ -12,7 +12,10 @@ public sealed class EventRegistrationView : UserControl
     private readonly DataGrid _drivers = new() { AutoGenerateColumns=false, IsReadOnly=true, CanUserAddRows=false, CanUserDeleteRows=false, SelectionMode=DataGridSelectionMode.Single, CanUserResizeRows=false, HeadersVisibility=DataGridHeadersVisibility.Column };
     private string _driverSort = nameof(DriverRow.First);
     private ListSortDirection _driverSortDirection = ListSortDirection.Ascending;
-    private readonly ComboBox _filter = new() { ItemsSource = new[] { "All drivers", "Registered", "Not entered" }, SelectedIndex = 0, MinWidth = 110 };
+    private int _filterIndex;
+    private readonly List<Button> _filterButtons = [];
+    private readonly TextBlock _searchHint = new() { Text="Search drivers", IsHitTestVisible=false, VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(8,0,0,0), FontSize=11 };
+    private readonly TextBlock _autoSave = new() { Text="✓ Auto-save", FontSize=11, VerticalAlignment=VerticalAlignment.Center };
     private readonly TextBlock _driverCount = new() { FontSize = 11, Margin = new Thickness(0,5,0,0) };
     private readonly TextBlock _entryCount = new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,0,0) };
     private readonly Grid _workspace = new();
@@ -26,7 +29,7 @@ public sealed class EventRegistrationView : UserControl
         IsSnapToTickEnabled=true, SmallChange=1, LargeChange=1, Width=130, VerticalAlignment=VerticalAlignment.Center };
     private readonly TextBlock _classZoomLabel = new() { Width=48, VerticalAlignment=VerticalAlignment.Center };
     private readonly List<ClassTile> _classTiles = [];
-    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count, TextBox Number);
+    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count, TextBox Number, TextBlock TxStatus, TextBlock TxHint);
     private readonly TextBlock _selected = new() { FontSize=17,FontWeight=FontWeights.SemiBold };
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
     private readonly Button _newDriver = new() { Content="+ NEW DRIVER", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(3,0,0,0) };
@@ -83,7 +86,7 @@ public sealed class EventRegistrationView : UserControl
             classTile.Count.Text = $"({ClassRacerCount(classId)})";
         if((_drivers.SelectedItem as DriverRow)?.Id != driverId) return;
         _entryCount.Text = $"{DriverClassCount(driverId)} entered classes";
-        if((_filter.SelectedIndex==1 && DriverClassCount(driverId)==0) || (_filter.SelectedIndex==2 && DriverClassCount(driverId)>0))
+        if((_filterIndex==1 && DriverClassCount(driverId)==0) || (_filterIndex==2 && DriverClassCount(driverId)>0))
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,new Action(()=>
             {
                 if((_drivers.SelectedItem as DriverRow)?.Id==driverId) RefreshDrivers();
@@ -100,12 +103,21 @@ public sealed class EventRegistrationView : UserControl
         DockPanel.SetDock(_newDriver,Dock.Right);leftHeading.Children.Add(_newDriver);
         leftHeading.Children.Add(new TextBlock { Text="01 · REGISTER DRIVERS",FontSize=13,FontWeight=FontWeights.Bold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap });
         top.Children.Add(leftHeading);
+        top.Children.Add(MutedText("Choose a driver to manage entries."));
         _search.ToolTip="Search drivers by name or nickname";
         _search.Margin=new Thickness(0,5,0,3);
-        top.Children.Add(_search);
-        var filterRow=new DockPanel();
-        DockPanel.SetDock(_filter,Dock.Left);filterRow.Children.Add(_filter);filterRow.Children.Add(_driverCount);
+        var searchBox=new Grid();
+        searchBox.Children.Add(_search);searchBox.Children.Add(_searchHint);
+        _searchHint.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
+        top.Children.Add(searchBox);
+        var filterRow=new System.Windows.Controls.Primitives.UniformGrid { Columns=3, Margin=new Thickness(0,2,0,3) };
+        foreach(var (caption,index) in new[] { ("All",0),("Registered",1),("Not entered",2) })
+        {
+            var button=new Button { Content=caption, FontSize=11, MinHeight=24, Padding=new Thickness(2,2,2,2),Margin=new Thickness(1) };
+            button.Click+=(_,_)=>SetFilter(index); _filterButtons.Add(button);filterRow.Children.Add(button);
+        }
         top.Children.Add(filterRow);
+        UpdateFilterButtons();
         DockPanel.SetDock(top,Dock.Top);left.Children.Add(top);
         _drivers.Margin=new Thickness(8,0,8,8);
         _drivers.Columns.Add(new DataGridTextColumn { Header="FIRST NAME",Binding=new Binding(nameof(DriverRow.First)),SortMemberPath=nameof(DriverRow.First),Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
@@ -123,15 +135,26 @@ public sealed class EventRegistrationView : UserControl
             try { ApplyDriverSort();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==selectedDriver); }
             finally { _refreshing=false; }
         };
+        var directoryFooter = new Border { Padding=new Thickness(8,4,8,4), Child=_driverCount, BorderThickness=new Thickness(0,1,0,0) };
+        directoryFooter.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");
+        DockPanel.SetDock(directoryFooter,Dock.Bottom);left.Children.Add(directoryFooter);
         left.Children.Add(_drivers);root.Children.Add(RegistrationPanel(left));
         var right=new DockPanel();
         var rightPanel=RegistrationPanel(right);Grid.SetColumn(rightPanel,2);root.Children.Add(rightPanel);
         var header=new StackPanel { Margin=new Thickness(7,6,7,0) };
-        header.Children.Add(new TextBlock { Text="02 · CLASSES & TRANSPONDERS",FontSize=13,FontWeight=FontWeights.Bold });
+        var sectionHeader=new DockPanel();
+        DockPanel.SetDock(_autoSave,Dock.Right);sectionHeader.Children.Add(_autoSave);
+        sectionHeader.Children.Add(new TextBlock { Text="02 · CLASSES & TRANSPONDERS",FontSize=13,FontWeight=FontWeights.Bold });
+        header.Children.Add(sectionHeader);
+        header.Children.Add(MutedText("Toggle any class on or off for the selected driver."));
+        _autoSave.SetResourceReference(TextBlock.ForegroundProperty,"GoodBrush");
         var heading=new DockPanel { Margin=new Thickness(0,5,0,3) };
         DockPanel.SetDock(_entryCount,Dock.Right);heading.Children.Add(_entryCount);
-        _selected.TextWrapping=TextWrapping.Wrap;heading.Children.Add(_selected);header.Children.Add(heading);
-        header.Children.Add(new TextBlock { Text="Toggle classes for the selected driver. (Count) = current event entries. Changes save automatically.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,5),FontSize=11 });
+        var selectedDriverHeading=new StackPanel();
+        selectedDriverHeading.Children.Add(MutedText("SELECTED DRIVER"));
+        _selected.TextWrapping=TextWrapping.Wrap;_selected.FontSize=20;
+        selectedDriverHeading.Children.Add(_selected);heading.Children.Add(selectedDriverHeading);
+        header.Children.Add(heading);
         var zoom = new WrapPanel();
         zoom.Children.Add(new TextBlock { Text="Class size", VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(0,0,5,0) });
         var smaller = new Button { Content="−", MinWidth=24, MinHeight=23, Padding=new Thickness(4,1,4,1), Margin=new Thickness(2,0,2,0), ToolTip="Smaller class cards; fully left switches to list" };
@@ -140,7 +163,7 @@ public sealed class EventRegistrationView : UserControl
         AutomationProperties.SetName(larger,"Zoom in class cards");
         AutomationProperties.SetName(_classZoom,"Class and transponder display size");
         _classZoom.ToolTip = "Drag all the way left for a compact list. The default card size is 100%.";
-        zoom.Children.Add(smaller); zoom.Children.Add(_classZoom); zoom.Children.Add(larger); zoom.Children.Add(_classZoomLabel);
+        zoom.Children.Add(smaller); zoom.Children.Add(_classZoom); zoom.Children.Add(_classZoomLabel); zoom.Children.Add(larger);
         zoom.HorizontalAlignment=HorizontalAlignment.Right;
         smaller.Click+=(_,_)=>_classZoom.Value--;
         larger.Click+=(_,_)=>_classZoom.Value++;
@@ -157,6 +180,8 @@ public sealed class EventRegistrationView : UserControl
         right.Children.Add(_classScroll);
         ApplyClassLayout();
 
+        _driverCount.Margin=new Thickness(0);
+        _status.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
         _driverCount.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
         _entryCount.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
         _idle.SetResourceReference(Border.BackgroundProperty,"PanelBrush");
@@ -167,8 +192,27 @@ public sealed class EventRegistrationView : UserControl
         var hint=new TextBlock { Text="Create or select an event above to register drivers, assign classes and build rounds.",TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,MaxWidth=420,Margin=new Thickness(0,9,0,0) };
         hint.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");idleText.Children.Add(hint);_idle.Child=idleText;
         var container=new Grid();container.Children.Add(root);container.Children.Add(_idle);Content=container;
-        _filter.SelectionChanged+=(_,_)=>RefreshDrivers();
-        _search.TextChanged+=(_,_)=>RefreshDrivers();_drivers.SelectionChanged+=(_,_)=> { if(!_refreshing)RefreshClasses(); };
+        _search.TextChanged+=(_,_)=> { _searchHint.Visibility=string.IsNullOrEmpty(_search.Text)?Visibility.Visible:Visibility.Collapsed;RefreshDrivers(); };_drivers.SelectionChanged+=(_,_)=> { if(!_refreshing)RefreshClasses(); };
+    }
+    private static TextBlock MutedText(string text)
+    {
+        var label=new TextBlock { Text=text,FontSize=11,Margin=new Thickness(0,2,0,2),TextWrapping=TextWrapping.Wrap };
+        label.SetResourceReference(TextBlock.ForegroundProperty,"MutedBrush");
+        return label;
+    }
+    private void UpdateFilterButtons()
+    {
+        for(var i=0;i<_filterButtons.Count;i++)
+        {
+            var button=_filterButtons[i];
+            button.SetResourceReference(Control.BackgroundProperty,i==_filterIndex?"PanelHoverBrush":"InputBrush");
+            button.SetResourceReference(Control.BorderBrushProperty,i==_filterIndex?"AccentBrush":"BorderBrush");
+            AutomationProperties.SetItemStatus(button,i==_filterIndex?"Selected":"");
+        }
+    }
+    private void SetFilter(int index)
+    {
+        _filterIndex=index;UpdateFilterButtons();RefreshDrivers();
     }
     private static Border RegistrationPanel(UIElement content)
     {
@@ -186,24 +230,26 @@ public sealed class EventRegistrationView : UserControl
         NewDriver=newDriver;
         if(!_wired) { _wired=true;_newDriver.Click+=(_,_)=>NewDriver?.Invoke(); }
         _newDriver.IsEnabled=ev?.Status==EventStatus.Active;
+        _autoSave.Text=ev?.Status==EventStatus.Active?"✓ Auto-save":"Read only";
         _workspace.Visibility=ev is null ? Visibility.Collapsed : Visibility.Visible;
         _idle.Visibility=ev is null ? Visibility.Visible : Visibility.Collapsed;
         RefreshDrivers();
     }
     private bool _wired;private Action? NewDriver;
-    public void SelectDriver(string id) { _filter.SelectedIndex=0;_search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); }
+    public void SelectDriver(string id) { SetFilter(0);_search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); if(_drivers.SelectedItem is { } row) _drivers.ScrollIntoView(row); }
     private void RefreshDrivers()
     {
         var selected=(_drivers.SelectedItem as DriverRow)?.Id;
         _refreshing=true;
         var query=_search.Text.Trim();
         _drivers.ItemsSource=_profiles.Where(d=>(d.DisplayName+" "+d.FullName).Contains(query,StringComparison.OrdinalIgnoreCase))
-            .Where(d=>_filter.SelectedIndex!=1 || DriverClassCount(d.Id)>0)
-            .Where(d=>_filter.SelectedIndex!=2 || DriverClassCount(d.Id)==0)
+            .Where(d=>_filterIndex!=1 || DriverClassCount(d.Id)>0)
+            .Where(d=>_filterIndex!=2 || DriverClassCount(d.Id)==0)
             .Select(d=>new DriverRow(d.Id,string.IsNullOrWhiteSpace(d.FirstName)&&string.IsNullOrWhiteSpace(d.LastName)?d.DisplayName:d.FirstName,d.LastName,DriverClassCount(d.Id))).ToList();
         ApplyDriverSort();
         _drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==selected) ?? _drivers.Items.Cast<DriverRow>().FirstOrDefault();
-        _driverCount.Text=$"  {_drivers.Items.Count} / {_profiles.Count}";
+        _driverCount.Text=$"{_drivers.Items.Count} of {_profiles.Count} drivers";
+        if(_drivers.SelectedItem is { } row) _drivers.ScrollIntoView(row);
         _refreshing=false;RefreshClasses();
     }
     private void RefreshClasses()
@@ -229,13 +275,20 @@ public sealed class EventRegistrationView : UserControl
             Grid.SetColumn(classCount,1);row.Children.Add(classCount);
             var number=new TextBox { Text=assignment?.TransponderId ?? string.Join(";",defaults),IsEnabled=assignment is not null,ToolTip="Transponder number for this driver and class (optional)",Margin=new Thickness(0),MinHeight=22,Padding=new Thickness(4,1,4,1) };
             SetTransponderState(number,assignment is not null);
-            var field=new DockPanel();var label=new TextBlock { Text="TX #",Width=34,VerticalAlignment=VerticalAlignment.Center,FontSize=10 };DockPanel.SetDock(label,Dock.Left);field.Children.Add(label);field.Children.Add(number);
+            var field=new DockPanel();var label=MutedText("TX #");label.Width=30;label.VerticalAlignment=VerticalAlignment.Center;
+            DockPanel.SetDock(label,Dock.Left);field.Children.Add(label);
+            var txStatus=new TextBlock { Width=15,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Bold,FontSize=12 };
+            DockPanel.SetDock(txStatus,Dock.Right);field.Children.Add(txStatus);
+            var txHint=MutedText("");txHint.IsHitTestVisible=false;txHint.VerticalAlignment=VerticalAlignment.Center;txHint.Margin=new Thickness(5,0,0,0);txHint.TextTrimming=TextTrimming.CharacterEllipsis;
+            var txField=new Grid();txField.Children.Add(number);txField.Children.Add(txHint);field.Children.Add(txField);
             Grid.SetRow(field,1);row.Children.Add(check);row.Children.Add(field);row.IsEnabled=_event.Status==EventStatus.Active;
             var color=new SolidColorBrush((Color)ColorConverter.ConvertFromString(cls.PrintColor));
             if(check.Content is TextBlock className) className.Foreground=color;
             var border=new Border { Child=row,BorderBrush=color,BorderThickness=assignment is not null ? new Thickness(4,1,1,1) : new Thickness(2,1,1,1),CornerRadius=new CornerRadius(4),Margin=new Thickness(0,2,5,3) };
-            border.SetResourceReference(Border.BackgroundProperty,assignment is not null ? "PanelHoverBrush" : "InputBrush");_classes.Children.Add(border);
-            _classTiles.Add(new(border,row,check,field,classCount,number));
+            _classes.Children.Add(border);
+            var tile=new ClassTile(border,row,check,field,classCount,number,txStatus,txHint);
+            _classTiles.Add(tile);UpdateTileAppearance(tile,assignment is not null);
+            number.TextChanged+=(_,_)=>UpdateTxFeedback(tile,check.IsChecked==true);
             check.Click+=async(_,_)=>await Save(eventId,driver.Id,cls.Id,check.IsChecked==true,number.Text);
             if (_event.Status == EventStatus.Active) border.Cursor = System.Windows.Input.Cursors.Hand;
             border.MouseLeftButtonUp += async (_,e) =>
@@ -247,6 +300,14 @@ public sealed class EventRegistrationView : UserControl
                 e.Handled = true;
                 await Save(eventId,driver.Id,cls.Id,check.IsChecked!=true,number.Text);
             };
+            number.KeyDown+=async(_,e)=>
+            {
+                if(e.Key!=System.Windows.Input.Key.Enter || _event?.Id!=eventId || !number.IsEnabled)return;
+                e.Handled=true;
+                var current=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
+                if(current is not null && current.TransponderId!=number.Text.Trim())
+                    await Save(eventId,driver.Id,cls.Id,true,number.Text);
+            };
             number.LostKeyboardFocus+=async(_,_)=>
             {
                 if(_changingTileState || _event?.Id!=eventId)return;
@@ -255,7 +316,8 @@ public sealed class EventRegistrationView : UserControl
             };
         }
         ApplyClassLayout();
-        _status.Text=_event.Status==EventStatus.Completed ? "Completed event: use Reopen Event to edit registrations." : "Saved races stay in place. Add new registrants to their race in Open Rounds / Mains, then reprint.";
+        _status.Text=_event.Status==EventStatus.Completed ? "Completed event: use Reopen Event to edit registrations." : "Colored classes · (count) = event entries · Changes save automatically.";
+        _status.ToolTip="Saved races stay in place. Update affected lineups in Open Rounds / Mains, then reprint.";
     }
     private void ApplyClassLayout()
     {
@@ -264,8 +326,9 @@ public sealed class EventRegistrationView : UserControl
         _classZoomLabel.Text = list ? "List" : $"{scale:P0}";
         var viewport = _classScroll.ViewportWidth;
         var available = Math.Max(90, (double.IsFinite(viewport) && viewport > 0 ? viewport : _classScroll.ActualWidth) - 2);
-        _classes.ItemWidth = list ? available : Math.Min(available, 174 * scale);
-        foreach (var (border, grid, check, transponder, count, number) in _classTiles)
+        var columns = Math.Max(1,(int)Math.Floor(available/(190*scale)));
+        _classes.ItemWidth = list ? available : available/columns;
+        foreach (var (border, grid, check, transponder, count, number, txStatus, txHint) in _classTiles)
         {
             border.LayoutTransform = list ? Transform.Identity : new ScaleTransform(scale,scale);
             grid.MinHeight = list ? 25 : 39;
@@ -276,11 +339,32 @@ public sealed class EventRegistrationView : UserControl
             Grid.SetRow(transponder,list ? 0 : 1);
             Grid.SetColumn(transponder,list ? 2 : 0);
             Grid.SetColumnSpan(transponder,list ? 1 : 3);
-            transponder.Width = list ? Math.Clamp(available * .42,70,170) : double.NaN;
+            transponder.Width = list ? Math.Clamp(available * .42,100,220) : double.NaN;
             transponder.Margin = list ? new Thickness(6,0,0,0) : new Thickness(0);
         }
     }
 
+    private static void UpdateTxFeedback(ClassTile tile,bool included)
+    {
+        var missing=string.IsNullOrWhiteSpace(tile.Number.Text);
+        tile.TxHint.Text=included?"Enter TX":"Not entered";
+        tile.TxHint.Visibility=missing?Visibility.Visible:Visibility.Collapsed;
+        tile.TxStatus.Text=included?(missing?"!":"✓"):"";
+        tile.TxStatus.SetResourceReference(TextBlock.ForegroundProperty,missing?"WarnBrush":"GoodBrush");
+        tile.TxStatus.ToolTip=included?(missing?"Transponder missing":"Transponder assigned"):null;
+        SetTransponderState(tile.Number,included);
+    }
+    private static void UpdateTileAppearance(ClassTile tile,bool included)
+    {
+        var color=((SolidColorBrush)tile.Border.BorderBrush).Color;
+        var baseBrush=tile.Border.TryFindResource("InputBrush") as SolidColorBrush;
+        var baseColor=baseBrush?.Color??Color.FromRgb(12,25,36);
+        var ratio=included ? 0.17 : 0.045;
+        byte Mix(byte a,byte b)=>(byte)Math.Round(a+(b-a)*ratio);
+        tile.Border.Background=new SolidColorBrush(Color.FromRgb(Mix(baseColor.R,color.R),Mix(baseColor.G,color.G),Mix(baseColor.B,color.B)));
+        tile.Border.BorderThickness=included?new Thickness(4,1,1,1):new Thickness(2,1,1,1);
+        UpdateTxFeedback(tile,included);
+    }
     private static void SetTransponderState(TextBox number,bool included)
     {
         var missing = included && string.IsNullOrWhiteSpace(number.Text);
@@ -303,12 +387,8 @@ public sealed class EventRegistrationView : UserControl
             try
             {
                 tile.Check.IsChecked=included;
-                tile.Transponder.IsEnabled=included;
                 tile.Number.IsEnabled=included;
-                SetTransponderState(tile.Number,included);
-                tile.Border.BorderThickness=included ? new Thickness(4,1,1,1) : new Thickness(2,1,1,1);
-                tile.Border.SetResourceReference(Border.BackgroundProperty,
-                    included ? "PanelHoverBrush" : "InputBrush");
+                UpdateTileAppearance(tile,included);
             }
             finally { _changingTileState=false; }
         }
@@ -361,13 +441,28 @@ public sealed class EventRegistrationView : UserControl
             throw new InvalidOperationException("All classes and event counts must be displayed.");
         if(view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Count.Text!="(2)")
             throw new InvalidOperationException("Class counts must include every driver in the event.");
-        var stockColor=((SolidColorBrush)view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Border.BorderBrush).Color;
+        if(view._filterButtons.Count!=3 || view._autoSave.Text!="✓ Auto-save" || view._searchHint.Visibility!=Visibility.Visible)
+            throw new InvalidOperationException("Floot registration navigation and autosave feedback must be visible.");
+        view.SetFilter(1);
+        if(view._drivers.Items.Count!=2)throw new InvalidOperationException("Registered filter failed.");
+        view.SetFilter(2);
+        if(view._drivers.Items.Count!=0)throw new InvalidOperationException("Not entered filter failed.");
+        view.SelectDriver(second.Id);
+        var missing=view._classTiles.Single(t=>(string)t.Check.Tag=="stock");
+        if(missing.TxStatus.Text!="!" || missing.TxHint.Text!="Enter TX" || missing.TxHint.Visibility!=Visibility.Visible)
+            throw new InvalidOperationException("Missing TX must show warning and input hint.");
+        view.SelectDriver(driver.Id);
+        var ready=view._classTiles.Single(t=>(string)t.Check.Tag=="stock");
+        if(ready.TxStatus.Text!="✓" || ready.TxHint.Visibility!=Visibility.Collapsed)
+            throw new InvalidOperationException("Assigned TX must show the ready indicator.");
+        var stockColor=((SolidColorBrush)ready.Border.BorderBrush).Color;
         var novice=view._classTiles.Single(t=>(string)t.Check.Tag=="novice");
+        novice.Number.Text="1234567";
         view.Save(ev.Id,driver.Id,"novice",true,"1234567").GetAwaiter().GetResult();
-        if(!novice.Number.IsEnabled || novice.Count.Text!="(1)" || novice.Check.IsChecked!=true)
+        if(!novice.Number.IsEnabled || novice.Count.Text!="(1)" || novice.Check.IsChecked!=true || novice.TxStatus.Text!="✓")
             throw new InvalidOperationException("Class toggle did not enable TX or update count.");
         view.Save(ev.Id,driver.Id,"novice",false,"1234567").GetAwaiter().GetResult();
-        if(novice.Number.IsEnabled || novice.Count.Text!="(0)" || novice.Check.IsChecked!=false)
+        if(novice.Number.IsEnabled || novice.Count.Text!="(0)" || novice.Check.IsChecked!=false || novice.TxStatus.Text!="")
             throw new InvalidOperationException("Class removal did not update count or disable TX.");
         Capture("Event-Driver-Registration.png");
         if(view._drivers.RowHeight>26 || view._classTiles.Any(t=>t.Border.ActualHeight>90))
@@ -381,7 +476,7 @@ public sealed class EventRegistrationView : UserControl
             throw new InvalidOperationException("Compact list must retain class colors, counts and tight rows.");
         Capture("Event-Driver-Registration-List.png");
         System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Event-Registration-Checks.txt"),
-            "PASS: all classes displayed, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes.");
+            "PASS: all classes displayed, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators.");
         }
         finally { window.Close(); }
     }

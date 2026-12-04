@@ -866,14 +866,17 @@
                     <Grid Margin="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition x:Name="EventRegistrationRow" Height="3*" MinHeight="240"/>
+                            <RowDefinition x:Name="EventRegistrationRow" Height="2*" MinHeight="240"/>
                             <RowDefinition x:Name="EventRoundsSplitterRow" Height="10"/>
                             <RowDefinition x:Name="EventRoundsRow" Height="*" MinHeight="150"/>
                         </Grid.RowDefinitions>
 
                         <!-- Event lifecycle and compact registration summary -->
                         <StackPanel Margin="0,0,0,7">
-                            <TextBlock Text="EVENT WORKSPACE" FontSize="19" FontWeight="Bold" Margin="2,0,0,5"/>
+                            <StackPanel Margin="2,0,0,5">
+                                <TextBlock Text="RACE DAY / EVENT MANAGEMENT" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="Event workspace" FontSize="21" FontWeight="Bold"/>
+                            </StackPanel>
                             <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,4" Margin="0,0,0,5">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1125,7 +1128,7 @@
                         <!-- Sessions / builder -->
                         <Border x:Name="EventRoundsSection" Grid.Row="3"
                                 Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="0,0,0,1" CornerRadius="0" Padding="7" Margin="0,6,0,0">
+                                BorderThickness="1" CornerRadius="4" Padding="7" Margin="0,6,0,0">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -1137,8 +1140,8 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="03 · ROUNDS / MAINS" FontWeight="Bold" FontSize="13"/>
-                                        <TextBlock Text="Select a saved race to edit its round or mains lineup."
+                                        <TextBlock x:Name="EventRoundsTitle" Text="03 · ROUNDS / MAINS" FontWeight="Bold" FontSize="13"/>
+                                        <TextBlock Text="Review scheduled races or open the lineup builder to create and edit rounds."
                                                    Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
                                     </StackPanel>
                                     <WrapPanel Grid.Column="1">
@@ -1206,6 +1209,10 @@
                                         <DataGridTextColumn x:Name="EventSessionNameColumn" Header="SESSION" Binding="{Binding Name, Mode=OneWay}" Width="1.6*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <TextBlock x:Name="EventNoScheduledRaces" Grid.Row="1" Margin="8,40,8,8" TextWrapping="Wrap"
+                                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                           Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"
+                                           Text="No scheduled races. Register drivers, then open the rounds / mains builder." Visibility="Collapsed"/>
                             </Grid>
                         </Border>
 
