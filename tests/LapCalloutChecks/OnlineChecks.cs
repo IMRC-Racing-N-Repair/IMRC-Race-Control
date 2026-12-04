@@ -27,7 +27,7 @@ public static class OnlineChecks
         var racer=new DriverProfile{FirstName="Private first",LastName="Private last",Nickname="Public racer"};
         var cls=new ClassDefinition{Name="Stock"};
         var session=new EventSessionDefinition {ClassId=cls.Id,ClassName=cls.Name,RaceNumber=3,Round=2,Heat=1,
-            Entrants=[new(){CarNumber=7,DriverId=racer.Id,DriverName=racer.FullName,Nickname=racer.Nickname,TransponderId="SECRET_TAG"}]};
+            Entrants=[new(){CarNumber=7,DriverId=racer.Id,DriverName=racer.FullName,Nickname=racer.Nickname,TransponderId="0012345"}]};
         var ev=new RaceDayEventDefinition{Name="Night race",Track=track.Snapshot(),ClassIds=[cls.Id],Sessions=[session],DriverAssignments=[new(){ClassId=cls.Id,DriverId=racer.Id}]};
         var other=new RaceDayEventDefinition{Name="Other track"};
         var lap=new LapRecord(1,7,racer.DisplayName,1,TimeSpan.FromSeconds(4.65),TimeSpan.FromSeconds(4.65),DateTimeOffset.UtcNow,"decoder",false);
@@ -42,12 +42,18 @@ public static class OnlineChecks
         Check(result.GetProperty("carNumber").GetInt32()==7&&result.GetProperty("position").GetInt32()==1,"car and position distinct");
         Check(result.GetProperty("lapTimes")[0].GetDouble()==4.65,"decoder lap seconds preserved");
         Check(result.GetProperty("pace").GetString()=="64/4:57.600","live pace generated from decoded laps");
-        Check(!payload.GetRawText().Contains(racer.Id)&&!payload.GetRawText().Contains("SECRET_TAG")&&!payload.GetRawText().Contains("Private first"),"private identity not exported");
+        Check(!payload.GetRawText().Contains(racer.Id)&&!payload.GetRawText().Contains("Private first"),"private identity not exported");
+        Check(result.GetProperty("transponderId").GetString()=="0012345","live entry publishes its race-day TX");
         session.ProgressStatus=EventSessionStatus.Completed;session.Laps=[lap];session.Results=[row];ev.Status=EventStatus.Completed;
         var series=new RaceSeriesDefinition{Name="Cup",StartDate=ev.EventDate,EndDate=ev.EventDate,EventIds=[ev.Id],BestEventCount=1,
             Adjustments=[new(){ClassId=cls.Id,DriverId=racer.Id,Amount=-2,Note="Official adjustment"}]};
         var completed=OnlineSnapshotBuilder.Capture(track,[ev], [series],[racer],[cls],ev.Id,session.Id,RaceState.Ready,[],[],false);
         Check(completed.Documents.First().Value.GetProperty("races")[0].GetProperty("status").GetString()=="completed","completed results survive engine reset");
+        var archive=OnlineSnapshotBuilder.Capture(track,[ev],[],[racer],[cls],null,null,RaceState.Ready,[],[],false,completedOnly:true);
+        Check(archive.Documents.Single().Value.GetProperty("races")[0].GetProperty("drivers")[0].GetProperty("transponderId").GetString()=="0012345","past event preserves original entry TX");
+        session.Entrants[0].TransponderId="";
+        var missing=OnlineSnapshotBuilder.Capture(track,[ev],[],[racer],[cls],null,null,RaceState.Ready,[],[],false);
+        Check(!missing.Documents.Single().Value.GetProperty("races")[0].GetProperty("drivers")[0].TryGetProperty("transponderId",out _),"missing historical TX stays unknown");
         var standings=SeriesScoring.Calculate(series,[ev],cls.Id,[racer]);
         var published=completed.Documents.Single(d=>d.Kind=="series").Value.GetProperty("drivers")[0];
         Check(published.GetProperty("total").GetDecimal()==standings[0].Points,"authoritative points incl adjustments");

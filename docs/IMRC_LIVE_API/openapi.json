@@ -1270,6 +1270,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "transponderId": {
+            "type": "string",
+            "description": "TX assigned to this entrant for this race, when recorded."
+          },
           "carNumber": {
             "type": "integer",
             "minimum": 0
