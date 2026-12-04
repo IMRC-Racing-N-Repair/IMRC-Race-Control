@@ -710,6 +710,29 @@ Equal("Test installed voice", restored.LapSpeechVoice, "Selected voice saved");
 Equal(true, restored.AnnounceCheckInNames, "Check-in names independent of lap switch");
 Equal("", legacy.LapSpeechVoice, "Legacy default voice");
 
+// Regional choices use real installed voices; preserve existing exact names.
+AnnouncerVoice[] availableVoices = [new("US voice","en-US","Male"), new("British voice","en-GB","Female"),
+    new("Australian voice","en-AU","Male"), new("Australian second","en-AU","Female"), new("French voice","fr-FR","Female")];
+var accentChoices=AnnouncerVoiceCatalog.Choices(availableVoices,"Legacy voice");
+Equal(true, accentChoices.Any(v=>v.Value=="locale:en-GB" && v.Label.Contains("British voice")), "British accent maps to installed UK voice");
+Equal(true, accentChoices.Any(v=>v.Value=="locale:en-AU" && v.Label.Contains("Australian")), "Australian accent maps to installed AU voice");
+Equal("British voice", AnnouncerVoiceCatalog.Resolve("locale:en-GB",availableVoices,"US voice"), "British accent resolution");
+Equal("Australian second", AnnouncerVoiceCatalog.Resolve("locale:en-AU",availableVoices,"US voice"), "Australian accent deterministic resolution");
+Equal("Australian voice", AnnouncerVoiceCatalog.Resolve("Australian voice",availableVoices,"US voice"), "Explicit installed voice preserved");
+Equal("US voice", AnnouncerVoiceCatalog.Resolve("locale:en-CA",availableVoices,"US voice"), "Unavailable accent uses default");
+Equal(true, accentChoices.Any(v=>v.Value=="locale:en-CA" && v.Label.Contains("not installed")), "Unavailable accent explicitly labeled");
+Equal(true, accentChoices.Any(v=>v.Value=="Legacy voice" && v.Label.Contains("unavailable")), "Unavailable saved name retained");
+Equal("US voice", AnnouncerVoiceCatalog.Resolve("Legacy voice",availableVoices,"US voice"), "Unavailable legacy name uses default");
+Equal("US voice", AnnouncerVoiceCatalog.Resolve("",availableVoices,"US voice"), "Default voice unchanged");
+Equal("French voice", AnnouncerVoiceCatalog.Resolve("French voice",availableVoices,"US voice"), "Other installed languages still selectable");
+Equal(true, AnnouncerVoiceCatalog.Choices([],"locale:en-AU").Any(v=>v.Value=="locale:en-AU" && v.Label.Contains("not installed")), "Regional option shown without compatible engine voices");
+preferences.LapSpeechVoice="locale:en-AU";
+Equal("locale:en-AU",JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(preferences))!.LapSpeechVoice,"Accent preference survives settings round trip");
+Equal(30,ClassPrintColors.Choices.Length,"Expanded class color palette");
+Equal(30,ClassPrintColors.Choices.Select(c=>c.Hex).Distinct(StringComparer.OrdinalIgnoreCase).Count(),"Unique class colors");
+Equal("#EF5350", ClassPrintColors.Safe("#EF5350"), "Existing red choice preserved");
+Equal("#36E1CD", new ClassDefinition { PrintColor="#36e1cd" }.PrintColor,"New class color normalized and retained");
+
 // Exercise the same queue consumed by the Windows speech service.
 SpeechCallout Call(string text, long at, bool isLap = true, int age = 500) =>
     new(text, 6, 100, at, isLap, "", age);

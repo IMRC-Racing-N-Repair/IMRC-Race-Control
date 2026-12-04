@@ -18,6 +18,12 @@ public partial class MainWindow
         try
         {
             dialog.Show();
+            var voiceCombo=(ComboBox)dialog.FindName("LapSpeechVoiceCombo");
+            voiceCombo.SelectedValue="locale:en-GB";
+            if(dialog.LapSpeechVoice!="locale:en-GB")throw new InvalidDataException("British announcer option missing.");
+            voiceCombo.SelectedValue="locale:en-AU";
+            if(dialog.LapSpeechVoice!="locale:en-AU")throw new InvalidDataException("Australian announcer option missing.");
+            voiceCombo.SelectedValue="";
             var tabs = (TabControl)dialog.FindName("SettingsNavigationTabs");
             var entries = tabs.Items.OfType<TabItem>().ToArray();
             var groups = new[] { "GENERAL", "RACE OPERATIONS", "DISPLAY & SOUND", "CONNECTIONS" };

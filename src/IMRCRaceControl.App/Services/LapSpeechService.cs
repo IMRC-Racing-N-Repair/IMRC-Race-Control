@@ -14,7 +14,7 @@ public sealed class LapSpeechService : IDisposable
     private Prompt? _current;
     private bool _currentIsLap;
     private string _defaultVoice = string.Empty;
-    private string[] _voiceNames = [];
+    private AnnouncerVoice[] _voices = [];
     private bool _disposed;
     private long _lapStartedAt;
     private long _completedLapMilliseconds;
@@ -40,7 +40,23 @@ public sealed class LapSpeechService : IDisposable
         LapSpeechBusyMode busyMode = LapSpeechBusyMode.LatestOnly, int maxAgeMilliseconds = 500)
         => EnqueueCore(time, rate, volume, isLap: true, voice, busyMode, maxAgeMilliseconds);
 
-    public IReadOnlyList<string> GetVoiceNames() => EnsureVoice() ? _voiceNames : [];
+    public IReadOnlyList<AnnouncerVoice> GetVoices() => EnsureVoice() ? _voices : [];
+
+    // Recreate the synthesizer after Windows voice installation or a saved
+    // settings change, so both the live announcer and preview see fresh voices.
+    public void RefreshVoices()
+    {
+        Stop();
+        if (_synth is not null)
+        {
+            _synth.SpeakCompleted -= SpeakCompleted;
+            try { _synth.Dispose(); } catch { }
+            _synth = null;
+        }
+        _voices = [];
+        _defaultVoice = string.Empty;
+        LastError = null;
+    }
 
     private bool EnqueueCore(string text, int rate, int volume, bool isLap, string voice,
         LapSpeechBusyMode busyMode, int maxAgeMilliseconds)
@@ -63,8 +79,9 @@ public sealed class LapSpeechService : IDisposable
             _synth = new SpeechSynthesizer();
             _synth.SetOutputToDefaultAudioDevice();
             _defaultVoice = _synth.Voice.Name;
-            _voiceNames = _synth.GetInstalledVoices().Where(v => v.Enabled)
-                .Select(v => v.VoiceInfo.Name).Distinct().OrderBy(n => n).ToArray();
+            _voices = _synth.GetInstalledVoices().Where(v => v.Enabled)
+                .Select(v => new AnnouncerVoice(v.VoiceInfo.Name, v.VoiceInfo.Culture.Name, v.VoiceInfo.Gender.ToString()))
+                .DistinctBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToArray();
             _synth.SpeakCompleted += SpeakCompleted;
             LastError = null;
             return true;
@@ -85,8 +102,7 @@ public sealed class LapSpeechService : IDisposable
             {
                 _synth.Rate = callout.Rate;
                 _synth.Volume = callout.Volume;
-                var voice = _voiceNames.Contains(callout.Voice, StringComparer.Ordinal)
-                    ? callout.Voice : _defaultVoice;
+                var voice = AnnouncerVoiceCatalog.Resolve(callout.Voice, _voices, _defaultVoice);
                 if (!string.Equals(_synth.Voice.Name, voice, StringComparison.Ordinal))
                     _synth.SelectVoice(voice);
                 _currentIsLap = callout.IsLap;

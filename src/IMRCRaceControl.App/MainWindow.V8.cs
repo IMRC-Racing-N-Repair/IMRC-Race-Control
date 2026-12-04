@@ -62,7 +62,7 @@ public partial class MainWindow
         _settings.LapSpeechBusyMode = dialog.LapSpeechBusyMode;
         _settings.LapSpeechMaxAgeMilliseconds = dialog.LapSpeechMaxAgeMilliseconds;
         _settings.LapSpeechVolume = dialog.LapSpeechVolume;
-        _lapSpeech.ResetFailure();
+        _lapSpeech.RefreshVoices();
         ApplyLapSpeechControls();
         _settings.DriverCrossingStyle = dialog.DriverCrossingStyle;
         _settings.DriverCrossingColor = dialog.DriverCrossingColor;

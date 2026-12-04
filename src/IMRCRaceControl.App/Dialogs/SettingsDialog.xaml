@@ -322,7 +322,12 @@
                                 <TextBlock Text="Check-in names are spoken once on race check-in or the first crossing of each practice stint, using the phonetic nickname/name in Drivers → Edit Driver. Lap callouts contain numbers only. Scored times are unchanged." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,8"/>
                                 <TextBlock Text="Announcement voice" FontWeight="SemiBold"/>
                                 <ComboBox x:Name="LapSpeechVoiceCombo" HorizontalAlignment="Stretch"/>
-                                <TextBlock Text="Choose an installed Windows voice. The same voice is used for laps, check-in names, and TEST NAME." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="Choose a regional English accent or a specific installed Windows voice. The same voice is used for lap numbers, names and race announcements." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,4"/>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <Button Content="ADD WINDOWS VOICES" Click="InstallAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
+                                    <Button Content="REFRESH VOICES" Click="RefreshAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
+                                </WrapPanel>
+                                <TextBlock Text="In Windows Speech settings, add English (United Kingdom) or English (Australia), then refresh. Only compatible installed speech voices can be used; unavailable choices fall back to the default." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>

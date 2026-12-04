@@ -29,13 +29,7 @@ public partial class SettingsDialog
     {
         LapSpeechEnabledCheck.IsChecked = settings.LapAnnouncementsEnabled;
         PracticeLapSpeechEnabledCheck.IsChecked = settings.PracticeLapCalloutsEnabled;
-        var voices = _speechPreview.GetVoiceNames();
-        var choices = new List<Choice<string>> { new("", "Windows default voice") };
-        choices.AddRange(voices.Select(v => new Choice<string>(v, v)));
-        if (!string.IsNullOrWhiteSpace(settings.LapSpeechVoice) && !voices.Contains(settings.LapSpeechVoice))
-            choices.Add(new(settings.LapSpeechVoice, $"{settings.LapSpeechVoice} (unavailable — using Windows default)"));
-        SetupCombo(LapSpeechVoiceCombo, choices, settings.LapSpeechVoice ?? string.Empty);
-        if (_speechPreview.LastError is not null) LapSpeechTestResult.Text = _speechPreview.LastError;
+        PopulateAnnouncerVoices(settings.LapSpeechVoice);
         LapSpeechTenthsCheck.IsChecked = settings.LapAnnouncementsTenthsOnly;
         LapSpeechNameCheck.IsChecked = settings.AnnounceCheckInNames;
         LapSpeechRateSlider.Value = Math.Clamp(settings.LapSpeechRate, -10, 10);
@@ -48,6 +42,30 @@ public partial class SettingsDialog
         LapSpeechVolumeSlider.Value = Math.Clamp(settings.LapSpeechVolume, 0, 100);
         _busyTrackTimer.Tick += BusyTrackTimer_Tick;
         Closed += (_, _) => { _busyTrackTimer.Stop(); _speechPreview.Dispose(); };
+    }
+
+    private void PopulateAnnouncerVoices(string? selected)
+    {
+        var installed = _speechPreview.GetVoices();
+        var options = AnnouncerVoiceCatalog.Choices(installed, selected);
+        var saved = options.FirstOrDefault(v => v.Value.Equals(selected, StringComparison.OrdinalIgnoreCase))?.Value ?? "";
+        SetupCombo(LapSpeechVoiceCombo, options.Select(v => new Choice<string>(v.Value, v.Label)).ToList(), saved);
+        LapSpeechTestResult.Text = _speechPreview.LastError ??
+            $"{installed.Count} compatible Windows voice(s) available. Missing regional voices use the Windows default until installed.";
+    }
+
+    private void RefreshAnnouncerVoices_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = LapSpeechVoice;
+        StopBusyTrackTest();
+        _speechPreview.RefreshVoices();
+        PopulateAnnouncerVoices(selected);
+    }
+
+    private void InstallAnnouncerVoices_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:speech") { UseShellExecute = true }); }
+        catch (Exception) { MessageBox.Show(this, "Open Windows Settings > Time & language > Speech, then Add voices.", "Install Windows voices"); }
     }
 
     private void TestLapSpeech_Click(object sender, RoutedEventArgs e)

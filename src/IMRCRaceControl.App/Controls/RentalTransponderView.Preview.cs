@@ -313,6 +313,14 @@ public partial class RentalTransponderView
             dialog.Owner = owner; dialog.Show();
             dialog.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded); dialog.UpdateLayout();
             if (dialog.WindowStyle != WindowStyle.None) throw new InvalidDataException("Dialog title bar is not themed.");
+            if(dialog is IMRCRaceControl.Dialogs.ClassEditorDialog classEditor)
+            {
+                var palette=(System.Windows.Controls.ComboBox)classEditor.FindName("ClassColorCombo");
+                if(palette.Items.Count!=30)throw new InvalidDataException("The class editor must offer all 30 colors.");
+                palette.SelectedItem=ClassPrintColors.Choices.Last();
+                if(classEditor.PrintColor!=ClassPrintColors.Choices.Last().Hex)
+                    throw new InvalidDataException("The new class color must be returned from the class editor.");
+            }
             var shot = new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth), (int)Math.Ceiling(dialog.ActualHeight), 96, 96, PixelFormats.Pbgra32); shot.Render(dialog);
             var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(shot));
             using (var file = File.Create(Path.Combine(output, $"Dialog-{dialog.GetType().Name}.png"))) png.Save(file);
