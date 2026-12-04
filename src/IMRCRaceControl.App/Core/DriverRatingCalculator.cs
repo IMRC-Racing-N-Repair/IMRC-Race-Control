@@ -2,7 +2,53 @@ using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl.Core;
 
-public sealed record DriverRatingResult(IReadOnlyList<DriverRatingRow> Standings, IReadOnlyList<DriverRatingRaceRow> History);
+public sealed record DriverRatingResult(IReadOnlyList<DriverRatingRow> Standings, IReadOnlyList<DriverRatingRaceRow> History)
+{
+    public IReadOnlyList<DriverRatingRaceRow> ForDriverClass(string driverId, string classId) =>
+        History.Where(r => r.DriverId == driverId && r.ClassId == classId).ToList();
+
+    // Use the saved event/session identifiers, never the displayed race number or name.
+    public IReadOnlyList<RaceRatingDetailRow> ForRace(string eventId, EventSessionDefinition session)
+    {
+        var history = History.Where(r => r.EventId == eventId && r.SessionId == session.Id && r.ClassId == session.ClassId)
+            .GroupBy(r => r.DriverId).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
+        var entrants = session.Entrants.GroupBy(e => e.CarNumber).Where(g => g.Count() == 1)
+            .Select(g => g.Single()).GroupBy(e => e.DriverId).Where(g => g.Count() == 1)
+            .Select(g => g.Single()).ToDictionary(e => e.CarNumber);
+        var uniqueResults = session.Results.GroupBy(r => r.CarNumber).Where(g => g.Count() == 1)
+            .Select(g => g.Key).ToHashSet();
+        var rows = session.Results.OrderBy(r => r.Position > 0 ? r.Position : int.MaxValue).ThenBy(r => r.CarNumber)
+            .Select(r =>
+            {
+                entrants.TryGetValue(r.CarNumber, out var entrant);
+                var rating = entrant is not null && uniqueResults.Contains(r.CarNumber) && r.Laps > 0 && r.Position > 0
+                    ? history.GetValueOrDefault(entrant.DriverId) : null;
+                return new RaceRatingDetailRow(r.CarNumber, r.Position, string.IsNullOrWhiteSpace(r.DriverName) ? entrant?.DisplayName ?? "Unknown driver" : r.DriverName,
+                    r.Laps, r.TotalTime, r.Status, rating);
+            }).ToList();
+        // Include scheduled drivers without a saved result, clearly marked as unrated.
+        foreach (var entrant in session.Entrants.Where(e => !session.Results.Any(r => r.CarNumber == e.CarNumber)).OrderBy(e => e.CarNumber))
+            rows.Add(new RaceRatingDetailRow(entrant.CarNumber,0,entrant.DisplayName,0,"—","NO RESULT",null));
+        return rows;
+    }
+}
+
+public sealed record RaceRatingDetailRow(int CarNumber, int Position, string DriverName, int Laps, string TotalTime, string Status, DriverRatingRaceRow? Rating)
+{
+    public string PositionDisplay => Position > 0 ? Position.ToString() : "—";
+    public string RatingBeforeDisplay => Rating?.RatingBefore.ToString("0.0") ?? "—";
+    public string RatingAfterDisplay => Rating?.RatingAfter.ToString("0.0") ?? "—";
+    public string RatingChange => Rating?.DeltaDisplay ?? "—";
+    public string SafetyBeforeDisplay => Rating?.SafetyBefore.ToString("0.00") ?? "—";
+    public string SafetyAfterDisplay => Rating?.SafetyAfter.ToString("0.00") ?? "—";
+    public string SafetyChange => Rating?.SafetyDeltaDisplay ?? "—";
+    public string SofDisplay => Rating?.StrengthOfField.ToString("0.0") ?? "—";
+    public string ConsistencyDisplay => Rating?.ConsistencyDisplay ?? "—";
+    public string SafetyLapsDisplay => Rating?.SafetyLaps.ToString() ?? "—";
+    public string IncidentsDisplay => Rating?.EstimatedIncidents.ToString() ?? "—";
+    public string SafetyStatus => Rating?.SafetyStatus ?? "Not rated";
+    public string ReviewNote => Rating?.Note ?? "";
+}
 
 /// <summary>Rebuild from retained completed mains; corrections/restarts cannot apply the same rating twice.</summary>
 public static class DriverRatingCalculator

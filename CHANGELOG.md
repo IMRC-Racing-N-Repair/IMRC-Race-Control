@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.23
+- Driver Profiles: selecting a class assignment shows that driver’s rated-main history; double-click a history row in Profiles or Ratings / Safety to view the entire saved race, SOF, each driver’s before/after rating and safety, changes, laps, consistency and review status. Unrated entries remain visible without invented ratings.
 - Compact Drivers profiles: searchable single-line directory, condensed profile and class/transponder table, with an on-demand inline assignment editor. Keep multi-select driver deletion and existing rankings.
 - Settings → Application → Data / Backups: select and delete individual or multiple saved race events, including completed and imported events. Require two confirmations (review the selection, then type the exact deletion phrase including the event count) and a verified recovery backup before deleting local events, related results, laps and series entries; retain drivers, classes, practice history, archives and online results.
 - Race Director: qualifying-only track records by default, with an opt-in for mains; consistent live, historical and print eligibility. Automatically close unfinished drivers as DNF after their clock expires or lap target is reached (5–60 seconds, default 30), preserving scored laps.

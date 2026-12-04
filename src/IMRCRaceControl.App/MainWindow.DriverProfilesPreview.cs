@@ -27,6 +27,19 @@ public partial class MainWindow
         Classes.Add(cls);Classes.Add(sprint);
         _driverAssignments.Add(new DriverClassAssignment { DriverId=samples[0].Id,ClassId=cls.Id,TransponderId="1002702" });
         _driverAssignments.Add(new DriverClassAssignment { DriverId=samples[0].Id,ClassId=sprint.Id,TransponderId="7368232" });
+        var ev = new RaceDayEventDefinition { Name="Ratings preview" };
+        EventSessionDefinition CreateRatedMain(ClassDefinition cls, int number)
+        {
+            var session = new EventSessionDefinition { ClassId=cls.Id,ClassName=cls.Name,RaceNumber=number,
+                SessionType=SessionType.Race,ProgressStatus=EventSessionStatus.Completed,StartedAt=DateTimeOffset.Now };
+            for(var i=0;i<2;i++)
+            {
+                session.Entrants.Add(new SessionEntrant { CarNumber=i+1,DriverId=samples[i].Id,DriverName=samples[i].DisplayName });
+                session.Results.Add(new StandingRow { CarNumber=i+1,Position=i+1,DriverName=samples[i].DisplayName,Laps=12,TotalTime="2:00.000" });
+            }
+            return session;
+        }
+        ev.Sessions.Add(CreateRatedMain(cls,1));ev.Sessions.Add(CreateRatedMain(sprint,2));Events.Add(ev);
         MainTabs.SelectedItem=DriversTab;DriverAreaTabs.SelectedIndex=0;
         DriverDirectorySearchText.Clear();DriverGrid.SelectedItem=samples[0];
         DriverGrid.ScrollIntoView(samples[0]);
@@ -56,6 +69,20 @@ public partial class MainWindow
         if(AssignmentEditorPanel.Visibility!=Visibility.Visible || RemoveAssignmentButton.Visibility!=Visibility.Visible ||
            AssignmentTransponderText.Text!="1002702")
             throw new InvalidDataException("Selecting an assignment must populate its edit fields.");
+        if(ProfileRatingHistory.Count!=1 || ProfileRatingHistory[0].ClassId!=cls.Id)
+            throw new InvalidDataException("Profile history did not select the correct driver-class mains.");
+        Capture("Drivers-History-1280.png");
+        AssignmentGrid.SelectedIndex=1;
+        Layout();
+        if(ProfileRatingHistory.Count!=1 || ProfileRatingHistory[0].ClassId!=sprint.Id)
+            throw new InvalidDataException("Changing class must refresh the driver history.");
+        var breakdown=new Dialogs.RaceRatingDetailsDialog(ev,ev.Sessions[1],_ratingResult!.ForRace(ev.Id,ev.Sessions[1]),samples[0].Id);
+        try
+        {
+            if(breakdown.RaceGrid.Items.Count!=2 || breakdown.RaceGrid.Columns.Count<15)
+                throw new InvalidDataException("Race details must contain both starters and full rating/safety columns.");
+        }
+        finally { breakdown.Close(); }
         CancelAssignment_Click(this,new RoutedEventArgs());
         if(AssignmentEditorPanel.Visibility!=Visibility.Collapsed || AssignmentGrid.SelectedItem is not null)
             throw new InvalidDataException("Cancel must close the assignment editor.");

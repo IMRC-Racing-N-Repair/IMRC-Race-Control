@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using IMRCRaceControl.Core;
 using IMRCRaceControl.Models;
 
@@ -11,6 +12,7 @@ public partial class MainWindow
 {
     public ObservableCollection<DriverRatingRow> DriverRatings { get; } = new();
     public ObservableCollection<DriverRatingRaceRow> DriverRatingHistory { get; } = new();
+    public ObservableCollection<DriverRatingRaceRow> ProfileRatingHistory { get; } = new();
     private DriverRatingResult? _ratingResult;
     private bool _loadingRatings;
     private sealed record RatingClassChoice(string Id, string Name);
@@ -41,7 +43,7 @@ public partial class MainWindow
         }
         finally { _loadingRatings = false; }
         FilterDriverRatings();
-        RefreshAssignmentRows();
+        RefreshAssignmentRows(_ratingResult);
     }
 
     private void FilterDriverRatings()
@@ -63,8 +65,40 @@ public partial class MainWindow
     {
         DriverRatingHistory.Clear();
         if (_ratingResult is null || DriverRatingsGrid.SelectedItem is not DriverRatingRow driver) return;
-        foreach (var race in _ratingResult.History.Where(r => r.DriverId == driver.DriverId && r.ClassId == driver.ClassId)) DriverRatingHistory.Add(race);
+        foreach (var race in _ratingResult.ForDriverClass(driver.DriverId, driver.ClassId)) DriverRatingHistory.Add(race);
     }
+    private void RefreshProfileRatingHistory()
+    {
+        if (ProfileRatingHistoryHeading is null) return;
+        ProfileRatingHistory.Clear();
+        if (_editingDriver is null || AssignmentGrid.SelectedItem is not AssignmentViewRow assignment || _ratingResult is null)
+        {
+            ProfileRatingHistoryHeading.Text = "Select a class assignment to see its rated race history.";
+            return;
+        }
+        foreach (var race in _ratingResult.ForDriverClass(_editingDriver.Id, assignment.ClassId))
+            ProfileRatingHistory.Add(race);
+        ProfileRatingHistoryHeading.Text = ProfileRatingHistory.Count == 0
+            ? $"{assignment.ClassName} • No rated mains yet."
+            : $"{assignment.ClassName} • {ProfileRatingHistory.Count} rated mains • Double-click a race for the full field.";
+    }
+
+    private void RatingHistoryRace_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || sender is not DataGrid grid || e.OriginalSource is not DependencyObject source)
+            return;
+        // Header/scrollbar double clicks must not open the previously selected race.
+        if (ItemsControl.ContainerFromElement(grid, source) is not DataGridRow row || row.Item is not DriverRatingRaceRow race)
+            return;
+        if (_ratingResult is null) return;
+        var ev = Events.FirstOrDefault(x => x.Id == race.EventId);
+        var session = ev?.Sessions.FirstOrDefault(x => x.Id == race.SessionId && x.ClassId == race.ClassId);
+        if (ev is null || session is null) return;
+        var dialog = new Dialogs.RaceRatingDetailsDialog(ev, session, _ratingResult.ForRace(ev.Id, session), race.DriverId) { Owner = this };
+        e.Handled = true;
+        dialog.ShowDialog();
+    }
+
     private void DriverRatingHistoryGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (RatingExcludeSafetyCheck is null) return;

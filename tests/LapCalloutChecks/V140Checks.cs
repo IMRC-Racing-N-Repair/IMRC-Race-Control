@@ -134,6 +134,25 @@ static class V140Checks
         Near(1508, twoRaces.History.First(r => r.SessionId == next.Id).StrengthOfField, "Next field uses earned pre-race rating");
         var other = Race("c2"); ev.Sessions.Add(other);
         Near(1516, Calculate().Standings.Single(r => r.ClassId == "c2" && r.DriverId == a.Id).Rating, "Classes have independent ratings");
+        var detailed = Calculate();
+        Check(detailed.ForDriverClass(a.Id, "c1").Count == 2 &&
+            detailed.ForDriverClass(a.Id, "c2").Count == 1 &&
+            detailed.ForDriverClass(b.Id, "c1").Count == 1,
+            "Driver profile history is scoped to exact driver and class");
+        var fullRace = detailed.ForRace(ev.Id, next);
+        Check(fullRace.Count == 2 && fullRace.All(r => r.Rating is not null) &&
+            fullRace.Select(r => r.Rating!.DriverId).ToHashSet().SetEquals(new[] { a.Id, c.Id }),
+            "Full race breakdown includes all eligible racers from the exact session");
+        Near(1516, fullRace.Single(r => r.Rating?.DriverId == a.Id).Rating!.RatingBefore,
+            "Race details show historical rating before, not current standing");
+        Near(1508, fullRace[0].Rating!.StrengthOfField, "Race detail SOF agrees with history");
+        next.Entrants.Add(new SessionEntrant { CarNumber=3,DriverId=b.Id,DriverName=b.DisplayName });
+        var withDns = detailed.ForRace(ev.Id, next);
+        Check(withDns.Count == 3 && withDns[2].Rating is null && withDns[2].SafetyStatus == "Not rated" &&
+            withDns[2].RatingAfterDisplay == "—", "Unrated entrants visible without fabricated ratings");
+        Check(detailed.ForRace("another-event", next).All(r => r.Rating is null),
+            "Same session ID in another event cannot borrow ratings");
+        next.Entrants.RemoveAt(next.Entrants.Count-1);
         var stored = new AppSettings { LastDataBits = "8", LastParity = "None", LastStopBits = "2", LastHandshake = "RequestToSend", Drivers = [a, b, c], Events = [ev], DriverRatingReviews = [review], DriverRatingSettings = settings };
         var reopened = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(stored))!;
         Check(reopened.Drivers[0].Uuid == a.Uuid && reopened.DriverRatingReviews[0].Note == "Missed read", "JSON identity and review roundtrip");

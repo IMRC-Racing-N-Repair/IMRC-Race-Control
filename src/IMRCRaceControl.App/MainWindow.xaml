@@ -1532,6 +1532,23 @@
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Text="Rating measures class performance. Last SOF is the average pre-race rating of starters in their last rated main. New drivers start at 1500 and Safety 3.00." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,7,0,0"/>
+                                        <Separator Margin="0,9,0,6"/>
+                                        <TextBlock Text="CLASS RATING / SAFETY HISTORY" FontWeight="Bold" FontSize="14"/>
+                                        <TextBlock x:Name="ProfileRatingHistoryHeading" Text="Select a class assignment to see its rated race history." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,5"/>
+                                        <DataGrid x:Name="ProfileRatingHistoryGrid" ItemsSource="{Binding ProfileRatingHistory}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" MouseDoubleClick="RatingHistoryRace_DoubleClick" MaxHeight="300" MinHeight="48">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="DATE" Binding="{Binding DateDisplay}" Width="105"/>
+                                                <DataGridTextColumn Header="EVENT" Binding="{Binding EventName}" Width="*"/>
+                                                <DataGridTextColumn Header="RACE" Binding="{Binding SessionName}" Width="*"/>
+                                                <DataGridTextColumn Header="POS" Binding="{Binding Position}" Width="40"/>
+                                                <DataGridTextColumn Header="SOF" Binding="{Binding StrengthOfField, StringFormat=F0}" Width="57"/>
+                                                <DataGridTextColumn Header="RATING" Binding="{Binding RatingAfter, StringFormat=F0}" Width="65"/>
+                                                <DataGridTextColumn Header="± RATING" Binding="{Binding DeltaDisplay}" Width="70"/>
+                                                <DataGridTextColumn Header="SR" Binding="{Binding SafetyAfter, StringFormat=F2}" Width="50"/>
+                                                <DataGridTextColumn Header="± SR" Binding="{Binding SafetyDeltaDisplay}" Width="55"/>
+                                                <DataGridTextColumn Header="SAFETY STATUS" Binding="{Binding SafetyStatus}" Width="130"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -1575,8 +1592,8 @@
                             <DataGridTextColumn Header="LAST SOF" Binding="{Binding LastStrengthOfField, StringFormat=F0}" Width="85"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="4" Text="DRIVER RACE HISTORY • SOF = average starting-field rating before the race • Safety excludes lap 1" FontWeight="Bold" Margin="0,8,0,4"/>
-                    <DataGrid x:Name="DriverRatingHistoryGrid" Grid.Row="5" ItemsSource="{Binding DriverRatingHistory}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionChanged="DriverRatingHistoryGrid_SelectionChanged">
+                    <TextBlock Grid.Row="4" Text="DRIVER RACE HISTORY • Double-click a race for full-field ratings • Safety excludes lap 1" FontWeight="Bold" Margin="0,8,0,4"/>
+                    <DataGrid x:Name="DriverRatingHistoryGrid" Grid.Row="5" ItemsSource="{Binding DriverRatingHistory}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionChanged="DriverRatingHistoryGrid_SelectionChanged" MouseDoubleClick="RatingHistoryRace_DoubleClick">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="DATE" Binding="{Binding DateDisplay}" Width="120"/>
                             <DataGridTextColumn Header="EVENT" Binding="{Binding EventName}" Width="*"/>

@@ -644,6 +644,7 @@ public partial class MainWindow : Window
     private void AssignmentGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (AssignmentEditorPanel is null) return;
+        RefreshProfileRatingHistory();
         if (AssignmentGrid.SelectedItem is not AssignmentViewRow row)
         {
             AssignmentEditorTitleText.Text = "NEW CLASS ASSIGNMENT";
@@ -764,15 +765,18 @@ public partial class MainWindow : Window
         AssignmentRankText.Text = "0";
     }
 
-    private void RefreshAssignmentRows()
+    private void RefreshAssignmentRows(DriverRatingResult? ratingResult = null)
     {
         AssignmentRows.Clear();
 
         if (_editingDriver is null)
+        {
+            RefreshProfileRatingHistory();
             return;
+        }
 
-        var ratings = DriverRatingCalculator.Calculate(Events, Drivers, _settings.DriverRatingSettings, _settings.DriverRatingReviews)
-            .Standings.Where(row => row.DriverId == _editingDriver.Id).ToDictionary(row => row.ClassId);
+        _ratingResult = ratingResult ?? DriverRatingCalculator.Calculate(Events, Drivers, _settings.DriverRatingSettings, _settings.DriverRatingReviews);
+        var ratings = _ratingResult.Standings.Where(row => row.DriverId == _editingDriver.Id).ToDictionary(row => row.ClassId);
         var rows = _driverAssignments
             .Where(a => a.DriverId == _editingDriver.Id)
             .Select(a =>
@@ -805,6 +809,7 @@ public partial class MainWindow : Window
             AssignmentRows.Add(row);
 
         AssignmentGrid.Items.Refresh();
+        RefreshProfileRatingHistory();
     }
 
     // -----------------------------
