@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using IMRCRaceControl.Dialogs;
+using IMRCRaceControl.Core;
 using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl;
@@ -26,7 +27,10 @@ public partial class MainWindow
         if (id.Length == 0)
             return;
 
+        // A queued crossing is only usable in the race in which it was seen.
+        var sessionId = _loadedSession?.Id;
         var existing = UnknownTransponderHits.FirstOrDefault(hit =>
+            hit.SessionId == sessionId &&
             string.Equals(hit.TransponderId, id, StringComparison.OrdinalIgnoreCase));
 
         if (existing is null)
@@ -34,6 +38,7 @@ public partial class MainWindow
             existing = new UnknownTransponderHit
             {
                 TransponderId = id,
+                SessionId = sessionId,
                 FirstSeen = timestamp
             };
             UnknownTransponderHits.Add(existing);
@@ -49,10 +54,12 @@ public partial class MainWindow
 
     private void ShowUnknownTransponderWindow()
     {
-        // Never restore a minimized queue or interrupt a modal/non-modal tool.
-        // The crossing is already retained, so subsequent hits can reopen it.
-        if (_unknownTransponderWindow is not null || !IsActive || !IsEnabled ||
-            Application.Current.Windows.OfType<Window>().Any(w => w != this && w.IsVisible))
+        // A spectator screen is not an editing dialog. Keep the queue available
+        // with the spectator display open, but never interrupt an operator tool.
+        var toolOpen = Application.Current.Windows.OfType<Window>()
+            .Any(w => w != this && w.IsVisible && w is not SpectatorDashboardWindow);
+        if (_unknownTransponderWindow is not null ||
+            !RaceTransponderRouting.CanAutoShow(IsActive, _spectatorDashboardWindow?.IsActive == true, IsEnabled, toolOpen))
             return;
 
         _unknownTransponderWindow = new UnknownTransponderWindow(this)
@@ -70,16 +77,12 @@ public partial class MainWindow
         UnknownTransponderHit hit,
         RacerEntry racer)
     {
-        if (!UnknownTransponderHits.Contains(hit))
+        if (!UnknownTransponderHits.Contains(hit) || hit.SessionId != _loadedSession?.Id ||
+            _practiceActive || !RaceTransponderRouting.CanRoute(_recallMode, _raceEngine.State, _loadedSession?.ProgressStatus, SessionRacers) ||
+            !racer.Enabled || !SessionRacers.Contains(racer))
             return;
 
-        if (SessionRacers.All(r => r.CarNumber != racer.CarNumber))
-            return;
-
-        var duplicateOwner = SessionRacers.FirstOrDefault(r =>
-            r.CarNumber != racer.CarNumber &&
-            SplitTransponders(r.TransponderId).Any(t =>
-                string.Equals(t, hit.TransponderId, StringComparison.OrdinalIgnoreCase)));
+        var duplicateOwner = RaceTransponderRouting.DuplicateOwner(SessionRacers, racer, hit.TransponderId);
 
         if (duplicateOwner is not null)
         {
@@ -453,10 +456,9 @@ public partial class MainWindow
 
         if (!string.IsNullOrWhiteSpace(value))
         {
-            var duplicate = SessionRacers.FirstOrDefault(r =>
-                r.CarNumber != racer.CarNumber &&
-                SplitTransponders(r.TransponderId).Any(t =>
-                    string.Equals(t, value, StringComparison.OrdinalIgnoreCase)));
+            var duplicate = SplitTransponders(value)
+                .Select(tag => RaceTransponderRouting.DuplicateOwner(SessionRacers, racer, tag))
+                .FirstOrDefault(owner => owner is not null);
 
             if (duplicate is not null)
             {
@@ -469,13 +471,7 @@ public partial class MainWindow
             }
         }
 
-        racer.TransponderId = value;
-
-        var entrant = _loadedSession?.Entrants.FirstOrDefault(e =>
-            string.Equals(e.DriverId, racer.DriverId, StringComparison.OrdinalIgnoreCase));
-
-        if (entrant is not null)
-            entrant.TransponderId = value;
+        RaceTransponderRouting.SaveRaceTag(_loadedSession, racer, value);
 
         EventDriverAssignment? eventAssignment = null;
 

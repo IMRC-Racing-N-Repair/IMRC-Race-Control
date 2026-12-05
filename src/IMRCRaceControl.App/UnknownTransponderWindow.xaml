@@ -17,7 +17,7 @@
             <TextBlock Text="TRANSPONDER NOT IN THIS RACE"
                        FontSize="18"
                        FontWeight="Bold"/>
-            <TextBlock Text="One window handles every unassigned crossing. Drag a transponder onto the correct racer below or onto a driver in the main race standings. The stored crossing(s) will then be replayed through normal scoring."
+            <TextBlock Text="Tags not assigned in this race appear here, even if registered to another class. Drag a TX onto its correct racer to save the assignment and replay the stored crossings. Other classes keep their assignments."
                        Foreground="{DynamicResource MutedBrush}"
                        TextWrapping="Wrap"
                        Margin="0,3,0,10"/>

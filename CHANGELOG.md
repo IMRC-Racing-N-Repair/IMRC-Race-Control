@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.24
+- Race TX assignment: recognize a tag as unassigned whenever it is absent from the active race lineup, regardless of its registration in another class. Keep the assignment in the saved race and appropriate driver/class, including combined races, and allow the assignment popup while a passive spectator display is open without interrupting editing dialogs.
 - IMRC Live: publish saved race-day transponder numbers in planned, live and historical lineups, plus the event registration list (driver, class, and optional TX) before heats exist. Preserve private driver identifiers locally; keep unknown TX unassigned.
 
 ## 0.17.23

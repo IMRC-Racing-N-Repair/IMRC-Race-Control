@@ -71,6 +71,41 @@ static class DecoderChecks
         Check(observer.DriverName == "Unassigned" && observer.TransponderId == "7404583", "Unregistered ID remains visible and copyable");
         observer.Observe(now.AddSeconds(4), "LAN", "Yoshi", 17, 60);
         Check(observer.Crossings == 2 && observer.DriverName == "Yoshi", "Reader row updates without adding another row per lap");
+        // The tag belongs to a different class, but the current race has no
+        // matching entrant. It must remain eligible for the unassigned queue.
+        var otherClass = new EventSessionDefinition { ClassId = "other", Entrants = [
+            new() { CarNumber = 1, DriverId = "other-driver", TransponderId = decoded.TransponderId }] };
+        var race = new EventSessionDefinition { ClassId = "current", ProgressStatus = EventSessionStatus.Loaded, Entrants = [
+            new() { CarNumber = 1, DriverId = "current-driver", TransponderId = "111" },
+            new() { CarNumber = 2, DriverId = "second-driver", TransponderId = "222; 333" }] };
+        var currentCar = new RacerEntry { CarNumber = 1, DriverId = "current-driver", ClassId = "current", TransponderId = "111" };
+        var secondCar = new RacerEntry { CarNumber = 2, DriverId = "second-driver", ClassId = "current", TransponderId = "222; 333" };
+        var lineup = new[] { currentCar, secondCar };
+        Check(RaceTransponderRouting.CanRoute(false, RaceState.Ready, race.ProgressStatus, lineup), "Loaded heat accepts unassigned tag check-in");
+        Check(RaceTransponderRouting.FindCar(lineup, decoded.TransponderId) is null, "TX known to another class is unassigned in loaded race");
+        Check(RaceTransponderRouting.DuplicateOwner(lineup, currentCar, decoded.TransponderId) is null, "Other class TX does not block assignment");
+        Check(RaceTransponderRouting.FindCar(lineup, " 333 ") == secondCar, "Secondary TX resolves in active lineup");
+        Check(RaceTransponderRouting.DuplicateOwner(lineup, currentCar, "333") == secondCar, "Duplicate current-race TX remains blocked");
+        secondCar.Enabled = false;
+        Check(RaceTransponderRouting.FindCar(lineup, "333") is null, "Disabled entrant cannot receive a decoder crossing");
+        RaceTransponderRouting.SaveRaceTag(race, currentCar, decoded.TransponderId);
+        Check(RaceTransponderRouting.FindCar(lineup, decoded.TransponderId) == currentCar, "Next crossing resolves to newly assigned car");
+        Check(race.Entrants[0].TransponderId == decoded.TransponderId && otherClass.Entrants[0].TransponderId == decoded.TransponderId, "Saved race TX changed without stealing other class TX");
+        Check(CombinedRaces.Clone(race).Entrants[0].TransponderId == decoded.TransponderId, "TX survives saved race reload");
+        Check(RaceTransponderRouting.CanRoute(false, RaceState.Running, EventSessionStatus.Running, lineup), "Running race can queue unassigned TX");
+        Check(!RaceTransponderRouting.CanRoute(true, RaceState.Ready, race.ProgressStatus, lineup), "Recalled race cannot accept unknown TX");
+        Check(!RaceTransponderRouting.CanRoute(false, RaceState.Complete, EventSessionStatus.Completed, lineup), "Completed race cannot accept unknown TX");
+        Check(!RaceTransponderRouting.CanRoute(false, RaceState.Ready, null, []), "No loaded roster means no popup");
+        Check(RaceTransponderRouting.CanAutoShow(true, false, true, false), "Passive spectator window does not suppress popup");
+        Check(RaceTransponderRouting.CanAutoShow(false, true, true, false), "Focused spectator display does not suppress popup");
+        Check(!RaceTransponderRouting.CanAutoShow(true, false, true, true), "Editing tool still suppresses popup");
+        Check(!RaceTransponderRouting.CanAutoShow(true, false, false, false), "Modal owner still suppresses popup");
+        var member1 = new EventSessionDefinition { CombinedRaceId = "run", ClassId = "A", Entrants = [new() { CarNumber = 1, DriverId = "one", TransponderId = "101" }] };
+        var member2 = new EventSessionDefinition { CombinedRaceId = "run", ClassId = "B", Entrants = [new() { CarNumber = 1, DriverId = "two", TransponderId = "202" }] };
+        var run = CombinedRaces.Run([member1, member2], member1);
+        var combinedCar = new RacerEntry { CarNumber = 2, DriverId = "two", ClassId = "B", TransponderId = "202" };
+        RaceTransponderRouting.SaveRaceTag(run, combinedCar, "000303");
+        Check(run.Entrants[1].TransponderId == "000303" && member2.Entrants[0].TransponderId == "000303" && member1.Entrants[0].TransponderId == "101", "Combined race saves TX only to appropriate original class entrant");
         var packets = new List<DecoderIngressService.FormattedPacket>();
         await using (var ingress = new DecoderIngressService())
         {

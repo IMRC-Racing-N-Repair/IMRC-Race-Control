@@ -20,10 +20,13 @@ public partial class MainWindow
             if (DetectedTransponders.Count > 1000) DetectedTransponders.RemoveAt(DetectedTransponders.Count - 1);
         }
         if (DetectedTransponders.IndexOf(row) > 0) DetectedTransponders.Move(DetectedTransponders.IndexOf(row), 0);
+        // Global assignment is display-only; race routing always uses the loaded lineup.
         var assignment = _driverAssignments.FirstOrDefault(a =>
             SplitTransponders(a.TransponderId).Contains(passing.TransponderId, StringComparer.OrdinalIgnoreCase));
         var driver = assignment is null ? null : Drivers.FirstOrDefault(d => d.Id == assignment.DriverId);
-        row.Observe(passing.Timestamp, source, driver?.DisplayName, passing.Hits, passing.Strength);
+        var current = !_practiceActive && RaceTransponderRouting.CanRoute(_recallMode, _raceEngine.State, _loadedSession?.ProgressStatus, SessionRacers)
+            ? RaceTransponderRouting.FindCar(SessionRacers, passing.TransponderId) : null;
+        row.Observe(passing.Timestamp, source, current?.DisplayName ?? driver?.DisplayName, passing.Hits, passing.Strength);
         DetectedTransponderGrid.SelectedItem ??= row;
         LastDetectedTransponderText.Text = $"LAST TRANSPONDER: {passing.TransponderId}";
         RegisterResolvedTransponder(passing.TransponderId, source, passing.Timestamp);

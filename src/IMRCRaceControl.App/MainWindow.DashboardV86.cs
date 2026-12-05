@@ -262,10 +262,13 @@ public partial class MainWindow
                 return;
             }
 
+            if (!RaceTransponderRouting.CanRoute(_recallMode, _raceEngine.State, _loadedSession?.ProgressStatus, SessionRacers))
+                return;
+
             var normalized = transponderId.Trim();
-            var racer = SessionRacers.FirstOrDefault(r =>
-                SplitTransponders(r.TransponderId)
-                    .Any(t => string.Equals(t, normalized, StringComparison.OrdinalIgnoreCase)));
+            // A TX may belong to another driver or class in the permanent
+            // registry. Only the currently loaded race determines whether it is assigned.
+            var racer = RaceTransponderRouting.FindCar(SessionRacers, normalized);
 
             if (racer is not null)
             {
@@ -275,8 +278,7 @@ public partial class MainWindow
 
             // Only raise the race-assignment popup when there is an actual
             // loaded race roster. One popup collects every unknown tag.
-            if (SessionRacers.Count > 0)
-                QueueUnknownTransponder(normalized, source, crossingTime);
+            QueueUnknownTransponder(normalized, source, crossingTime);
         }
 
         if (Dispatcher.CheckAccess())

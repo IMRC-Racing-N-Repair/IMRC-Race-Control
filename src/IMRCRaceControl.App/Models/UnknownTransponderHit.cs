@@ -28,6 +28,7 @@ public sealed class UnknownTransponderHit : INotifyPropertyChanged
     private string _lastSource = string.Empty;
 
     public string TransponderId { get; init; } = string.Empty;
+    public string? SessionId { get; init; }
     public DateTimeOffset FirstSeen { get; init; }
     public List<UnknownTransponderCrossing> Crossings { get; } = [];
 

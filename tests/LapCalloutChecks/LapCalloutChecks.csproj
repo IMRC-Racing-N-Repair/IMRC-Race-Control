@@ -63,6 +63,7 @@
     <Compile Include="../../src/IMRCRaceControl.App/Core/SeriesScoring.cs" Link="SeriesScoring.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/PrintReportChoice.cs" Link="PrintReportChoice.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceCheckInState.cs" Link="RaceCheckInState.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/RaceTransponderRouting.cs" Link="RaceTransponderRouting.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceSchedule.cs" Link="RaceSchedule.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceReports.cs" Link="RaceReports.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/SavedRoundEditor.cs" Link="SavedRoundEditor.cs" />
