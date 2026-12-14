@@ -15,6 +15,7 @@ public sealed class PendingOnlineUpload
 }
 public sealed class OnlineOutboxState
 {
+    public string TrackRecordsHash { get; set; } = "";
     public long UploadedBytes { get; set; }
     public DateTimeOffset MeterStartedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool CompletedOnly { get; set; }
@@ -208,6 +209,31 @@ public sealed class OnlinePublisher : IDisposable
         try { await SaveAsync(); }
         catch { _state.PracticeArchiveDelivered=previous; throw; }
         return requested.Count;
+    }
+    // Separate optional endpoint: never block legacy race or practice uploads.
+    // Hash the canonical record payload, not timestamps, and acknowledge only after success.
+    public async Task<bool> UploadTrackRecordsAsync(string baseUrl, string trackId, string key,
+        string localTrackId, IReadOnlyList<TrackRecordClass> records, CancellationToken cancel = default)
+    {
+        var body = JsonSerializer.Serialize(new { schemaVersion = 1, localTrackId,
+            classes = records.OrderBy(c => c.Id, StringComparer.Ordinal).ThenBy(c => c.Format, StringComparer.Ordinal)
+                .Select(c => new { classId = c.Id, className = c.Name, color = c.Color, format = c.Format,
+                    records = c.Records.Take(3).Select(r => new { rank = r.Rank, driver = r.Driver,
+                        laps = r.Laps, timeSeconds = r.Time.TotalSeconds, time = r.TimeDisplay,
+                        date = r.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                        eventName = r.Event }).ToArray() }).ToArray() }, OnlineSnapshotBuilder.Json);
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+        if (_state.TrackRecordsHash == hash) return false;
+        if (Encoding.UTF8.GetByteCount(body) > 2_000_000)
+            throw new InvalidOperationException("Track records exceed the upload limit.");
+        using var request = Request(baseUrl, trackId, "records", key, body);
+        using var response = await SendMeteredAsync(request, cancel);
+        EnsureSuccess(response, await response.Content.ReadAsStringAsync(cancel));
+        var previous = _state.TrackRecordsHash;
+        _state.TrackRecordsHash = hash;
+        try { await SaveAsync(); }
+        catch { _state.TrackRecordsHash = previous; throw; }
+        return true;
     }
     private static HttpRequestMessage Request(string baseUrl, string trackId, string operation, string key, string body)
     {
