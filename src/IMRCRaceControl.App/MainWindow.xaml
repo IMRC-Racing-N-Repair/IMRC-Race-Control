@@ -31,7 +31,7 @@
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <controls:BrandLogo x:Name="HeaderBrandLogo" Width="165" Height="64" ToolTip="IMRC Race Control"/>
-                    <TextBlock Text="  v0.17.24" Margin="4,2,0,0"
+                    <TextBlock Text="  v0.17.25" Margin="4,2,0,0"
                                Foreground="{DynamicResource MutedBrush}" FontSize="10"
                                VerticalAlignment="Center"/>
                 </StackPanel>
@@ -1905,6 +1905,8 @@
                                 </Grid>
                                 <Button x:Name="OnlineTestConnectionButton" Content="TEST CONNECTION" Click="TestOnlineConnection_Click" HorizontalAlignment="Left" Margin="0,8,0,4"/>
                                 <TextBlock Text="The upload key is generated and stored internally, encrypted for your Windows account. Use Settings → Website Connection to adjust or pause uploads." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="TrackRecordsSyncStatus" Text="Track records waiting for synchronization." TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <Button Content="SYNC TRACK RECORDS / ONLINE DATA" Click="PublishOnlineNow_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                                 <TextBlock x:Name="TrackOnlineStatusText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                         </Border>
