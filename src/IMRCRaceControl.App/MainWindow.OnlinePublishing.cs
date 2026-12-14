@@ -20,7 +20,7 @@ public partial class MainWindow
     private WebsiteConnectionPanel? _onlinePanel;
     private bool _onlineConnected, _onlineTransferring, _onlineConnecting, _onlineConnectionFailed;
     private WebsiteConnectionState? _headerWebsiteState;
-    private DateTimeOffset _nextPracticeArchiveAttempt, _nextPublicTrackLookup;
+    private DateTimeOffset _nextPracticeArchiveAttempt, _nextPublicTrackLookup, _nextTrackRecordsAttempt;
     private string PracticeArchiveScope(OnlinePublishingSettings s) => s.BaseUrl.TrimEnd('/') + "|" + s.OnlineTrackId + "|" + _settings.Track.Id;
 
     private void InitializeOnlinePublishing()
@@ -175,6 +175,7 @@ public partial class MainWindow
             _onlineConnected = false;
             _onlineConnectionFailed = false;
             _nextPublicTrackLookup = DateTimeOffset.MinValue;
+            _nextTrackRecordsAttempt = DateTimeOffset.MinValue;
             _nextPracticeArchiveAttempt = DateTimeOffset.MinValue;
         }
         _onlinePublisher.UploadLimitBytes = checked(Math.Max(0, settings.UploadLimitMb) * 1_000_000L);
@@ -309,7 +310,8 @@ public partial class MainWindow
         var snapshotDue = _onlineSchedule.SnapshotDue(settings, now, force, practiceActive);
         var archiveDue = settings.CanPublishPractice(_settings.Track.Id) &&
             (force || now >= _nextPracticeArchiveAttempt && !_onlineSchedule.WaitingForRetry(now));
-        if ((!snapshotDue && !archiveDue) || !force && WebsiteLimitBlocked()) return;
+        var recordsDue = force || now >= _nextTrackRecordsAttempt;
+        if ((!snapshotDue && !archiveDue && !recordsDue) || !force && WebsiteLimitBlocked()) return;
         _onlineBusy = true;
         try
         {
@@ -350,6 +352,8 @@ public partial class MainWindow
             }
             if (_onlineConnected && !_onlinePolicySaving && settings.CanPublishPractice(_settings.Track.Id) && archiveDue && !WebsiteLimitBlocked())
                 await PublishPracticeArchiveAsync(settings,publisher,key);
+            if (recordsDue && settings.Enabled && !_onlinePolicySaving && !WebsiteLimitBlocked())
+                await PublishTrackRecordsAsync(settings, publisher, key);
         }
         catch (OnlineUploadLimitException ex)
         {
@@ -372,6 +376,22 @@ public partial class MainWindow
             }
             UpdateOnlineMeter();
             UpdateWebsiteIndicator();
+        }
+    }
+    private async Task PublishTrackRecordsAsync(OnlinePublishingSettings settings, OnlinePublisher publisher, string key)
+    {
+        _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(1);
+        try
+        {
+            var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
+                includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
+            await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
+                _settings.Track.Id, records, _onlineCancel.Token);
+        }
+        catch (Exception)
+        {
+            // Optional records endpoint must never interrupt race or practice publishing.
+            _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
         }
     }
     private void UpdatePracticeArchiveStatus()
