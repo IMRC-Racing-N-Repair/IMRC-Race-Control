@@ -385,11 +385,13 @@ public partial class MainWindow
         {
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
                 includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
-            await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
+            var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token);
+            TrackRecordsSyncStatus.Text = changed ? "Track records synchronized." : "Track records unchanged.";
         }
         catch (Exception)
         {
+            TrackRecordsSyncStatus.Text = "Track records synchronization pending. Retrying automatically.";
             // Optional records endpoint must never interrupt race or practice publishing.
             _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
         }
