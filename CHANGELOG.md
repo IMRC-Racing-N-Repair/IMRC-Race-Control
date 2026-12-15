@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.25
+- Include the finishing lap in timed pace on the dashboard and in IMRC Live uploads. A crossing exactly at the time limit counts as the finish.
 - Sync the top three drivers per class and race format to IMRC Live, including corrections and deletions. Check sync status or request a sync under Track Details.
 - Save a Facebook Page and paste the current public video under Track Details. Clear the video to return to the Page. YouTube, Twitch and animation are also available.
 

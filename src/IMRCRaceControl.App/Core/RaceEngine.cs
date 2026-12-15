@@ -648,23 +648,26 @@ public sealed class RaceEngine
         if (completedLaps <= 0 || average is null || average.Value <= TimeSpan.Zero)
             return "—";
 
-        double projectedLaps;
+        long projectedLaps;
         switch (settings.Format)
         {
             case global::IMRCRaceControl.Models.RaceFormat.Laps when settings.TargetLaps > 0:
                 projectedLaps = settings.TargetLaps;
                 break;
             case global::IMRCRaceControl.Models.RaceFormat.Timed when settings.Duration > TimeSpan.Zero:
-                projectedLaps = Math.Max(completedLaps, Math.Floor(settings.Duration.TotalSeconds / average.Value.TotalSeconds));
+                // Finish on the first crossing at or after expiry. Use integer ticks
+                // so an exact finish never gains a lap through floating-point rounding.
+                var finishLap = 1 + (settings.Duration.Ticks - 1) / average.Value.Ticks;
+                projectedLaps = Math.Max(completedLaps, finishLap);
                 break;
             default:
                 return "—";
         }
 
         // Invalid legacy settings must not overflow or prevent publishing the results.
-        if (projectedLaps > int.MaxValue || average.Value.Ticks > long.MaxValue / (long)projectedLaps)
+        if (projectedLaps > int.MaxValue || average.Value.Ticks > long.MaxValue / projectedLaps)
             return "—";
-        var projectedTime = TimeSpan.FromTicks(average.Value.Ticks * (long)projectedLaps);
+        var projectedTime = TimeSpan.FromTicks(average.Value.Ticks * projectedLaps);
         if (projectedTime.TotalMinutes > int.MaxValue) return "—";
         return $"{(int)projectedLaps}/{FormatElapsed(projectedTime)}";
     }

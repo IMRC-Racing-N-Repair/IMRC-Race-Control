@@ -8,6 +8,15 @@ internal static class OnlinePaceChecks
     {
         int checks = 0;
         void Check(bool ok, string message) { if (!ok) throw new Exception("Online pace: " + message); checks++; }
+        var fourMinutes = new RaceTimingSettings(RaceFormat.Timed, TimeSpan.FromMinutes(4), 0);
+        Check(RaceEngine.CalculatePace(49, TimeSpan.FromMilliseconds(4880), fourMinutes) == "50/4:04.000",
+            "lap 49 at 3:59.120 still has the finishing lap to run");
+        Check(RaceEngine.CalculatePace(48, TimeSpan.FromSeconds(5), fourMinutes) == "48/4:00.000",
+            "crossing exactly at expiry finishes without another lap");
+        Check(RaceEngine.CalculatePace(49, TimeSpan.FromSeconds(5), fourMinutes) == "49/4:05.000",
+            "never project fewer laps than already completed");
+        Check(RaceEngine.CalculatePace(1, TimeSpan.FromTicks(1), fourMinutes) == "—",
+            "unrepresentable projection stays safe");
         var track = new TrackProfile();
         var cls = new ClassDefinition { Id = "stock", Name = "Stock", RaceMinutes = 4.25, MainRaceMinutes = 6.5, TargetLaps = 23, MainTargetLaps = 60 };
         var session = new EventSessionDefinition { ClassId = cls.Id, ClassName = cls.Name, RaceNumber = 1, StartStyle = StartStyle.Tone,
@@ -70,7 +79,7 @@ internal static class OnlinePaceChecks
         Timed(oneLap, 300);
         Check(oneLap.GetProperty("status").GetString() == "live", "live race");
         Check(Driver(oneLap, 7).GetProperty("laps").GetInt32() == 1, "one completed lap");
-        Check(Pace(oneLap) == "45/4:58.381", "one-lap projection uses full precision and not master elapsed");
+        Check(Pace(oneLap) == "46/5:05.011", "one-lap projection uses full precision and not master elapsed");
         Check(Pace(oneLap) == engine.GetStandings(firstLap).Single(r => r.CarNumber == 7).Pace, "one-lap pace matches desktop");
         Check(Pace(oneLap, 12) == "—", "waiting driver has no projection");
 
@@ -78,10 +87,10 @@ internal static class OnlinePaceChecks
         // dashboard duration edit or a live format/target change).
         engine.UpdateLiveFormat(RaceFormat.Timed, TimeSpan.FromSeconds(240), 50, firstLap);
         Timed(Race(true), 240);
-        Check(Pace(Race(true)) == "36/3:58.704", "live engine duration overrides stale scheduled duration");
+        Check(Pace(Race(true)) == "37/4:05.335", "live engine duration overrides stale scheduled duration");
         var secondLap = firstLap.AddTicks(73_693_111); // exactly 14 seconds across two scored laps
         engine.RegisterPassing(7, "decoder", secondLap);
-        Check(Pace(Race(true)) == "34/3:58.000", "projection averages completed laps");
+        Check(Pace(Race(true)) == "35/4:05.000", "projection averages completed laps");
         engine.UpdateLiveFormat(RaceFormat.Laps, TimeSpan.FromSeconds(240), 20, secondLap);
         Lapped(Race(true), 20);
         Check(Pace(Race(true)) == "20/2:20.000", "live lap target pace");
@@ -91,14 +100,14 @@ internal static class OnlinePaceChecks
         engine.Stop(secondLap.AddSeconds(1));
         var justFinished = Race(true);
         Timed(justFinished, 240);
-        Check(justFinished.GetProperty("status").GetString() == "completed" && Pace(justFinished) == "34/3:58.000", "completed engine upload before persistence");
+        Check(justFinished.GetProperty("status").GetString() == "completed" && Pace(justFinished) == "35/4:05.000", "completed engine upload before persistence");
         SaveCompletion(session);
         engine.Reset();
         cls.MainRaceMinutes = 12;
         var saved = Race(false, true);
         Timed(saved, 240);
         Check(saved.GetProperty("status").GetString() == "completed" && Pace(saved) == session.Results.Single(r => r.CarNumber == 7).Pace, "saved completed upload ignores later class changes");
-        Check(Pace(saved) == "34/3:58.000", "completed-only keeps projected pace, not the recorded lap count");
+        Check(Pace(saved) == "35/4:05.000", "completed-only keeps projected pace, not the recorded lap count");
 
         session.ProgressStatus = EventSessionStatus.Planned;
         session.RaceFormat = RaceFormat.Laps;
