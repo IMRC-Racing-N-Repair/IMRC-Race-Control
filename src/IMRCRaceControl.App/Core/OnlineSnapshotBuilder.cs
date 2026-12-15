@@ -6,6 +6,7 @@ public sealed record OnlineDocument(string Kind, string Id, JsonElement Value, b
 public sealed record OnlineCapture(string? CurrentEventId, List<OnlineDocument> Documents, int ExcludedEvents, int ExcludedSeries)
 {
     public JsonElement? Practice { get; init; }
+    public JsonElement? Video { get; init; }
 }
 public static class OnlineSnapshotBuilder
 {
@@ -142,5 +143,52 @@ public static class OnlineSnapshotBuilder
             }
         }
         return new(current?.Id, documents, all.Count - events.Count, excludedSeries);
+    }
+}
+
+// Only canonical public playback links leave the computer. Strip share parameters.
+public static class PublicStreamLink
+{
+    public static (string Provider, string Url) Parse(string input, bool pageOnly = false)
+    {
+        var raw = input.Trim();
+        if (raw.Length == 0) return ("none", "");
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
+            !uri.IsDefaultPort || uri.UserInfo.Length > 0 || uri.Fragment.Length > 0 || raw.Length > 2048)
+            throw new ArgumentException("Use a public HTTPS link. Never paste a stream key or ingest address.");
+        var path = uri.AbsolutePath.Trim('/');
+        var args = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        static bool Match(string s, string pattern) => System.Text.RegularExpressions.Regex.IsMatch(s, @"\A" + pattern + @"\z");
+        if (uri.Host is "facebook.com" or "www.facebook.com" or "m.facebook.com")
+        {
+            if (pageOnly)
+            {
+                var page = path.Split('/')[0];
+                if ((path == page || path == page+"/live" || path == page+"/videos") &&
+                    Match(page,@"[A-Za-z0-9.]{2,100}") &&
+                    !"watch live video.php profile.php login share reel reels groups events marketplace help settings plugins pages gaming home.php index.php l.php checkpoint policies recover register signup".Split(' ').Contains(page,StringComparer.OrdinalIgnoreCase))
+                    return ("facebook","https://www.facebook.com/"+page);
+            }
+            else
+            {
+                var id = path is "watch" or "live" or "video.php" ? args["v"] :
+                    Match(path,@"(?:[A-Za-z0-9.]+/)?videos/[0-9]{5,30}") ? path.Split('/')[^1] : null;
+                if (id != null && Match(id,@"[0-9]{5,30}"))
+                    return ("facebook","https://www.facebook.com/watch/?v="+id);
+            }
+        }
+        if (pageOnly) throw new ArgumentException("Enter the Facebook Page, for example https://www.facebook.com/jaketechRC");
+        if (uri.Host is "www.youtube.com" or "youtube.com" or "m.youtube.com" or "youtu.be")
+        {
+            if (uri.Host != "youtu.be" && Match(path,@"channel/UC[\w-]{22}(?:/live|/streams)?"))
+                return ("youtube","https://www.youtube.com/channel/"+path.Split('/')[1]+"/live");
+            var id = uri.Host == "youtu.be" ? path : path == "watch" ? args["v"] :
+                path.StartsWith("live/") || path.StartsWith("embed/") ? path.Split('/')[^1] : null;
+            if (id != null && Match(id,@"[A-Za-z0-9_-]{11}")) return ("youtube","https://www.youtube.com/watch?v="+id);
+        }
+        if ((uri.Host is "www.twitch.tv" or "twitch.tv" or "m.twitch.tv") && Match(path,"[A-Za-z0-9_]{1,25}") &&
+            !"videos directory downloads settings login signup".Split(' ').Contains(path,StringComparer.OrdinalIgnoreCase))
+            return ("twitch","https://www.twitch.tv/"+path.ToLowerInvariant());
+        throw new ArgumentException("Paste a public Facebook video, YouTube link or Twitch channel. Use the Page field for a Facebook Page.");
     }
 }

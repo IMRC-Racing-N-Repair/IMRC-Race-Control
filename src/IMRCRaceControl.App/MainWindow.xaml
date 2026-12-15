@@ -1892,6 +1892,23 @@
                             <Button Content="ASSIGN SAVED TRACK TO SELECTED EVENT" Click="AssignTrackToEvent_Click"/>
                         </WrapPanel>
                         <TextBlock x:Name="TrackSaveStatusText" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                        <Border Background="{DynamicResource PanelAltBrush}" Padding="16" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="LIVE VIDEO" FontWeight="Bold" FontSize="17"/>
+                                <TextBlock Text="Permanent Facebook Page (optional)" Margin="0,10,0,4"/>
+                                <TextBox x:Name="StreamPage" MaxLength="2048" ToolTip="https://www.facebook.com/YourTrack"/>
+                                <TextBlock Text="Current public Facebook video, YouTube link or Twitch channel" Margin="0,10,0,4" TextWrapping="Wrap"/>
+                                <TextBox x:Name="StreamCurrent" MaxLength="2048"/>
+                                <TextBlock Text="For Facebook, paste the public video link each time you go live. The Page alone gives viewers a link. Never enter a stream key or ingest URL." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6"/>
+                                <CheckBox x:Name="StreamAnimation" Content="Animation only (keep saved links)" Margin="0,4,0,8"/>
+                                <WrapPanel>
+                                    <Button Content="PASTE VIDEO" Click="PasteStream_Click" Margin="0,0,8,4"/>
+                                    <Button Content="CLEAR CURRENT" Click="ClearStream_Click" Margin="0,0,8,4"/>
+                                    <Button x:Name="SaveStreamButton" Content="SAVE VIDEO" Click="SaveStream_Click" Margin="0,0,8,4"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="StreamNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
                         <Border x:Name="TrackOnlineRegistrationSection" Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,18,0,0">
                             <StackPanel>
                                 <TextBlock Text="IMRC LIVE — ONLINE SERVICES" FontSize="19" FontWeight="Bold"/>
@@ -1906,7 +1923,7 @@
                                 <Button x:Name="OnlineTestConnectionButton" Content="TEST CONNECTION" Click="TestOnlineConnection_Click" HorizontalAlignment="Left" Margin="0,8,0,4"/>
                                 <TextBlock Text="The upload key is generated and stored internally, encrypted for your Windows account. Use Settings → Website Connection to adjust or pause uploads." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                 <TextBlock x:Name="TrackRecordsSyncStatus" Text="Track records waiting for synchronization." TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                <Button Content="SYNC TRACK RECORDS / ONLINE DATA" Click="PublishOnlineNow_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <Button Content="SYNC TRACK RECORDS" Click="SyncRecords_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                                 <TextBlock x:Name="TrackOnlineStatusText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                         </Border>

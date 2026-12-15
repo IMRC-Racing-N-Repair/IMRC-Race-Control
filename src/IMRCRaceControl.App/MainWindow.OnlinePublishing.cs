@@ -157,8 +157,22 @@ public partial class MainWindow
         _onlineTransferring = transferring;
         UpdateWebsiteIndicator();
     }
+    private bool _manualRecords;
+    private async void SyncRecords_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = _settings.OnlinePublishing;
+        if (!settings.Enabled || !settings.IsConfiguredForTrack(_settings.Track.Id) || WebsiteLimitBlocked())
+        {
+            TrackRecordsSyncStatus.Text = "Check the track connection, upload limit and publishing settings first.";
+            return;
+        }
+        _manualRecords = true;
+        TrackRecordsSyncStatus.Text = "Track records queued for the next available sync between races.";
+        await PublishOnlineAsync();
+    }
     private void RequestCompletedRaceUpload()
     {
+        _nextTrackRecordsAttempt = DateTimeOffset.MinValue;
         if (_onlinePanel is null || !_settings.OnlinePublishing.Enabled || !_settings.OnlinePublishing.CompletedRacesOnly || _closing) return;
         _onlineSchedule.RequestSnapshot();
         // The one-second dispatcher poll picks up the completed result without
@@ -310,20 +324,29 @@ public partial class MainWindow
         var snapshotDue = _onlineSchedule.SnapshotDue(settings, now, force, practiceActive);
         var archiveDue = settings.CanPublishPractice(_settings.Track.Id) &&
             (force || now >= _nextPracticeArchiveAttempt && !_onlineSchedule.WaitingForRetry(now));
-        var recordsDue = force || now >= _nextTrackRecordsAttempt;
+        // Avoid enumerating the history while the timing loop is scoring a race.
+        var recordsDue = (_manualRecords || force || now >= _nextTrackRecordsAttempt) &&
+            _raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired);
         if ((!snapshotDue && !archiveDue && !recordsDue) || !force && WebsiteLimitBlocked()) return;
         _onlineBusy = true;
         try
         {
             var publisher = GetPublisher(settings);
             var key = OnlineSecret.Unprotect(settings.ProtectedUploadKey);
+            if (recordsDue && !WebsiteLimitBlocked())
+            {
+                _manualRecords = false;
+                await PublishTrackRecordsAsync(settings, publisher, key);
+                if (!settings.Enabled || _onlinePolicySaving || _closing || WebsiteLimitBlocked() ||
+                    !ReferenceEquals(publisher, GetPublisher(_settings.OnlinePublishing))) return;
+            }
             if (snapshotDue)
             {
                 _onlineSchedule.Started(settings, now, practiceActive);
                 var capture = OnlineSnapshotBuilder.Capture(_settings.Track, Events, SeriesDefinitions, Drivers, Classes,
                     _activeEvent?.Id, _loadedSession?.Id, _raceEngine.State, _raceEngine.GetStandings(DateTimeOffset.Now),
                     _raceEngine.Laps, !_recallMode && !_practiceActive && !_raceEngine.PracticeMode, settings.CompletedRacesOnly, _raceEngine.TimingSettings);
-                capture = capture with { Practice = OnlineSnapshotBuilder.CapturePractice(practiceActive, PracticeCards, now) };
+                capture = capture with { Video = StreamForTrack(), Practice = OnlineSnapshotBuilder.CapturePractice(practiceActive, PracticeCards, now) };
                 await publisher.CaptureAsync(capture, _settings.Track.Id, force, settings.CompletedRacesOnly, settings.PracticeUploadsPaused);
                 if (!settings.Enabled) return;
                 if (publisher.PendingCount > 0)
@@ -352,8 +375,7 @@ public partial class MainWindow
             }
             if (_onlineConnected && !_onlinePolicySaving && settings.CanPublishPractice(_settings.Track.Id) && archiveDue && !WebsiteLimitBlocked())
                 await PublishPracticeArchiveAsync(settings,publisher,key);
-            if (recordsDue && settings.Enabled && !_onlinePolicySaving && !WebsiteLimitBlocked())
-                await PublishTrackRecordsAsync(settings, publisher, key);
+
         }
         catch (OnlineUploadLimitException ex)
         {
@@ -383,15 +405,16 @@ public partial class MainWindow
         _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(1);
         try
         {
+            TrackRecordsSyncStatus.Text = "Checking track records…";
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
                 includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token);
-            TrackRecordsSyncStatus.Text = changed ? "Track records synchronized." : "Track records unchanged.";
+            TrackRecordsSyncStatus.Text = changed ? $"Track records synchronized at {DateTime.Now:t}." : $"Track records up to date at {DateTime.Now:t}.";
         }
         catch (Exception)
         {
-            TrackRecordsSyncStatus.Text = "Track records synchronization pending. Retrying automatically.";
+            TrackRecordsSyncStatus.Text = WebsiteLimitBlocked() ? "Track records pending. Upload limit reached." : "Track records pending. Retrying in two minutes.";
             // Optional records endpoint must never interrupt race or practice publishing.
             _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
         }

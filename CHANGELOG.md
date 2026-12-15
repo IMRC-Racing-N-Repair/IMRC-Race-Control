@@ -2,6 +2,10 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.25
+- Sync the top three drivers per class and race format to IMRC Live, including corrections and deletions. Check sync status or request a sync under Track Details.
+- Save a Facebook Page and paste the current public video under Track Details. Clear the video to return to the Page. YouTube, Twitch and animation are also available.
+
 ## 0.17.24
 - Race TX assignment: recognize a tag as unassigned whenever it is absent from the active race lineup, regardless of its registration in another class. Keep the assignment in the saved race and appropriate driver/class, including combined races, and allow the assignment popup while a passive spectator display is open without interrupting editing dialogs.
 - IMRC Live: publish saved race-day transponder numbers in planned, live and historical lineups, plus the event registration list (driver, class, and optional TX) before heats exist. Preserve private driver identifiers locally; keep unknown TX unassigned.

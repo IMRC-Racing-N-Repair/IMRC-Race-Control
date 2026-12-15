@@ -5,6 +5,7 @@ public sealed class AppSettings
     public bool EventRegistrationDriverFirst { get; set; } = true;
     public RentalTransponderState RentalTransponders { get; set; } = new();
     public OnlinePublishingSettings OnlinePublishing { get; set; } = new();
+    public Dictionary<string, PublicStreamSettings> TrackStreams { get; set; } = new();
     public TrackProfile Track { get; set; } = new();
     public List<TrackProfile> ImportedTracks { get; set; } = [];
     public Dictionary<string,string> LiveTimeImportLinks { get; set; } = [];
@@ -161,4 +162,11 @@ public sealed class AppSettings
             ? CustomAnnouncementMessages?.ElementAtOrDefault(functionKey - 1)?.Trim() ?? string.Empty
             : string.Empty;
 
+}
+
+public sealed class PublicStreamSettings
+{
+    public string Page { get; set; } = "";
+    public string Current { get; set; } = "";
+    public bool Animation { get; set; }
 }

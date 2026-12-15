@@ -107,12 +107,12 @@ public sealed class OnlinePublisher : IDisposable
         {
             // Practice is carried by the heartbeat even if no event has changed.
             // Fingerprint the inactive state too so stopping practice clears the public display.
-            var fingerprint = (doc?.Value.GetRawText() ?? capture.Practice?.GetRawText() ?? "") + "|" + capture.CurrentEventId;
+            var fingerprint = (doc?.Value.GetRawText() ?? capture.Practice?.GetRawText() ?? "") + "|" + capture.CurrentEventId + (doc is null ? capture.Video?.GetRawText() : "");
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
             var periodic = doc is null ? !completedOnly || practiceActive : !completedOnly && doc.Heartbeat;
             if (!force && !periodic && _state.Delivered.GetValueOrDefault(id) == hash && !_state.Pending.ContainsKey(id)) continue;
             var body = JsonSerializer.Serialize(new { schemaVersion = 1, localTrackId, generatedAt, currentEventId = capture.CurrentEventId,
-                practice = capture.Practice,
+                practice = capture.Practice, video = doc is null ? capture.Video : null,
                 events = doc?.Kind == "event" ? new[] { doc.Value } : Array.Empty<JsonElement>(),
                 series = doc?.Kind == "series" ? new[] { doc.Value } : Array.Empty<JsonElement>() }, OnlineSnapshotBuilder.Json);
             if (Encoding.UTF8.GetByteCount(body) > 2000000) throw new InvalidOperationException($"{id} exceeds the 2 MB upload limit. Other records remain queued; contact IMRC for a larger-event upload format.");
@@ -228,7 +228,13 @@ public sealed class OnlinePublisher : IDisposable
             throw new InvalidOperationException("Track records exceed the upload limit.");
         using var request = Request(baseUrl, trackId, "records", key, body);
         using var response = await SendMeteredAsync(request, cancel);
-        EnsureSuccess(response, await response.Content.ReadAsStringAsync(cancel));
+        var text = await response.Content.ReadAsStringAsync(cancel);
+        EnsureSuccess(response, text);
+        using var receipt = JsonDocument.Parse(text);
+        if (!receipt.RootElement.TryGetProperty("data", out var data) ||
+            !data.TryGetProperty("accepted", out var accepted) || accepted.ValueKind != JsonValueKind.True ||
+            !data.TryGetProperty("schemaVersion", out var version) || version.GetInt32() != 1)
+            throw new HttpRequestException("Track records were not acknowledged.");
         var previous = _state.TrackRecordsHash;
         _state.TrackRecordsHash = hash;
         try { await SaveAsync(); }

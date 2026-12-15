@@ -10,6 +10,7 @@ public partial class MainWindow
         TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks, Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords);
         var track = _settings.Track;
         TrackIdText.Text = track.Id;
+        LoadStreamFields();
         TrackTimeZoneCombo.ItemsSource = TimeZoneInfo.GetSystemTimeZones();
         TrackTimeZoneCombo.SelectedValue = track.TimeZoneId;
         TrackNameText.Text = track.Name;
