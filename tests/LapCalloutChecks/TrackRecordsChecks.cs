@@ -88,6 +88,34 @@ internal static class TrackRecordsChecks
         Check(TrackRecords.BestTimes(track.Id,events,new HashSet<string>(),format,includeMains:true)["a"].Laps==10,"opt-in live baseline includes mains");
         mains.Results.Add(new StandingRow { CarNumber=1, Laps=10, Status="DNF", TotalTime="0:50.000" });
         Check(TrackRecords.BestTimes(track.Id,events,new HashSet<string>(),format,includeMains:true)["a"].Laps==2,"timed out driver cannot set a track record");
+        // Empty online venue vs. imported historical venue and unassigned history.
+        var registered = new TrackProfile { Id="registered", Name="Test track" };
+        Check(TrackRecords.Calculate(registered, events, classes, 3, includeUnracedClasses:false).Count == 0,
+            "an unrelated registered venue cannot silently publish imported history");
+        var candidates = TrackRecords.HistoricalAssignmentCandidates(registered.Id, events);
+        Check(candidates.Count == 3 && candidates.Contains(unknown) && candidates.Contains(foreign),
+            "operator can identify unassigned and imported events with completed results");
+        Check(TrackRecords.DescribeHistory(track.Id, events, false).Contains("1 historical event(s) without a venue; 1 assigned to other venues."),
+            "specific venue diagnosis differentiates missing links and other venues");
+        var importedOriginal = foreign.Track;
+        unknown.Track = registered.Snapshot();
+        Check(TrackRecords.Calculate(registered, events, classes, 3, includeUnracedClasses:false).Single().Records.Count==1 &&
+            ReferenceEquals(foreign.Track,importedOriginal) && ev.Track.Id==track.Id,
+            "explicit assignment makes the selected historical records available without changing unrelated events");
+        Check(!TrackRecords.HistoricalAssignmentCandidates(registered.Id, events).Contains(unknown),
+            "assigned history no longer appears as a candidate");
+
+        // Imported results may not contain detailed lap passes or elapsed data.
+        var summaryEvent = new RaceDayEventDefinition { Track=registered, Sessions=[new EventSessionDefinition
+            { ClassId="summary", ClassName="Summary", ProgressStatus=EventSessionStatus.Completed, RaceMinutesOverride=4,
+                Entrants=[new() { CarNumber=1, DriverId="one", DriverName="One" }, new() { CarNumber=2, DriverId="two", DriverName="Two" }],
+                Results=[new() { CarNumber=1, Laps=50, TotalTime="4:04.000", Status="FINISHED" }, new() { CarNumber=2, Laps=60, TotalTime="4:05.000", Status="DQ" }] }] };
+        var summary = TrackRecords.Calculate(registered, [summaryEvent], [], 3, includeUnracedClasses:false).Single();
+        Check(summary.Records.Count==1 && summary.Records[0].Laps==50 && summary.Records[0].Time.TotalSeconds==244,
+            "historical results-only import uses saved total and excludes disqualified driver");
+        summaryEvent.Sessions[0].Laps.Add(new(1,1,"One",49,TimeSpan.FromSeconds(5),TimeSpan.FromSeconds(239),DateTimeOffset.UtcNow,"import",false));
+        Check(TrackRecords.Calculate(registered,[summaryEvent],[],3,includeUnracedClasses:false).Single().Records[0].Time.TotalSeconds==244,
+            "corrected lap count uses matching saved result total, not partial lap history");
         bool rejected=false; try { TrackRecords.Calculate(track,events,classes,0); } catch(ArgumentOutOfRangeException) { rejected=true; }
         Check(rejected,"invalid count");
         return checks;

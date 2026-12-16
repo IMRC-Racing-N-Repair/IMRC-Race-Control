@@ -34,6 +34,32 @@ public static class TrackRecords
 {
     private sealed record Performance(string ClassId, string ClassName, TrackRecordFormat Format,
         string DriverId, string Driver, TrackRecordPerformance Result, RaceDayEventDefinition Event);
+    // Count saved result sessions without scanning every lap, so the operator can
+    // distinguish a missing venue assignment from an ineligible race format.
+    public static bool HasSavedRaceData(EventSessionDefinition s) =>
+        s.ProgressStatus == EventSessionStatus.Completed &&
+        (s.SessionType == SessionType.Qualifying || s.SessionType == SessionType.Race) &&
+        (s.Laps.Count > 0 || s.Results.Count > 0);
+
+    public static List<RaceDayEventDefinition> HistoricalAssignmentCandidates(string trackId, IEnumerable<RaceDayEventDefinition> events) =>
+        events.Where(e => !string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase) &&
+            e.Sessions.Any(HasSavedRaceData))
+            .OrderByDescending(e => e.EventDate).ThenBy(e => e.Name).ToList();
+
+    public static string DescribeHistory(string trackId, IEnumerable<RaceDayEventDefinition> events, bool includeMains)
+    {
+        var all = events.ToList();
+        var assigned = all.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase)).ToList();
+        var sessions = assigned.SelectMany(e => e.Sessions).Where(HasSavedRaceData).ToList();
+        var qualifiers = sessions.Count(s => s.SessionType == SessionType.Qualifying);
+        var mains = sessions.Count(s => s.SessionType == SessionType.Race);
+        var unassigned = HistoricalAssignmentCandidates(trackId, all);
+        var missing = unassigned.Count(e => string.IsNullOrWhiteSpace(e.Track?.Id));
+        return $"{assigned.Count} assigned event(s), {qualifiers} completed qualifying race(s), {mains} completed main(s)" +
+            (includeMains ? "." : " (mains excluded by record settings).") +
+            $" {missing} historical event(s) without a venue; {unassigned.Count - missing} assigned to other venues.";
+    }
+
     private static IEnumerable<Performance> Performances(string trackId, IEnumerable<RaceDayEventDefinition> events,
         IReadOnlySet<string>? excluded = null, bool includeMains = true)
     {
@@ -52,12 +78,13 @@ public static class TrackRecords
                 laps.TryGetValue(car, out var last);
                 results.TryGetValue(car, out var row);
                 entrants.TryGetValue(car, out var entrant);
-                if (row?.Status == "DNF") continue;
+                if (row?.Status is "DNF" or "DQ" or "DNS") continue;
                 int count = row?.Laps ?? last?.LapNumber ?? 0;
                 TimeSpan? time = last?.Elapsed;
-                if (time is null && row is not null)
+                if ((time is null || time <= TimeSpan.Zero || last?.LapNumber != count) && row is not null)
                 {
-                    var parts = row.TotalTime.Split(':');
+                    time = null; // A mismatched lap's elapsed time is not the saved result's time.
+                    var parts = (row.TotalTime ?? "").Split(':');
                     double seconds = 0;
                     bool valid = true;
                     foreach (var part in parts)

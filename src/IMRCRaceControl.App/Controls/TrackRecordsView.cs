@@ -24,6 +24,8 @@ public sealed partial class TrackRecordsView : UserControl
     private Func<bool> _includeMains = () => false;
     private Func<bool> _onlineTrackConfigured = () => false;
     private readonly Button _showOnlineTrack = new() { Content="SHOW ONLINE TRACK", Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
+    private readonly Button _assignHistory = new() { Content="ASSIGN HISTORICAL EVENTS", Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
+    private Action? _assignHistoricalEvents;
     private RaceReport? _report;
     private bool _refreshing;
     // Cache the ranked records per venue. Changing the class filter or print
@@ -63,7 +65,7 @@ public sealed partial class TrackRecordsView : UserControl
         }
         Field("Track / venue",_tracks); Field("Class",_classes); Field("Top per class",_count);
         var refresh=new Button { Content="REFRESH", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
-        filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
+        filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); filters.Children.Add(_assignHistory); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
         top.Children.Add(_status);
         _recordScroll.Content=_records;
         root.Children.Add(_recordScroll);
@@ -71,15 +73,16 @@ public sealed partial class TrackRecordsView : UserControl
         _classes.SelectionChanged+=(_,_)=>Render(); _count.TextChanged+=(_,_)=>Render(); refresh.Click+=(_,_)=>Refresh();
         Loaded+=(_,_)=> { if (_tracks.Items.Count == 0) Refresh(); };
         _print.Click+=(_,_)=> { if(_report is not null) new ReportPrintDialog(_report) { Owner=Window.GetWindow(this) }.ShowDialog(); };
+        _assignHistory.Click+=(_,_)=>_assignHistoricalEvents?.Invoke();
         _showOnlineTrack.Click+=(_,_)=> { if(_source is null) return; var home=_source().Track;
             _tracks.SelectedItem=_tracks.Items.Cast<TrackProfile>().FirstOrDefault(t=>SameTrack(t.Id,home.Id)); Refresh(); };
     
     }
     private static bool SameTrack(string? a, string? b) => string.Equals(a,b,StringComparison.OrdinalIgnoreCase);
     private static string ShortId(string id) => id.Length>8 ? id[^8..] : id;
-    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source, Func<bool>? includeMains = null, Func<bool>? onlineTrackConfigured = null)
+    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source, Func<bool>? includeMains = null, Func<bool>? onlineTrackConfigured = null, Action? assignHistoricalEvents = null)
     {
-        _source=source; _includeMains=includeMains ?? (() => false); _onlineTrackConfigured=onlineTrackConfigured ?? (() => false); Refresh();
+        _source=source; _includeMains=includeMains ?? (() => false); _onlineTrackConfigured=onlineTrackConfigured ?? (() => false); _assignHistoricalEvents=assignHistoricalEvents; Refresh();
     }
     public void Refresh()
     {
@@ -141,15 +144,19 @@ public sealed partial class TrackRecordsView : UserControl
             .Select(c => new TrackRecordClass(c.Id,c.Name,c.Color,c.Records.Take(count).ToList(),c.Format))
             .ToList();
         _report=TrackRecords.Report(track.Name,classes,count); _print.IsEnabled=classes.Count>0;
-        var unassigned=data.Events.Count(e=>e.Track is null && e.Sessions.Any(s=>s.ProgressStatus==EventSessionStatus.Completed));
+        var candidates = TrackRecords.HistoricalAssignmentCandidates(data.Track.Id, data.Events);
         var onlineConfigured = _onlineTrackConfigured();
         var viewingOnlineTrack = SameTrack(track.Id,data.Track.Id);
         _showOnlineTrack.Visibility=onlineConfigured && !viewingOnlineTrack ? Visibility.Visible : Visibility.Collapsed;
+        _assignHistory.Visibility = _assignHistoricalEvents is not null && !string.IsNullOrWhiteSpace(data.Track.Name) && candidates.Count > 0
+            ? Visibility.Visible : Visibility.Collapsed;
         _status.Text=$"{(string.IsNullOrWhiteSpace(track.Name)?"Your track":track.Name)} • {data.Events.Count(e => SameTrack(e.Track?.Id,track.Id)):N0} events • {classes.Sum(c=>c.Records.Count)} records • Top 3 shown per class • Top {count} available for print/PDF"+
             (onlineConfigured ? viewingOnlineTrack
                 ? $"\nIMRC Live: {GetRecords(track,data,Math.Max(count,3)).Sum(c=>Math.Min(3,c.Records.Count))} podium record(s) for registered venue {data.Track.Name} (ID …{ShortId(data.Track.Id)}), regardless of the class or print filter."
                 : $"\nLocal historical venue (ID …{ShortId(track.Id)}). IMRC Live publishes only {data.Track.Name} (ID …{ShortId(data.Track.Id)}). Select SHOW ONLINE TRACK to see its records." : "")+
-            (unassigned>0 ? $"\n{unassigned} event(s) have no track assigned. For older LiveTime imports, reimport Events & races from the original backup to restore venue links without duplicating races. For other events, assign a track in Track Details." : "");
+            "\n" + TrackRecords.DescribeHistory(track.Id,data.Events,_includeMains()) +
+            (candidates.Count > 0 && _assignHistoricalEvents is not null
+                ? $"\nUse ASSIGN HISTORICAL EVENTS to link only results that actually belong to {data.Track.Name}." : "");
         if(classes.Count==0) _records.Children.Add(new TextBlock { Text="No completed races recorded at this track yet.", TextWrapping=TextWrapping.Wrap });
         foreach(var c in classes)
         {

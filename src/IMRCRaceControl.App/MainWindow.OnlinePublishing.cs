@@ -321,7 +321,7 @@ public partial class MainWindow
     }
     private async Task PublishOnlineAsync(bool force = false)
     {
-        if (_onlinePanel is null || _onlineBusy || _onlinePolicySaving || _closing || !_settings.OnlinePublishing.Enabled) return;
+        if (_onlinePanel is null || _onlineBusy || _onlinePolicySaving || _assigningHistoricalTrack || _closing || !_settings.OnlinePublishing.Enabled) return;
         var settings = _settings.OnlinePublishing;
         var now = DateTimeOffset.UtcNow;
         if (!settings.IsConfiguredForTrack(_settings.Track.Id)) return;
@@ -419,12 +419,11 @@ public partial class MainWindow
                 _settings.Track.Id, records, _onlineCancel.Token, force: resend);
             if (count == 0)
             {
-                var assigned = Events.Count(e=>string.Equals(e.Track?.Id,_settings.Track.Id,StringComparison.OrdinalIgnoreCase));
-                var trackId = _settings.Track.Id;
+                 var trackId = _settings.Track.Id;
                 var shortId = trackId.Length>8 ? trackId[^8..] : trackId;
                 TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}). " +
-                    $"{assigned} assigned event(s); the website records collection is empty. " +
-                    "Open Track Records and select the registered venue; assign results to it only if they belong to this track.";
+                    TrackRecords.DescribeHistory(_settings.Track.Id, Events, _settings.AllowMainsTrackRecords) +
+                    " The website records collection is empty. Open Track Records → ASSIGN HISTORICAL EVENTS if those events belong to this venue.";
             }
             else
                 TrackRecordsSyncStatus.Text = (changed ? $"Track records synchronized at {DateTime.Now:t}. " :

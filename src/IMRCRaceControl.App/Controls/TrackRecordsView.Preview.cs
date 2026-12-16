@@ -60,7 +60,12 @@ public sealed partial class TrackRecordsView
         var home = new TrackProfile { Name="Registered test track" };
         var history = new List<RaceDayEventDefinition> { ev };
         var onlineView = new TrackRecordsView();
-        onlineView.Configure(()=>(home,new[] { track },history,classes), onlineTrackConfigured:()=>true);
+        var assignmentClicked=false;
+        onlineView.Configure(()=>(home,new[] { track },history,classes), onlineTrackConfigured:()=>true, assignHistoricalEvents:()=>assignmentClicked=true);
+        if (onlineView._assignHistory.Visibility != Visibility.Visible || !onlineView._status.Text.Contains("assigned to other venues"))
+            throw new InvalidDataException("Missing historical assignment action or venue diagnostics.");
+        onlineView._assignHistory.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        if (!assignmentClicked) throw new InvalidDataException("Historical event assignment action not wired.");
         if ((onlineView._tracks.SelectedItem as TrackProfile)?.Id != home.Id ||
             !onlineView._status.Text.Contains("0 podium record(s)") ||
             onlineView._showOnlineTrack.Visibility != Visibility.Collapsed)
@@ -73,6 +78,6 @@ public sealed partial class TrackRecordsView
         if ((onlineView._tracks.SelectedItem as TrackProfile)?.Id != home.Id ||
             !onlineView._status.Text.Contains("0 podium record(s)"))
             throw new InvalidDataException("Show online track did not select registered venue.");
-        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default and local historical venue distinction.");
+        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic.");
     }
 }
