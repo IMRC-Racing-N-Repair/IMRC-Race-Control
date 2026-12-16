@@ -342,7 +342,7 @@ public partial class MainWindow
                 var resend = _manualRecords;
                 _manualRecords = false;
                 await PublishTrackRecordsAsync(settings, publisher, key, resend);
-                if (!settings.Enabled || _onlinePolicySaving || _closing || WebsiteLimitBlocked() ||
+                if (!settings.Enabled || _onlinePolicySaving || _assigningHistoricalTrack || _closing || WebsiteLimitBlocked() ||
                     !ReferenceEquals(publisher, GetPublisher(_settings.OnlinePublishing))) return;
             }
             if (snapshotDue)
@@ -357,7 +357,7 @@ public partial class MainWindow
                 if (publisher.PendingCount > 0)
                 {
                     SetOnlineTransferring(true);
-                    await publisher.FlushAsync(settings.BaseUrl, settings.OnlineTrackId, key, _onlineCancel.Token, () => _settings.OnlinePublishing.Enabled && !_onlinePolicySaving);
+                    await publisher.FlushAsync(settings.BaseUrl, settings.OnlineTrackId, key, _onlineCancel.Token, () => _settings.OnlinePublishing.Enabled && !_onlinePolicySaving && !_assigningHistoricalTrack);
                     if (!settings.Enabled) return;
                     _onlineConnected = true; _onlineConnectionFailed = false;
                     SetOnlineStatus($"Published at {DateTime.Now:T}. {capture.Documents.Count} event/Series records checked. " +
@@ -374,11 +374,11 @@ public partial class MainWindow
                     SetOnlineStatus("Connected. " + UploadModeDescription(settings));
                 }
                 _onlineSchedule.Succeeded();
-                if (_onlineConnected && settings.Enabled && !_onlinePolicySaving)
+                if (_onlineConnected && settings.Enabled && !_onlinePolicySaving && !_assigningHistoricalTrack)
                     await RefreshPublicTrackPageAsync(settings, publisher);
                 SetOnlineTransferring(false);
             }
-            if (_onlineConnected && !_onlinePolicySaving && settings.CanPublishPractice(_settings.Track.Id) && archiveDue && !WebsiteLimitBlocked())
+            if (_onlineConnected && !_onlinePolicySaving && !_assigningHistoricalTrack && settings.CanPublishPractice(_settings.Track.Id) && archiveDue && !WebsiteLimitBlocked())
                 await PublishPracticeArchiveAsync(settings,publisher,key);
 
         }
@@ -411,18 +411,19 @@ public partial class MainWindow
         try
         {
             TrackRecordsSyncStatus.Text = "Checking track records…";
+            var layout = TrackRecords.PeriodOn(_settings.Track,TrackRecords.TodayAt(_settings.Track));
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
-                includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
+                includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords, from:layout.From, through:layout.Through);
             var count = records.Sum(group => group.Records.Count);
-            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name}.";
+            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name} • {layout.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token, force: resend);
             if (count == 0)
             {
                  var trackId = _settings.Track.Id;
                 var shortId = trackId.Length>8 ? trackId[^8..] : trackId;
-                TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}). " +
-                    TrackRecords.DescribeHistory(_settings.Track.Id, Events, _settings.AllowMainsTrackRecords) +
+                TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}) • {layout.Name} ({layout.DateLabel}). " +
+                    TrackRecords.DescribeHistory(_settings.Track.Id, Events, _settings.AllowMainsTrackRecords,layout.From,layout.Through) +
                     " The website records collection is empty. Open Track Records → ASSIGN HISTORICAL EVENTS if those events belong to this venue.";
             }
             else
@@ -458,7 +459,7 @@ public partial class MainWindow
         {
             // Legacy sessions had no venue assignment. Assign once to the
             // authenticated home venue; never change sessions tagged to another track.
-            if (_onlinePolicySaving || !settings.CanPublishPractice(_settings.Track.Id) || !_onlineConnected) return;
+            if (_onlinePolicySaving || _assigningHistoricalTrack || !settings.CanPublishPractice(_settings.Track.Id) || !_onlineConnected) return;
             var scope = PracticeArchiveScope(settings);
             if (settings.PracticeArchiveScope != scope)
             {
@@ -468,7 +469,7 @@ public partial class MainWindow
                 try { await CaptureAndSaveSettingsAsync(reportFailureToCaller: true); }
                 catch { settings.PracticeArchiveScope = previous; throw; }
             }
-            if (_onlinePolicySaving || !settings.CanPublishPractice(_settings.Track.Id)) return;
+            if (_onlinePolicySaving || _assigningHistoricalTrack || !settings.CanPublishPractice(_settings.Track.Id)) return;
             var rows=await _practiceHistoryService.LoadArchiveCandidatesAsync(_settings.Track.Id,publisher.PracticeArchiveDelivered);
             if(rows.Count==0){_onlinePanel!.OnlinePracticeArchiveStatusText.Text=$"Practice history synchronized. {publisher.PracticeArchiveDelivered.Count} sessions acknowledged.";return;}
             var sessions=new List<System.Text.Json.JsonElement>();
@@ -478,7 +479,7 @@ public partial class MainWindow
                 if(laps.Count!=row.LapCount)throw new InvalidOperationException("A saved practice session has incomplete lap history. It remains local.");
                 sessions.Add(OnlineSnapshotBuilder.CapturePracticeArchive(row,laps));
             }
-            if (_onlinePolicySaving || !settings.CanPublishPractice(_settings.Track.Id)) return;
+            if (_onlinePolicySaving || _assigningHistoricalTrack || !settings.CanPublishPractice(_settings.Track.Id)) return;
             SetOnlineTransferring(true);
             await publisher.UploadPracticeArchiveAsync(settings.BaseUrl,settings.OnlineTrackId,key,_settings.Track.Id,sessions,_onlineCancel.Token, practicePaused: settings.PracticeUploadsPaused);
             _onlinePanel!.OnlinePracticeArchiveStatusText.Text=$"Practice history: {publisher.PracticeArchiveDelivered.Count} sessions acknowledged. Checking for more saved sessions.";

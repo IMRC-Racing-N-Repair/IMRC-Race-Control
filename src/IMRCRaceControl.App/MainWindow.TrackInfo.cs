@@ -12,7 +12,7 @@ public partial class MainWindow
     private void LoadTrackInfo()
     {
         TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks, Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords,
-            () => _settings.OnlinePublishing.IsConfiguredForTrack(_settings.Track.Id), AssignHistoricalTrackEvents);
+            () => _settings.OnlinePublishing.IsConfiguredForTrack(_settings.Track.Id), AssignHistoricalTrackEvents, ManageTrackLayouts);
         var track = _settings.Track;
         TrackIdText.Text = track.Id;
         LoadStreamFields();
@@ -72,6 +72,8 @@ public partial class MainWindow
             await CaptureAndSaveSettingsAsync(reportFailureToCaller: true);
             TrackRecordsPanel.Refresh();
             TrackSaveStatusText.Text = $"Saved {track.Name}. New events will use this track.";
+            if (TrackRecords.HistoricalAssignmentCandidates(track.Id,Events).Count>0)
+                TrackSaveStatusText.Text += " For races imported before configuring this venue, use Track Records → Assign Historical Events.";
         }
         catch (Exception ex)
         {
@@ -119,7 +121,13 @@ public partial class MainWindow
             .Select(g=>(Id:(string?)g.Key, Label:g.First().Venue + (g.Key.Length == 0 ? "" : " (…" + g.Key.Substring(Math.Max(0,g.Key.Length-8)) + ")")))).ToList();
         // Tuple fields are not WPF properties; use explicit display strings.
          filter.ItemsSource = choices.Select(c=>c.Label).ToList(); filter.SelectedIndex=0;
-        header.Children.Add(filter);
+        var dateFilters=new WrapPanel();
+        dateFilters.Children.Add(filter);
+        var fromDate=new DatePicker {Width=125,Margin=new Thickness(8,0,4,0)};
+        var throughDate=new DatePicker {Width=125,Margin=new Thickness(8,0,0,0)};
+        dateFilters.Children.Add(new TextBlock {Text="From",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});dateFilters.Children.Add(fromDate);
+        dateFilters.Children.Add(new TextBlock {Text="Through",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,0,0)});dateFilters.Children.Add(throughDate);
+        header.Children.Add(dateFilters);
         var actions = new WrapPanel { HorizontalAlignment=HorizontalAlignment.Right, Margin=new Thickness(0,12,0,0) };
         DockPanel.SetDock(actions,Dock.Bottom); root.Children.Add(actions);
         var selectAll = new Button { Content="SELECT ALL SHOWN", Margin=new Thickness(0,0,8,0) };
@@ -136,12 +144,16 @@ public partial class MainWindow
         Column("QUALS",nameof(HistoricalTrackRow.Qualifiers),75);
         Column("MAINS",nameof(HistoricalTrackRow.Mains),75);
         root.Children.Add(grid);
-        filter.SelectionChanged += (_,_) =>
+        void ApplyFilters()
         {
             var id = choices[Math.Max(0,filter.SelectedIndex)].Id;
             grid.UnselectAll();
-            grid.ItemsSource = candidates.Where(r=>id is null || string.Equals(r.VenueId,id,StringComparison.OrdinalIgnoreCase)).ToList();
-        };
+            grid.ItemsSource = candidates.Where(r=>(id is null || string.Equals(r.VenueId,id,StringComparison.OrdinalIgnoreCase)) &&
+                TrackRecords.InDateRange(r.Event.EventDate,fromDate.SelectedDate,throughDate.SelectedDate)).ToList();
+        }
+        filter.SelectionChanged += (_,_) => ApplyFilters();
+        fromDate.SelectedDateChanged += (_,_)=>ApplyFilters();
+        throughDate.SelectedDateChanged += (_,_)=>ApplyFilters();
         grid.SelectionChanged += (_,_) => { assign.IsEnabled=grid.SelectedItems.Count>0; assign.Content=$"ASSIGN SELECTED ({grid.SelectedItems.Count})"; };
         selectAll.Click += (_,_) => grid.SelectAll();
         assign.Click += (_,_) => { if(grid.SelectedItems.Count>0) dialog.DialogResult=true; };
@@ -150,10 +162,10 @@ public partial class MainWindow
         if (chosen.Count == 0 || MessageBox.Show(this,
             $"Assign {chosen.Count} selected historical event(s) to {track.Name}? Their original race data will be retained, but their stored venue will change. Only confirm if these races were run at this track.",
             "Confirm track history assignment", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        if (_onlineBusy || _resultAutoSaveInProgress || _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive ||
+        if (_onlinePolicySaving || _onlineConnecting || _resultAutoSaveInProgress || _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive ||
             !ReferenceEquals(track,_settings.Track))
         {
-            MessageBox.Show(this,"Wait until the current race, upload or track settings change has finished and try again.","Track history");
+            MessageBox.Show(this,"Finish the current race, connection test or track settings change first.","Track history");
             return;
         }
 
@@ -164,6 +176,13 @@ public partial class MainWindow
         var previous = chosen.Select(e=>(Event:e, Track:e.Track)).ToList();
         try
         {
+            // Stop the automatic timer from beginning another upload. Drain the
+            // one already running before editing event objects; do not require
+            // the operator to race the one-second publishing timer.
+            TrackSaveStatusText.Text="Waiting for any current website upload to finish…";
+            FooterStatusText.Text="Saving track history; website publishing will resume automatically.";
+            TrackRecordsSyncStatus.Text="Saving historical event assignments; publishing will resume automatically.";
+            await WaitForTrackHistoryUploadAsync();
             // Backup before altering venue metadata; retain all laps and results.
             if (!_previewOnly)
                 await DataProtectionService.BackupAsync(_database.DatabasePath, ApplicationDataPaths.BackupDirectory, force:true);
@@ -178,16 +197,127 @@ public partial class MainWindow
         {
             foreach (var item in previous) item.Event.Track=item.Track;
             failure=ex;
+            TrackRecordsSyncStatus.Text="Historical assignment was not saved. Website publishing will resume.";
         }
         finally { _assigningHistoricalTrack=false; IsEnabled=true; }
         TrackRecordsPanel.Refresh();
         if (saved)
         {
             TrackSaveStatusText.Text=$"Assigned {chosen.Count} historical event(s) to {track.Name}.";
+            FooterStatusText.Text=TrackSaveStatusText.Text;
             // The regular publishing timer sends changed records after the database save.
             QueueAssignedTrackRecords();
         }
         else MessageBox.Show(this,$"Historical track assignment could not be saved: {failure?.Message}","Save failed");
+    }
+
+    private async void ManageTrackLayouts()
+    {
+        var track=_settings.Track;
+        if (_assigningHistoricalTrack || string.IsNullOrWhiteSpace(track.Name) || _resultAutoSaveInProgress ||
+            _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive)
+        {
+            MessageBox.Show(this,"Save track details and finish the current timing session before changing layouts.","Track layouts");
+            return;
+        }
+        var drafts=(track.RecordLayouts ?? []).OrderBy(x=>x.EffectiveDate.Date).ToList();
+        var dialog=new Window { Owner=this, Title="Track layouts", Width=620, Height=490, MinWidth=480, MinHeight=390,
+            WindowStartupLocation=WindowStartupLocation.CenterOwner };
+        dialog.SetResourceReference(BackgroundProperty,"PageBrush"); dialog.SetResourceReference(ForegroundProperty,"TextBrush");
+        var root=new DockPanel { Margin=new Thickness(16) }; dialog.Content=root;
+        var top=new StackPanel(); DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
+        top.Children.Add(new TextBlock { Text=$"Layout history — {track.Name}", FontSize=20,FontWeight=FontWeights.Bold });
+        top.Children.Add(new TextBlock { Text="A layout starts on its effective date and ends the day before the next layout. All earlier races remain on the original layout. IMRC Live publishes the current layout only; older layouts remain available on this computer.",
+            TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10) });
+        var grid=new DataGrid { AutoGenerateColumns=false,IsReadOnly=true,CanUserAddRows=false,CanUserDeleteRows=false,
+            SelectionMode=DataGridSelectionMode.Single,SelectionUnit=DataGridSelectionUnit.FullRow,ItemsSource=drafts };
+        grid.Columns.Add(new DataGridTextColumn { Header="LAYOUT",Binding=new Binding(nameof(TrackRecordLayout.Name)),Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
+        grid.Columns.Add(new DataGridTextColumn { Header="EFFECTIVE DATE",Binding=new Binding(nameof(TrackRecordLayout.EffectiveDate)){StringFormat="MM/dd/yyyy"},Width=150 });
+        var edit=new StackPanel { Margin=new Thickness(0,12,0,0) }; DockPanel.SetDock(edit,Dock.Bottom); root.Children.Add(edit);
+        var inputs=new WrapPanel(); edit.Children.Add(inputs);
+        var name=new TextBox { Width=230,Margin=new Thickness(0,0,8,0) };
+        var date=new DatePicker { Width=145,SelectedDate=TrackRecords.TodayAt(track) };
+        void Field(string label,FrameworkElement input)
+        {
+            var group=new StackPanel(); group.Children.Add(new TextBlock {Text=label});group.Children.Add(input);inputs.Children.Add(group);
+        }
+        Field("Layout name",name); Field("Effective date (inclusive)",date);
+        var message=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,4) };edit.Children.Add(message);
+        var buttons=new WrapPanel(); edit.Children.Add(buttons);
+        var add=new Button {Content="ADD / UPDATE",Margin=new Thickness(0,0,6,0)};
+        var remove=new Button {Content="REMOVE BOUNDARY",IsEnabled=false,Margin=new Thickness(0,0,6,0)};
+        var fresh=new Button {Content="NEW",Margin=new Thickness(0,0,6,0)};
+        var save=new Button {Content="SAVE",IsDefault=true,Margin=new Thickness(0,0,6,0)};
+        var cancel=new Button {Content="CANCEL",IsCancel=true};
+        buttons.Children.Add(add);buttons.Children.Add(remove);buttons.Children.Add(fresh);buttons.Children.Add(save);buttons.Children.Add(cancel);
+        root.Children.Add(grid);
+        string? editingId=null;
+        void RefreshDrafts()
+        {
+            grid.ItemsSource=null;grid.ItemsSource=drafts.OrderBy(x=>x.EffectiveDate.Date).ToList();
+            editingId=null;remove.IsEnabled=false;name.Clear();date.SelectedDate=TrackRecords.TodayAt(track);
+        }
+        grid.SelectionChanged+=(_,_)=>{
+            var selected=grid.SelectedItem as TrackRecordLayout;
+            editingId=selected?.Id;remove.IsEnabled=selected is not null;
+            if(selected is not null){name.Text=selected.Name;date.SelectedDate=selected.EffectiveDate.Date;}
+        };
+        fresh.Click+=(_,_)=>{grid.UnselectAll();editingId=null;remove.IsEnabled=false;name.Clear();date.SelectedDate=TrackRecords.TodayAt(track);};
+        add.Click+=(_,_)=>{
+            var nextName=name.Text.Trim();
+            if (nextName.Length == 0 || date.SelectedDate is not DateTime effective || effective.Date<=DateTime.MinValue.Date)
+            {message.Text="Enter a layout name and a valid effective date.";return;}
+            if (drafts.Any(x=>x.Id!=editingId && x.EffectiveDate.Date==effective.Date))
+            {message.Text="Only one layout can start on a given date.";return;}
+            var id=editingId ?? Guid.NewGuid().ToString("N");
+            drafts.RemoveAll(x=>x.Id==id);
+            drafts.Add(new(id,nextName,effective.Date));
+            RefreshDrafts();message.Text="Layout staged. Save to apply.";
+        };
+        remove.Click+=(_,_)=>{
+            if(editingId is null)return;
+            drafts.RemoveAll(x=>x.Id==editingId);
+            RefreshDrafts();message.Text="Boundary removed from the draft. Race results are retained.";
+        };
+        save.Click+=(_,_)=>{
+            var selected=drafts.FirstOrDefault(x=>x.Id==editingId);
+            if ((!string.IsNullOrWhiteSpace(name.Text) && selected is null) ||
+                (selected is not null && (selected.Name!=name.Text.Trim() || selected.EffectiveDate.Date!=date.SelectedDate?.Date)))
+            {message.Text="Click ADD / UPDATE to include the edited layout before saving, or click NEW to clear the input.";return;}
+            dialog.DialogResult=true;
+        };
+        if (dialog.ShowDialog()!=true) return;
+        var updated=drafts.OrderBy(x=>x.EffectiveDate.Date).ToList();
+        if (updated.SequenceEqual((track.RecordLayouts ?? []).OrderBy(x=>x.EffectiveDate.Date))) return;
+        if (MessageBox.Show(this,"Save the layout dates? This changes which records count toward each layout. Original race results and the venue ID will not change. Online records will reflect the current layout.",
+            "Confirm layout history",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+        if (_assigningHistoricalTrack || _onlinePolicySaving || _onlineConnecting || _resultAutoSaveInProgress ||
+            _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive || !ReferenceEquals(track,_settings.Track)) return;
+        var next=track.Snapshot();next.RecordLayouts=updated;
+        _assigningHistoricalTrack=true;IsEnabled=false;
+        Exception? error=null;
+        try
+        {
+            await WaitForTrackHistoryUploadAsync();
+            if (!_previewOnly) await DataProtectionService.BackupAsync(_database.DatabasePath,ApplicationDataPaths.BackupDirectory,force:true);
+            if (_closing || _resultAutoSaveInProgress || _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive)
+                throw new InvalidOperationException("Timing is active. No layout changes saved.");
+            _settings.Track=next;
+            await CaptureAndSaveSettingsAsync(reportFailureToCaller:true);
+        }
+        catch(Exception ex){_settings.Track=track;error=ex;}
+        finally{_assigningHistoricalTrack=false;IsEnabled=true;}
+        TrackRecordsPanel.Refresh(selectCurrentLayout:true);
+        if(error is null) { QueueAssignedTrackRecords(); FooterStatusText.Text="Track layout history saved."; }
+        else MessageBox.Show(this,$"Could not save layout history: {error.Message}","Track layouts");
+    }
+
+    private async Task WaitForTrackHistoryUploadAsync()
+    {
+        var deadline=DateTimeOffset.UtcNow.AddSeconds(60);
+        while (_onlineBusy && !_closing && DateTimeOffset.UtcNow < deadline) await Task.Delay(100);
+        if (_onlineBusy || _closing)
+            throw new InvalidOperationException("The website upload is still finishing. No venue changes were saved; try again shortly.");
     }
 
     private void QueueAssignedTrackRecords()

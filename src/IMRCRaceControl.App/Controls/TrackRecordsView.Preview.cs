@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using IMRCRaceControl.Dialogs;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Core;
 using IMRCRaceControl.Services;
 
 namespace IMRCRaceControl.Controls;
@@ -38,6 +39,12 @@ public sealed partial class TrackRecordsView
             var view=new TrackRecordsView();view.Configure(()=>(track,Array.Empty<TrackProfile>(),new List<RaceDayEventDefinition>{ev},classes));
             var window=new Window { Width=900,Height=740,Content=view };window.Show();window.UpdateLayout();
             if(view._report?.Sections.Count!=2 || view._report.Sections.Any(s=>s.Rows.Count!=10))throw new InvalidDataException("Track records did not default to all classes/top ten.");
+            view._fromDate.SelectedDate=ev.EventDate.AddDays(1);
+            if(view._report.Sections.Any(x=>x.Rows.Count!=0))throw new InvalidDataException("Date filter did not exclude prior events.");
+            view._fromDate.SelectedDate=ev.EventDate;
+            view._throughDate.SelectedDate=ev.EventDate;
+            if(view._report.Sections.Any(x=>x.Rows.Count!=10))throw new InvalidDataException("Inclusive date filter failed.");
+            view._fromDate.SelectedDate=null;view._throughDate.SelectedDate=null;
             view._count.Text="5";
             if(view._report.Sections.Any(s=>s.Rows.Count!=5))throw new InvalidDataException("Track records top five did not update immediately.");
             window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout();
@@ -78,6 +85,19 @@ public sealed partial class TrackRecordsView
         if ((onlineView._tracks.SelectedItem as TrackProfile)?.Id != home.Id ||
             !onlineView._status.Text.Contains("0 podium record(s)"))
             throw new InvalidDataException("Show online track did not select registered venue.");
-        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic.");
+        var historical=new RaceDayEventDefinition {Track=home,EventDate=ev.EventDate,Name="Original layout race",Sessions=ev.Sessions};
+        history.Add(historical);
+        home.RecordLayouts=[new("new","New layout",ev.EventDate.AddDays(1))];
+        onlineView.Refresh(selectCurrentLayout:true);
+        // A date in the past is used here so the current layout must be new.
+        if(TrackRecords.TodayAt(home)>=ev.EventDate.AddDays(1))
+        {
+            if((onlineView._layouts.SelectedItem as TrackRecordPeriod)?.Id!="new" || !onlineView._status.Text.Contains("0 podium record(s)"))
+                throw new InvalidDataException("New layout default did not isolate history.");
+            onlineView._layouts.SelectedItem=onlineView._layouts.Items.Cast<TrackRecordPeriod>().Single(x=>x.Id=="original");
+            if(onlineView._report.Sections.Sum(x=>x.Rows.Count)==0 || !onlineView._status.Text.Contains("0 podium record(s)"))
+                throw new InvalidDataException("Previous layout is not browsable or local selection altered online count.");
+        }
+        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic; inclusive date filters and previous layout browsing.");
     }
 }

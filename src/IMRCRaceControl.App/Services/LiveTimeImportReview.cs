@@ -72,13 +72,21 @@ internal static class LiveTimeReviewedHistory
         IgnoreCase.Equals(LiveTimeImportReview.NameKey(a),LiveTimeImportReview.NameKey(b));
 
     internal static (List<TrackProfile> NewTracks, Dictionary<string,TrackProfile?> TrackMap) Tracks(
-        LiveTimeImportSource source, IReadOnlySet<string> selected, IEnumerable<TrackProfile> existing, LiveTimeImportReview review)
+        LiveTimeImportSource source, IReadOnlySet<string> selected, IEnumerable<TrackProfile> existing, LiveTimeImportReview review, TrackProfile? assignTo = null)
     {
         var known = existing.DistinctBy(t => t.Id, IgnoreCase).ToList();
         var added = new List<TrackProfile>();
         var map = new Dictionary<string,TrackProfile?>(IgnoreCase);
         foreach (var track in source.Venues.Where(v => selected.Contains(v.Id)).Select(v => v.Track).OfType<TrackProfile>())
         {
+            // Explicit operator choice is independent of the source venue name/ID.
+            // No physical-venue merge is inferred from a different name.
+            if (assignTo is not null)
+            {
+                map[track.Id] = assignTo;
+                review.Remember(track.Id,assignTo.Id);
+                continue;
+            }
             var direct = known.FirstOrDefault(t => IgnoreCase.Equals(t.Id,review.LinkedId(track.Id)));
             var matches = direct is not null ? [direct] : known.Where(t => SameName(t.Name,track.Name)).ToList();
             if (matches.Count == 0)
@@ -113,7 +121,7 @@ internal static class LiveTimeReviewedHistory
 
     internal static LiveTimeHistoryReview Events(LiveTimeImportSource source, IReadOnlyCollection<Guid> chosen,
         IReadOnlyList<RaceDayEventDefinition> existing, LiveTimeRosterPlan roster, IReadOnlyDictionary<string,TrackProfile?> tracks,
-        TrackProfile savedTrack, LiveTimeImportReview review)
+        TrackProfile savedTrack, LiveTimeImportReview review, bool assignToSavedTrack = false)
     {
         var result = new LiveTimeHistoryReview([],[]);
         if (chosen.Count == 0) return result;
@@ -123,6 +131,7 @@ internal static class LiveTimeReviewedHistory
         var incomingEvents = LiveTimeHistoryMerge.Preview(source,chosen,[],roster,includeLaps:true,savedTrack:savedTrack,trackMap:tracks);
         foreach (var incoming in incomingEvents)
         {
+            if (assignToSavedTrack) incoming.Track = savedTrack.Snapshot();
             var sourceId = incoming.Id;
             var direct = known.FirstOrDefault(e => IgnoreCase.Equals(e.Id,review.LinkedId(sourceId)));
             var sameRace = incoming.Sessions.Select(s => allRaceIds.GetValueOrDefault(s.Id)).OfType<RaceDayEventDefinition>().Distinct().ToList();
@@ -152,9 +161,9 @@ internal static class LiveTimeReviewedHistory
                         available.Add(race);
                         allRaceIds[race.Id] = target;
                     }
-                    var track = target.Track ?? prior?.Track ?? incoming.Track;
+                    var track = assignToSavedTrack ? savedTrack.Snapshot() : target.Track ?? prior?.Track ?? incoming.Track;
                     if (prior is not null) result.Updates.Remove(prior);
-                    if (planned.Count > 0 || target.Track is null && track is not null)
+                    if (planned.Count > 0 || !IgnoreCase.Equals(target.Track?.Id, track?.Id))
                         result.Updates.Add(new(target,track,planned));
                     continue;
                 }

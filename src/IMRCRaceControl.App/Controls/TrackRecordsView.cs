@@ -13,6 +13,13 @@ public sealed partial class TrackRecordsView : UserControl
 {
     private sealed record Choice(string? Id, string Name);
     private readonly ComboBox _tracks = new() { DisplayMemberPath=nameof(TrackProfile.Name), MinWidth=200, MaxWidth=320 };
+    private readonly ComboBox _layouts = new() { DisplayMemberPath=nameof(TrackRecordPeriod.Name), MinWidth=155, MaxWidth=280 };
+    private readonly DatePicker _fromDate = new() { Width=125, SelectedDateFormat=DatePickerFormat.Short };
+    private readonly DatePicker _throughDate = new() { Width=125, SelectedDateFormat=DatePickerFormat.Short };
+    private readonly Button _manageLayouts = new() { Content="MANAGE LAYOUTS", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8), Visibility=Visibility.Collapsed };
+    private Action? _editLayouts;
+    private int? _cachedOnlineCount;
+    private DateTime? _cachedFrom, _cachedThrough;
     private readonly ComboBox _classes = new() { DisplayMemberPath="Name", MinWidth=200, MaxWidth=320 };
     private readonly TextBox _count = new() { Text="10", Width=64, VerticalContentAlignment=VerticalAlignment.Center };
     private readonly StackPanel _records = new() { Background=Brushes.Transparent };
@@ -40,15 +47,53 @@ public sealed partial class TrackRecordsView : UserControl
         int count)
     {
         var wanted = Math.Max(10,count);
+        var (from,through) = SelectedDateRange();
+        if (_cachedFrom != from || _cachedThrough != through) _cachedRecords=null;
         if (_cachedRecords is null || _cachedCount < wanted ||
             !string.Equals(_cachedTrackId,track.Id,StringComparison.OrdinalIgnoreCase))
         {
             _cachedRecords = TrackRecords.Calculate(track,data.Events,data.Classes,wanted,
-                includeUnracedClasses:track.Id==data.Track.Id, includeMains:_includeMains());
+                includeUnracedClasses:track.Id==data.Track.Id, includeMains:_includeMains(), from:from, through:through);
+            _cachedFrom=from;
+            _cachedThrough=through;
             _cachedTrackId = track.Id;
             _cachedCount = wanted;
         }
         return _cachedRecords;
+    }
+
+    private (DateTime? From, DateTime? Through) SelectedDateRange()
+    {
+        var period=_layouts.SelectedItem as TrackRecordPeriod;
+        DateTime? from=period?.From, through=period?.Through;
+        if (_fromDate.SelectedDate is DateTime first && (from is null || first.Date>from.Value.Date)) from=first.Date;
+        if (_throughDate.SelectedDate is DateTime last && (through is null || last.Date<through.Value.Date)) through=last.Date;
+        return (from,through);
+    }
+
+    private void RefreshPeriods(bool selectCurrent)
+    {
+        if (_source is null) return;
+        var track=_tracks.SelectedItem as TrackProfile ?? _source().Track;
+        var prior=(_layouts.SelectedItem as TrackRecordPeriod)?.Id;
+        var periods=TrackRecords.LayoutPeriods(track).ToList();
+        var current=TrackRecords.PeriodOn(track,TrackRecords.TodayAt(track));
+        if (periods.Count>1) periods.Insert(0,new("all-layouts","All layouts (combined)",null,null));
+        _refreshing=true;
+        _layouts.ItemsSource=periods;
+        _layouts.SelectedItem=periods.FirstOrDefault(p=>p.Id==(selectCurrent ? current.Id : prior)) ??
+            periods.First(p=>p.Id==current.Id);
+        _refreshing=false;
+        RefreshClasses();
+    }
+
+    private int OnlineCount(TrackProfile track,(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes) data)
+    {
+        if (_cachedOnlineCount is int cached) return cached;
+        var period=TrackRecords.PeriodOn(track,TrackRecords.TodayAt(track));
+        var rows=TrackRecords.Calculate(track,data.Events,data.Classes,3,includeUnracedClasses:false,includeMains:_includeMains(),from:period.From,through:period.Through);
+        _cachedOnlineCount=rows.Sum(c=>c.Records.Count);
+        return _cachedOnlineCount.Value;
     }
 
     public TrackRecordsView()
@@ -56,41 +101,54 @@ public sealed partial class TrackRecordsView : UserControl
         var root = new DockPanel { Margin=new Thickness(18) }; Content=root;
         var top = new StackPanel(); DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
         top.Children.Add(new TextBlock { Text="TRACK RECORDS", FontSize=24, FontWeight=FontWeights.Bold });
-        top.Children.Add(new TextBlock { Text="Select a track to see and print its own records. Records use the best completed laps/time per driver, grouped by class and race duration or lap target.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
+        top.Children.Add(new TextBlock { Text="Records use each driver's best completed laps/time, grouped by class, race format and the selected layout/date range.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
         var filters = new WrapPanel(); top.Children.Add(filters);
         void Field(string title,FrameworkElement control)
         {
             var field=new StackPanel { Margin=new Thickness(0,0,12,8) };
             field.Children.Add(new TextBlock { Text=title, Margin=new Thickness(0,0,0,4) }); field.Children.Add(control); filters.Children.Add(field);
         }
-        Field("Track / venue",_tracks); Field("Class",_classes); Field("Top per class",_count);
+        Field("Track / venue",_tracks); Field("Track layout",_layouts); Field("From date",_fromDate); Field("Through date",_throughDate);
+        Field("Class",_classes); Field("Top per class",_count);
+        var clearDates=new Button { Content="CLEAR DATES",VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,8) };
+        clearDates.Click+=(_,_)=>{_refreshing=true;_fromDate.SelectedDate=null;_throughDate.SelectedDate=null;_refreshing=false;RefreshClasses();};
+        filters.Children.Add(clearDates);
         var refresh=new Button { Content="REFRESH", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
-        filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); filters.Children.Add(_assignHistory); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
+        filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); filters.Children.Add(_assignHistory); filters.Children.Add(_manageLayouts); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
         top.Children.Add(_status);
         _recordScroll.Content=_records;
         root.Children.Add(_recordScroll);
-        _tracks.SelectionChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
+        _tracks.SelectionChanged+=(_,_)=> { if (!_refreshing) { _cachedOnlineCount=null; RefreshPeriods(selectCurrent:true); } };
+        _layouts.SelectionChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
+        _fromDate.SelectedDateChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
+        _throughDate.SelectedDateChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
+        _fromDate.DateValidationError+=(_,e)=> { e.ThrowException=false; _status.Text="Enter a valid From date or leave it blank."; };
+        _throughDate.DateValidationError+=(_,e)=> { e.ThrowException=false; _status.Text="Enter a valid Through date or leave it blank."; };
+        _manageLayouts.Click+=(_,_)=>_editLayouts?.Invoke();
         _classes.SelectionChanged+=(_,_)=>Render(); _count.TextChanged+=(_,_)=>Render(); refresh.Click+=(_,_)=>Refresh();
         Loaded+=(_,_)=> { if (_tracks.Items.Count == 0) Refresh(); };
         _print.Click+=(_,_)=> { if(_report is not null) new ReportPrintDialog(_report) { Owner=Window.GetWindow(this) }.ShowDialog(); };
         _assignHistory.Click+=(_,_)=>_assignHistoricalEvents?.Invoke();
         _showOnlineTrack.Click+=(_,_)=> { if(_source is null) return; var home=_source().Track;
-            _tracks.SelectedItem=_tracks.Items.Cast<TrackProfile>().FirstOrDefault(t=>SameTrack(t.Id,home.Id)); Refresh(); };
+            _refreshing=true;_fromDate.SelectedDate=null;_throughDate.SelectedDate=null;
+            _tracks.SelectedItem=_tracks.Items.Cast<TrackProfile>().FirstOrDefault(t=>SameTrack(t.Id,home.Id));
+            _refreshing=false;Refresh(selectCurrentLayout:true); };
     
     }
     private static bool SameTrack(string? a, string? b) => string.Equals(a,b,StringComparison.OrdinalIgnoreCase);
     private static string ShortId(string id) => id.Length>8 ? id[^8..] : id;
-    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source, Func<bool>? includeMains = null, Func<bool>? onlineTrackConfigured = null, Action? assignHistoricalEvents = null)
+    public void Configure(Func<(TrackProfile Track,IReadOnlyList<TrackProfile> ImportedTracks,List<RaceDayEventDefinition> Events,List<ClassDefinition> Classes)> source, Func<bool>? includeMains = null, Func<bool>? onlineTrackConfigured = null, Action? assignHistoricalEvents = null, Action? editLayouts = null)
     {
-        _source=source; _includeMains=includeMains ?? (() => false); _onlineTrackConfigured=onlineTrackConfigured ?? (() => false); _assignHistoricalEvents=assignHistoricalEvents; Refresh();
+        _source=source; _includeMains=includeMains ?? (() => false); _onlineTrackConfigured=onlineTrackConfigured ?? (() => false); _assignHistoricalEvents=assignHistoricalEvents; _editLayouts=editLayouts; Refresh();
     }
-    public void Refresh()
+    public void Refresh(bool selectCurrentLayout=false)
     {
         if(_source is null) return;
         // Refresh is explicit: current race data may have changed since the
         // last snapshot. Ordinary tab navigation never clears this cache.
         _cachedTrackId = null;
         _cachedRecords = null;
+        _cachedOnlineCount=null;
         var data = _source();
         var previous = _tracks.SelectedItem as TrackProfile;
         var wasOnlyTrack = _tracks.Items.Count <= 1;
@@ -115,7 +173,7 @@ public sealed partial class TrackRecordsView : UserControl
         _tracks.ItemsSource = tracks;
         _tracks.SelectedItem = preferred;
         _refreshing = false;
-        RefreshClasses();
+        RefreshPeriods(selectCurrentLayout || previous is null || !SameTrack(previous.Id,preferred.Id));
     }
 
     private void RefreshClasses()
@@ -136,6 +194,8 @@ public sealed partial class TrackRecordsView : UserControl
         if(_refreshing || _source is null) return;
         _records.Children.Clear(); _report=null; _print.IsEnabled=false;
         if(!int.TryParse(_count.Text,out var count) || count<1) { _status.Text="Enter a whole number of at least 1 for the records per class."; return; }
+        if (_fromDate.SelectedDate is DateTime fromDate && _throughDate.SelectedDate is DateTime throughDate && fromDate.Date>throughDate.Date)
+        { _status.Text="From date must be before or equal to Through date."; return; }
         var data=_source();
         var track = _tracks.SelectedItem as TrackProfile ?? data.Track;
         var selectedClassId = (_classes.SelectedItem as Choice)?.Id;
@@ -143,18 +203,22 @@ public sealed partial class TrackRecordsView : UserControl
             .Where(c => selectedClassId is null || string.Equals(c.Id,selectedClassId,StringComparison.OrdinalIgnoreCase))
             .Select(c => new TrackRecordClass(c.Id,c.Name,c.Color,c.Records.Take(count).ToList(),c.Format))
             .ToList();
-        _report=TrackRecords.Report(track.Name,classes,count); _print.IsEnabled=classes.Count>0;
+        var period=_layouts.SelectedItem as TrackRecordPeriod ?? TrackRecords.PeriodOn(track,TrackRecords.TodayAt(track));
+        var (from,through)=SelectedDateRange();
+        var filteredPeriod=new TrackRecordPeriod(period.Id,period.Name,from,through);
+        _report=TrackRecords.Report($"{track.Name} • {period.Name} • {filteredPeriod.DateLabel}",classes,count); _print.IsEnabled=classes.Count>0;
         var candidates = TrackRecords.HistoricalAssignmentCandidates(data.Track.Id, data.Events);
         var onlineConfigured = _onlineTrackConfigured();
         var viewingOnlineTrack = SameTrack(track.Id,data.Track.Id);
         _showOnlineTrack.Visibility=onlineConfigured && !viewingOnlineTrack ? Visibility.Visible : Visibility.Collapsed;
+        _manageLayouts.Visibility=_editLayouts is not null && viewingOnlineTrack && !string.IsNullOrWhiteSpace(data.Track.Name) ? Visibility.Visible : Visibility.Collapsed;
         _assignHistory.Visibility = _assignHistoricalEvents is not null && !string.IsNullOrWhiteSpace(data.Track.Name) && candidates.Count > 0
             ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text=$"{(string.IsNullOrWhiteSpace(track.Name)?"Your track":track.Name)} • {data.Events.Count(e => SameTrack(e.Track?.Id,track.Id)):N0} events • {classes.Sum(c=>c.Records.Count)} records • Top 3 shown per class • Top {count} available for print/PDF"+
+        _status.Text=$"{(string.IsNullOrWhiteSpace(track.Name)?"Your track":track.Name)} • {period.Name} • {filteredPeriod.DateLabel} • {data.Events.Count(e => SameTrack(e.Track?.Id,track.Id) && TrackRecords.InDateRange(e.EventDate,from,through)):N0} events • {classes.Sum(c=>c.Records.Count)} records • Top 3 shown per class • Top {count} available for print/PDF"+
             (onlineConfigured ? viewingOnlineTrack
-                ? $"\nIMRC Live: {GetRecords(track,data,Math.Max(count,3)).Sum(c=>Math.Min(3,c.Records.Count))} podium record(s) for registered venue {data.Track.Name} (ID …{ShortId(data.Track.Id)}), regardless of the class or print filter."
+                ? $"\nIMRC Live: {OnlineCount(track,data)} podium record(s) for the current layout ({TrackRecords.PeriodOn(track,TrackRecords.TodayAt(track)).Name}) of {data.Track.Name} (ID …{ShortId(data.Track.Id)}). Local class, date and print filters do not affect publishing."
                 : $"\nLocal historical venue (ID …{ShortId(track.Id)}). IMRC Live publishes only {data.Track.Name} (ID …{ShortId(data.Track.Id)}). Select SHOW ONLINE TRACK to see its records." : "")+
-            "\n" + TrackRecords.DescribeHistory(track.Id,data.Events,_includeMains()) +
+            "\n" + TrackRecords.DescribeHistory(track.Id,data.Events,_includeMains(),from,through) +
             (candidates.Count > 0 && _assignHistoricalEvents is not null
                 ? $"\nUse ASSIGN HISTORICAL EVENTS to link only results that actually belong to {data.Track.Name}." : "");
         if(classes.Count==0) _records.Children.Add(new TextBlock { Text="No completed races recorded at this track yet.", TextWrapping=TextWrapping.Wrap });

@@ -30,8 +30,43 @@ public readonly record struct TrackRecordPerformance(int Laps, TimeSpan Time)
         Laps > other.Laps || Laps == other.Laps && Time < other.Time;
 }
 
+public sealed record TrackRecordPeriod(string Id, string Name, DateTime? From, DateTime? Through)
+{
+    public bool Contains(DateTime eventDate) => (!From.HasValue || eventDate.Date >= From.Value.Date) &&
+        (!Through.HasValue || eventDate.Date <= Through.Value.Date);
+    public string DateLabel => From is null && Through is null ? "All dates" :
+        $"{(From?.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture) ?? "Beginning")} – {(Through?.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture) ?? "Present")}";
+}
+
 public static class TrackRecords
 {
+    public static IReadOnlyList<TrackRecordPeriod> LayoutPeriods(TrackProfile track)
+    {
+        var boundaries=(track.RecordLayouts ?? []).Where(l=>l is not null && !string.IsNullOrWhiteSpace(l.Name) &&
+            !string.IsNullOrWhiteSpace(l.Id) && l.EffectiveDate.Date>DateTime.MinValue.Date)
+            .OrderBy(l=>l.EffectiveDate.Date).DistinctBy(l=>l.EffectiveDate.Date).ToList();
+        var periods=new List<TrackRecordPeriod> { new("original","Original layout",null,
+            boundaries.Count>0 ? boundaries[0].EffectiveDate.Date.AddDays(-1) : null) };
+        for(int i=0;i<boundaries.Count;i++)
+            periods.Add(new(boundaries[i].Id,boundaries[i].Name,boundaries[i].EffectiveDate.Date,
+                i+1<boundaries.Count ? boundaries[i+1].EffectiveDate.Date.AddDays(-1) : null));
+        return periods;
+    }
+
+    public static TrackRecordPeriod PeriodOn(TrackProfile track,DateTime date) =>
+        LayoutPeriods(track).Last(p=>p.Contains(date));
+
+    public static DateTime TodayAt(TrackProfile track)
+    {
+        try { return TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,TimeZoneInfo.FindSystemTimeZoneById(track.TimeZoneId)).Date; }
+        catch (TimeZoneNotFoundException) { return DateTime.Today; }
+        catch (InvalidTimeZoneException) { return DateTime.Today; }
+        catch (ArgumentException) { return DateTime.Today; }
+    }
+
+    public static bool InDateRange(DateTime date,DateTime? from,DateTime? through) =>
+        (!from.HasValue || date.Date>=from.Value.Date) && (!through.HasValue || date.Date<=through.Value.Date);
+
     private sealed record Performance(string ClassId, string ClassName, TrackRecordFormat Format,
         string DriverId, string Driver, TrackRecordPerformance Result, RaceDayEventDefinition Event);
     // Count saved result sessions without scanning every lap, so the operator can
@@ -46,10 +81,10 @@ public static class TrackRecords
             e.Sessions.Any(HasSavedRaceData))
             .OrderByDescending(e => e.EventDate).ThenBy(e => e.Name).ToList();
 
-    public static string DescribeHistory(string trackId, IEnumerable<RaceDayEventDefinition> events, bool includeMains)
+    public static string DescribeHistory(string trackId, IEnumerable<RaceDayEventDefinition> events, bool includeMains, DateTime? from=null, DateTime? through=null)
     {
         var all = events.ToList();
-        var assigned = all.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase)).ToList();
+        var assigned = all.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase) && InDateRange(e.EventDate,from,through)).ToList();
         var sessions = assigned.SelectMany(e => e.Sessions).Where(HasSavedRaceData).ToList();
         var qualifiers = sessions.Count(s => s.SessionType == SessionType.Qualifying);
         var mains = sessions.Count(s => s.SessionType == SessionType.Race);
@@ -61,9 +96,9 @@ public static class TrackRecords
     }
 
     private static IEnumerable<Performance> Performances(string trackId, IEnumerable<RaceDayEventDefinition> events,
-        IReadOnlySet<string>? excluded = null, bool includeMains = true)
+        IReadOnlySet<string>? excluded = null, bool includeMains = true, DateTime? from = null, DateTime? through = null)
     {
-        foreach (var ev in events.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase)))
+        foreach (var ev in events.Where(e => string.Equals(e.Track?.Id, trackId, StringComparison.OrdinalIgnoreCase) && InDateRange(e.EventDate,from,through)))
         foreach (var s in ev.Sessions.Where(s => s.ProgressStatus == EventSessionStatus.Completed &&
             (s.SessionType == SessionType.Qualifying || (includeMains && s.SessionType == SessionType.Race)) &&
             !string.IsNullOrWhiteSpace(s.ClassId) && !(excluded?.Contains(s.Id) ?? false)))
@@ -106,10 +141,10 @@ public static class TrackRecords
     }
 
     public static List<TrackRecordClass> Calculate(TrackProfile track, IEnumerable<RaceDayEventDefinition> events,
-        IEnumerable<ClassDefinition> classes, int count = 10, string? classId = null, bool includeUnracedClasses = true, bool includeMains = true)
+        IEnumerable<ClassDefinition> classes, int count = 10, string? classId = null, bool includeUnracedClasses = true, bool includeMains = true, DateTime? from = null, DateTime? through = null)
     {
         if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
-        var performance = Performances(track.Id, events, includeMains: includeMains).ToList();
+        var performance = Performances(track.Id, events, includeMains: includeMains, from:from, through:through).ToList();
         var discovered = performance.GroupBy(p => p.ClassId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().ClassName, StringComparer.OrdinalIgnoreCase);
         var catalog = classes.Where(c => includeUnracedClasses || discovered.ContainsKey(c.Id))
@@ -140,8 +175,8 @@ public static class TrackRecords
     }
 
     public static Dictionary<string, TrackRecordPerformance> BestTimes(string trackId, IEnumerable<RaceDayEventDefinition> events,
-        IReadOnlySet<string> excludedRaces, TrackRecordFormat format, bool includeMains = true) =>
-        Performances(trackId, events, excludedRaces, includeMains).Where(p => p.Format == format)
+        IReadOnlySet<string> excludedRaces, TrackRecordFormat format, bool includeMains = true, DateTime? from=null, DateTime? through=null) =>
+        Performances(trackId, events, excludedRaces, includeMains, from, through).Where(p => p.Format == format)
             .GroupBy(p => p.ClassId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.Result.Laps)
                 .ThenBy(p => p.Result.Time).First().Result, StringComparer.OrdinalIgnoreCase);

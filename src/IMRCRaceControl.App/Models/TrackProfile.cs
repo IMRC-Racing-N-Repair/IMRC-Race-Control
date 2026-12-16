@@ -1,5 +1,8 @@
 namespace IMRCRaceControl.Models;
 
+// A layout is an effective-date boundary, not a new venue or online track.
+public sealed record TrackRecordLayout(string Id, string Name, DateTime EffectiveDate);
+
 // Stable identity is independent of the display name and future online account.
 public sealed class TrackProfile
 {
@@ -19,5 +22,12 @@ public sealed class TrackProfile
     public string Notes { get; set; } = string.Empty;
     public DateTimeOffset? UpdatedAtUtc { get; set; }
 
-    public TrackProfile Snapshot() => (TrackProfile)MemberwiseClone();
+    public List<TrackRecordLayout> RecordLayouts { get; set; } = [];
+
+    public TrackProfile Snapshot()
+    {
+        var copy=(TrackProfile)MemberwiseClone();
+        copy.RecordLayouts=(RecordLayouts ?? []).ToList();
+        return copy;
+    }
 }

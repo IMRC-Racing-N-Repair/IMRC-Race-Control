@@ -116,6 +116,30 @@ internal static class TrackRecordsChecks
         summaryEvent.Sessions[0].Laps.Add(new(1,1,"One",49,TimeSpan.FromSeconds(5),TimeSpan.FromSeconds(239),DateTimeOffset.UtcNow,"import",false));
         Check(TrackRecords.Calculate(registered,[summaryEvent],[],3,includeUnracedClasses:false).Single().Records[0].Time.TotalSeconds==244,
             "corrected lap count uses matching saved result total, not partial lap history");
+        // Layout boundaries and date filters operate on the event date within the
+        // same physical venue; they do not change event IDs or venue ownership.
+        var layoutTrack=new TrackProfile { Id="layout-venue", Name="Venue",
+            RecordLayouts=[new("fall","Fall layout",new DateTime(2026,10,10)),new("winter","Winter layout",new DateTime(2026,12,1))] };
+        var beforeLayout=new RaceDayEventDefinition { Track=layoutTrack.Snapshot(),EventDate=new DateTime(2026,10,9),Sessions=[Session("a")] };
+        var firstDay=new RaceDayEventDefinition { Track=layoutTrack.Snapshot(),EventDate=new DateTime(2026,10,10),Sessions=[Session("a")] };
+        var lastDay=new RaceDayEventDefinition { Track=layoutTrack.Snapshot(),EventDate=new DateTime(2026,11,30),Sessions=[Session("a")] };
+        var winterDay=new RaceDayEventDefinition { Track=layoutTrack.Snapshot(),EventDate=new DateTime(2026,12,1),Sessions=[Session("a")] };
+        winterDay.Sessions[0].Laps.Add(winterDay.Sessions[0].Laps[0] with { LapNumber=2,Elapsed=TimeSpan.FromSeconds(10) });
+        var layoutEvents=new[]{beforeLayout,firstDay,lastDay,winterDay};
+        var fall=TrackRecords.PeriodOn(layoutTrack,new DateTime(2026,11,15));
+        var winter=TrackRecords.PeriodOn(layoutTrack,new DateTime(2026,12,1));
+        Check(fall.Name=="Fall layout" && fall.Contains(firstDay.EventDate) && fall.Contains(lastDay.EventDate) &&
+            !fall.Contains(beforeLayout.EventDate) && !fall.Contains(winterDay.EventDate),"layout starts inclusive and ends before next layout");
+        Check(winter.Name=="Winter layout" && TrackRecords.PeriodOn(layoutTrack,beforeLayout.EventDate).Id=="original","original and newer layout history preserved");
+        Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:fall.From,through:fall.Through).Single().Records.All(r=>fall.Contains(r.Date) && r.Laps==1),
+            "previous layout records exclude later faster results");
+        Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:winter.From,through:winter.Through).Single().Records[0].Laps==2,
+            "current layout records use only current layout history");
+        Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:firstDay.EventDate,through:firstDay.EventDate).Single().Records.All(r=>r.Date==firstDay.EventDate),
+            "date range is inclusive and applies before driver ranking");
+        Check(TrackRecords.BestTimes(layoutTrack.Id,layoutEvents,new HashSet<string>(),TrackRecordFormat.From(firstDay.Sessions[0]),true,fall.From,fall.Through)["a"].Laps==1,
+            "live track record baseline stays within layout");
+        Check(layoutTrack.Snapshot().Id==layoutTrack.Id && layoutTrack.Snapshot().RecordLayouts.Count==2,"layouts preserve venue identity");
         bool rejected=false; try { TrackRecords.Calculate(track,events,classes,0); } catch(ArgumentOutOfRangeException) { rejected=true; }
         Check(rejected,"invalid count");
         return checks;

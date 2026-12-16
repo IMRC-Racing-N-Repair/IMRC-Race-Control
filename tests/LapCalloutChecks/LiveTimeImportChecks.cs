@@ -351,6 +351,30 @@ internal static class LiveTimeImportChecks
             var tracksReviewed=LiveTimeReviewedHistory.Tracks(allVenues,new HashSet<string>{homeVenue.Id},[savedTrack],trackReview);
             Check(trackReview.Pending.Single().Kind=="Track" && tracksReviewed.NewTracks.Count==0 &&
                 tracksReviewed.TrackMap[homeVenue.Id]?.Id==savedTrack.Id, "a matching venue is not duplicated by default");
+            // Explicit destination works even if the backup's name and ID differ
+            // from the configured online venue. It does not create duplicate venues.
+            var destination=new TrackProfile {Id="online-test-track",Name="IMRC Test Track"};
+            var assignReview=new LiveTimeImportReview(new Dictionary<string,LiveTimeDecision>(),savedLinks);
+            var assignTracks=LiveTimeReviewedHistory.Tracks(scopedHome,new HashSet<string>{homeVenue.Id},[destination],assignReview,destination);
+            Check(assignTracks.NewTracks.Count==0 && assignTracks.TrackMap[homeVenue.Id]?.Id==destination.Id &&
+                assignReview.Links[homeVenue.Id]==destination.Id && assignReview.Pending.Count==0,
+                "explicit import destination uses configured venue and remembers source identity");
+            var assignedHistory=LiveTimeReviewedHistory.Events(scopedHome,[sourceEvent.SourceId],[],clean,assignTracks.TrackMap,destination,assignReview,true);
+            Check(assignedHistory.Events.Single().Track?.Id==destination.Id,"imported history receives configured track ID");
+            var noVenueSource=archive with {History=[sourceEvent with {Track=null}]};
+            Check(LiveTimeReviewedHistory.Events(noVenueSource,[sourceEvent.SourceId],[],clean,
+                new Dictionary<string,TrackProfile?>(),destination,new(new Dictionary<string,LiveTimeDecision>(),savedLinks),true)
+                .Events.Single().Track?.Id==destination.Id,"explicit destination also assigns history without a source venue");
+            savedEvent.Track=awayVenue.Track;
+            eventChoices[eventKey]=new(LiveTimeConflictAction.Merge,savedEvent.Id);
+            var reassigned=LiveTimeReviewedHistory.Events(scopedHome,[sourceEvent.SourceId],[savedEvent],clean,assignTracks.TrackMap,destination,new(eventChoices,savedLinks),true);
+            Check(reassigned.Events.Count==0 && reassigned.Updates.Single().Track?.Id==destination.Id &&
+                reassigned.Updates.Single().Sessions.Count==0 && savedEvent.Track?.Id==awayVenue.Id,
+                "reimport with explicit merge repairs venue without duplicating existing saved races");
+            var separate=LiveTimeReviewedHistory.Tracks(scopeBoth,new HashSet<string>{homeVenue.Id,awayVenue.Id},[destination],
+                new(new Dictionary<string,LiveTimeDecision>(),savedLinks));
+            Check(separate.NewTracks.Count==2 && separate.TrackMap[awayVenue.Id]?.Id!=destination.Id,
+                "separate physical venues remain separate unless operator opts in");
             return checks;
         }
         finally {Directory.Delete(folder,true);}

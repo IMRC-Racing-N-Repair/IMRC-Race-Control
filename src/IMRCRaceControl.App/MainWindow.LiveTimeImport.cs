@@ -101,6 +101,9 @@ public partial class MainWindow
         panel.Children.Add(categories);
         panel.Children.Add(optionsHint);
         panel.Children.Add(eventSelector);
+        var assignHome = new CheckBox { Visibility=Visibility.Collapsed, Margin=new Thickness(0,4,0,8) };
+        var destinationHint = new TextBlock { Visibility=Visibility.Collapsed, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,0,0,8) };
+        panel.Children.Add(assignHome); panel.Children.Add(destinationHint);
         panel.Children.Add(status);
 
         (ToggleButton Control, TextBlock Count, string Label, LiveTimeRosterSelection Option) AddCategory(
@@ -176,6 +179,7 @@ public partial class MainWindow
             chooseDrivers.IsEnabled = !value && scoped?.Roster.Drivers.Count > 0;
             chooseClasses.IsEnabled = !value && scoped?.Roster.Classes.Count > 0;
             eventSelector.IsEnabled = !value;
+            assignHome.IsEnabled = !value;
             commit.IsEnabled=!value && (HasImportChanges() || HasPendingReview());
             commit.Content = HasPendingReview() ? "REVIEW MATCHES & IMPORT…" : "IMPORT SELECTED";
         }
@@ -203,10 +207,16 @@ public partial class MainWindow
             var events = Events.ToList();
             var rentalNumbers = _settings.RentalTransponders.Inventory.Select(t => t.Number).ToList();
             var savedTrack = _settings.Track;
+            var canAssignHome = includeHistory && !string.IsNullOrWhiteSpace(savedTrack.Name);
+            assignHome.Content=$"Assign selected events to {savedTrack.Name} (my configured track)";
+            assignHome.Visibility=destinationHint.Visibility=canAssignHome ? Visibility.Visible : Visibility.Collapsed;
+            var useHome=canAssignHome && assignHome.IsChecked==true;
+            destinationHint.Text=useHome ? "Selected race history will use the configured track ID. Only continue if those races took place at this physical track." :
+                "Keep the source venues separate. Their records will not publish as the configured online track unless assigned to it later.";
             if (!keepDecisions) reviewChoices.Clear();
             var knownTracks = _settings.ImportedTracks.Append(savedTrack).Concat(events.Select(e => e.Track).OfType<TrackProfile>()).ToList();
             var review = new LiveTimeImportReview(reviewChoices.ToDictionary(), _settings.LiveTimeImportLinks.ToDictionary());
-            var venues = selectedVenues.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var venues = useHome ? chosen.Select(e=>e.Track?.Id ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase) : selectedVenues.ToHashSet(StringComparer.OrdinalIgnoreCase);
             SetBusy(true, "Preparing the import preview…");
             try
             {
@@ -214,8 +224,8 @@ public partial class MainWindow
                 {
                     var roster = LiveTimeRosterMerge.PreviewReviewed(rosterSelection, drivers, classes, assignments, rentalNumbers,
                         selection, resolveForHistory: chosenIds.Count > 0, review);
-                    var (newTracks, trackMap) = LiveTimeReviewedHistory.Tracks(import, venues, knownTracks, review);
-                    var history = LiveTimeReviewedHistory.Events(import, chosenIds, events, roster, trackMap, savedTrack, review);
+                    var (newTracks, trackMap) = LiveTimeReviewedHistory.Tracks(import, venues, knownTracks, review, useHome ? savedTrack : null);
+                    var history = LiveTimeReviewedHistory.Events(import, chosenIds, events, roster, trackMap, savedTrack, review, assignToSavedTrack:useHome);
                     return (roster, history.Events, history.Updates, newTracks);
                 });
                 importReview = review;
@@ -256,6 +266,9 @@ public partial class MainWindow
             control.Checked += async (_, _) => await UpdatePreviewAsync();
             control.Unchecked += async (_, _) => await UpdatePreviewAsync();
         }
+
+        assignHome.Checked+=async (_,_)=>await UpdatePreviewAsync();
+        assignHome.Unchecked+=async (_,_)=>await UpdatePreviewAsync();
 
         // Selecting many event rows in a large imported archive can produce dozens
         // of changes. Coalesce them into one background reconciliation pass.
@@ -301,6 +314,9 @@ public partial class MainWindow
             try
             {
                 scoped = await Task.Run(() => LiveTimeVenueSelection.Scope(import, ids));
+                // A single source venue (or history with no venue) is normally the
+                // operator's own track. Multiple physical venues start separate.
+                assignHome.IsChecked=ids.Count(id=>!string.IsNullOrWhiteSpace(id))<=1 && !string.IsNullOrWhiteSpace(_settings.Track.Name);
                 UpdateScopeLabels();
                 SetCategoryCounts(resetEvents: true);
             }
@@ -456,6 +472,9 @@ public partial class MainWindow
         commit.Click+=async (_,_) =>
         {
             if (busy || plan is null || !ApplicationUpdateAllowed) return;
+            if (assignHome.Visibility==Visibility.Visible && assignHome.IsChecked==true &&
+                MessageBox.Show(dialog,$"Import selected historical events into {_settings.Track.Name}? Confirm only if the selected races took place at this physical track. Matching events can be updated without duplicating races.",
+                    "Confirm import destination",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
             LiveTimeConflictAction? bulk = null;
             if (HasPendingReview())
             {
@@ -502,10 +521,12 @@ public partial class MainWindow
             var updatedDrivers = new List<LiveTimeDriverUpdate>();
             var updatedEvents = new List<(LiveTimeEventUpdate Update, TrackProfile? OldTrack, List<string> OldClasses)>();
             SetBusy(true, "Saving the current race data…");
+            _assigningHistoricalTrack=true;
             var applied=false;
             var updated = new List<(DriverClassAssignment Assignment, string PreviousTags)>();
             try
             {
+                await WaitForTrackHistoryUploadAsync();
                 await CaptureAndSaveSettingsAsync(true, backgroundWrite: true);
                 stageText.Text = "Creating a backup of your Race Control data…";
                 await Task.Run(() => DataProtectionService.BackupAsync(ApplicationDataPaths.DatabasePath,ApplicationDataPaths.BackupDirectory,true));
@@ -573,6 +594,7 @@ public partial class MainWindow
                 SetBusy(false);
                 return;
             }
+            finally { _assigningHistoricalTrack=false; }
             try
             {
                 stageText.Text = "Refreshing the race and track views…";
@@ -583,6 +605,7 @@ public partial class MainWindow
                 RefreshAssignmentRows();
                 RefreshEventSetupCollections();
                 TrackRecordsPanel.Refresh();
+                QueueAssignedTrackRecords();
             }
             finally { SetBusy(false); }
             await UpdatePreviewAsync();
