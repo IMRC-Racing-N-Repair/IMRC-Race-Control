@@ -39,12 +39,20 @@ public sealed partial class TrackRecordsView
             var view=new TrackRecordsView();view.Configure(()=>(track,Array.Empty<TrackProfile>(),new List<RaceDayEventDefinition>{ev},classes));
             var window=new Window { Width=900,Height=740,Content=view };window.Show();window.UpdateLayout();
             if(view._report?.Sections.Count!=2 || view._report.Sections.Any(s=>s.Rows.Count!=10))throw new InvalidDataException("Track records did not default to all classes/top ten.");
+            if(view._fromDate.SelectedDate!=ev.EventDate.Date || view._throughDate.SelectedDate!=TrackRecords.TodayAt(track))
+                throw new InvalidDataException("Default date range must be first result through today.");
+            view._fromDate.IsDropDownOpen=true;
+            window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var calendarStyle=view._fromDate.CalendarStyle;
+            if(calendarStyle is null || !calendarStyle.Setters.OfType<Setter>().Any(s=>s.Property==System.Windows.Controls.Calendar.CalendarDayButtonStyleProperty))
+                throw new InvalidDataException("Date picker is missing the readable calendar style.");
+            view._fromDate.IsDropDownOpen=false;
             view._fromDate.SelectedDate=ev.EventDate.AddDays(1);
             if(view._report.Sections.Any(x=>x.Rows.Count!=0))throw new InvalidDataException("Date filter did not exclude prior events.");
             view._fromDate.SelectedDate=ev.EventDate;
             view._throughDate.SelectedDate=ev.EventDate;
             if(view._report.Sections.Any(x=>x.Rows.Count!=10))throw new InvalidDataException("Inclusive date filter failed.");
-            view._fromDate.SelectedDate=null;view._throughDate.SelectedDate=null;
+            view._fromDate.SelectedDate=ev.EventDate;view._throughDate.SelectedDate=TrackRecords.TodayAt(track);
             view._count.Text="5";
             if(view._report.Sections.Any(s=>s.Rows.Count!=5))throw new InvalidDataException("Track records top five did not update immediately.");
             window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout();
@@ -101,3 +109,4 @@ public sealed partial class TrackRecordsView
         File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic; inclusive date filters and previous layout browsing.");
     }
 }
+

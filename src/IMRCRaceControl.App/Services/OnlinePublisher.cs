@@ -216,19 +216,32 @@ public sealed class OnlinePublisher : IDisposable
     // Separate optional endpoint: never block legacy race or practice uploads.
     // Hash the canonical record payload, not timestamps, and acknowledge only after success.
     public async Task<bool> UploadTrackRecordsAsync(string baseUrl, string trackId, string key,
-        string localTrackId, IReadOnlyList<TrackRecordClass> records, CancellationToken cancel = default, bool force = false)
+        string localTrackId, IReadOnlyList<TrackRecordClass> records, CancellationToken cancel = default, bool force = false, IReadOnlyList<TrackRecordDayGroup>? history = null)
     {
-        var body = JsonSerializer.Serialize(new { schemaVersion = 1, localTrackId,
-            classes = records.OrderBy(c => c.Id, StringComparer.Ordinal).ThenBy(c => c.Format, StringComparer.Ordinal)
+        var classes = records.OrderBy(c => c.Id, StringComparer.Ordinal).ThenBy(c => c.Format, StringComparer.Ordinal)
                 .Select(c => new { classId = c.Id, className = c.Name, color = c.Color, format = c.Format,
                     records = c.Records.Take(3).Select(r => new { rank = r.Rank, driver = r.Driver,
                         laps = r.Laps, timeSeconds = r.Time.TotalSeconds, time = r.TimeDisplay,
                         date = r.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                        eventName = r.Event }).ToArray() }).ToArray() }, OnlineSnapshotBuilder.Json);
+                        eventName = r.Event }).ToArray() }).ToArray();
+        string? historyFingerprint = null;
+        string body;
+        if (history is null) body=JsonSerializer.Serialize(new { schemaVersion=1,localTrackId,classes },OnlineSnapshotBuilder.Json);
+        else
+        {
+            var days=history.OrderBy(c=>c.Id,StringComparer.Ordinal).ThenBy(c=>c.Format,StringComparer.Ordinal).ThenBy(c=>c.Date)
+                .Select(c=>new {classId=c.Id,className=c.Name,color=c.Color,format=c.Format,
+                    date=c.Date.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),
+                    records=c.Records.Select(x=>new {rank=x.Record.Rank,driver=x.Record.Driver,driverKey=x.DriverKey,
+                        laps=x.Record.Laps,timeSeconds=x.Record.Time.TotalSeconds,time=x.Record.TimeDisplay,
+                        date=x.Record.Date.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),eventName=x.Record.Event}).ToArray()}).ToArray();
+            historyFingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(days,OnlineSnapshotBuilder.Json))));
+            body=JsonSerializer.Serialize(new {schemaVersion=1,localTrackId,classes,history=days,historyFingerprint},OnlineSnapshotBuilder.Json);
+        }
         // Revision the fingerprint once for the 0.17.25 sync repair. Older draft
         // acknowledgements cannot suppress the initial authoritative backfill.
         // Future startups retain the new fingerprint and send only changed data.
-        var hash = "records-v2:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+        var hash = (history is null ? "records-v2:" : "records-v3:") + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
         if (!force && _state.TrackRecordsHash == hash)
         {
             if (_trackRecordsVerified) return false;
@@ -261,6 +274,9 @@ public sealed class OnlinePublisher : IDisposable
             !data.TryGetProperty("accepted", out var accepted) || accepted.ValueKind != JsonValueKind.True ||
             !data.TryGetProperty("schemaVersion", out var version) || version.GetInt32() != 1)
             throw new HttpRequestException("Track records were not acknowledged.");
+        if (historyFingerprint is not null && (!data.TryGetProperty("historyFingerprint",out var confirmed) ||
+            confirmed.ValueKind!=JsonValueKind.String || confirmed.GetString()!=historyFingerprint))
+            throw new HttpRequestException("Track record history was not acknowledged.");
         var previous = _state.TrackRecordsHash;
         _state.TrackRecordsHash = hash;
         try { await SaveAsync(); }
@@ -288,7 +304,9 @@ public sealed class OnlinePublisher : IDisposable
             || !data.TryGetProperty("classes", out var classes) || classes.ValueKind != JsonValueKind.Array)
             throw new HttpRequestException("Website records response was invalid.");
         return data.TryGetProperty("updatedAt", out var updated) && updated.ValueKind == JsonValueKind.String
-            && JsonElement.DeepEquals(classes, local.RootElement.GetProperty("classes"));
+            && JsonElement.DeepEquals(classes, local.RootElement.GetProperty("classes"))
+            && (!local.RootElement.TryGetProperty("historyFingerprint",out var fingerprint) ||
+                (data.TryGetProperty("historyFingerprint",out var remoteFingerprint) && JsonElement.DeepEquals(fingerprint,remoteFingerprint)));
     }
     private static HttpRequestMessage Request(string baseUrl, string trackId, string operation, string key, string body)
     {
@@ -312,3 +330,4 @@ public sealed class OnlinePublisher : IDisposable
     }
     public void Dispose() => _http.Dispose();
 }
+

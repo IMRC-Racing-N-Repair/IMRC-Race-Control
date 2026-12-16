@@ -413,10 +413,11 @@ public partial class MainWindow
             TrackRecordsSyncStatus.Text = "Checking track records…";
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
                 includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
+            var history = TrackRecords.CalculateHistory(_settings.Track, Events, Classes, _settings.AllowMainsTrackRecords);
             var count = records.Sum(group => group.Records.Count);
-            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name}.";
+            var description = $"{count} record(s) in {records.Count} class/format group(s); history for {history.Select(g=>g.Date).Distinct().Count()} race date(s) for {_settings.Track.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
-                _settings.Track.Id, records, _onlineCancel.Token, force: resend);
+                _settings.Track.Id, records, _onlineCancel.Token, force: resend, history: history);
             if (count == 0)
             {
                  var trackId = _settings.Track.Id;
@@ -435,6 +436,8 @@ public partial class MainWindow
                 ? "Track records pending. Upload limit reached."
                 : ex is System.Net.Http.HttpRequestException http && http.StatusCode is { } code
                     ? $"Track records pending (HTTP {(int)code}). Retrying in two minutes."
+                     : ex is InvalidOperationException && ex.Message.Contains("upload limit")
+                    ? "Track record history exceeds the upload size limit. Local records remain saved; website records are unchanged."
                     : "Track records pending (connection or local data error). Retrying in two minutes.";
             // Optional records endpoint must never interrupt race or practice publishing.
             _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
@@ -590,3 +593,4 @@ public partial class MainWindow
         // Pending snapshots are already durable; current results are also retained by SQLite.
     }
 }
+

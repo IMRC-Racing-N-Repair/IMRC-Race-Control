@@ -19,7 +19,7 @@ public sealed partial class TrackRecordsView : UserControl
     private readonly Button _manageLayouts = new() { Content="MANAGE LAYOUTS", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8), Visibility=Visibility.Collapsed };
     private Action? _editLayouts;
     private int? _cachedOnlineCount;
-    private DateTime? _cachedFrom, _cachedThrough;
+    private DateTime? _cachedFrom, _cachedThrough, _defaultFrom, _defaultThrough;
     private readonly ComboBox _classes = new() { DisplayMemberPath="Name", MinWidth=200, MaxWidth=320 };
     private readonly TextBox _count = new() { Text="10", Width=64, VerticalContentAlignment=VerticalAlignment.Center };
     private readonly StackPanel _records = new() { Background=Brushes.Transparent };
@@ -74,7 +74,8 @@ public sealed partial class TrackRecordsView : UserControl
     private void RefreshPeriods(bool resetFilter)
     {
         if (_source is null) return;
-        var track=_tracks.SelectedItem as TrackProfile ?? _source().Track;
+        var data=_source();
+        var track=_tracks.SelectedItem as TrackProfile ?? data.Track;
         var prior=(_layouts.SelectedItem as TrackRecordPeriod)?.Id;
         var periods=TrackRecords.LayoutPeriods(track).ToList();
         if(periods.Count==1) periods.Clear();
@@ -82,6 +83,12 @@ public sealed partial class TrackRecordsView : UserControl
         _refreshing=true;
         _layouts.ItemsSource=periods;
         _layouts.SelectedItem=periods.FirstOrDefault(p=>p.Id==(resetFilter ? "all-layouts" : prior)) ?? periods[0];
+        var today=TrackRecords.TodayAt(track);
+        var first=TrackRecords.FirstRecordDate(track,data.Events,_includeMains())??today;
+        if(resetFilter||_fromDate.SelectedDate is null||_fromDate.SelectedDate==_defaultFrom)_fromDate.SelectedDate=first;
+        if(resetFilter||_throughDate.SelectedDate is null||_throughDate.SelectedDate==_defaultThrough)_throughDate.SelectedDate=today;
+        _defaultFrom=first;_defaultThrough=today;
+        _fromDate.DisplayDate=_fromDate.SelectedDate??first;_throughDate.DisplayDate=_throughDate.SelectedDate??today;
         _refreshing=false;
         RefreshClasses();
     }
@@ -108,8 +115,8 @@ public sealed partial class TrackRecordsView : UserControl
         }
         Field("Track / venue",_tracks); Field("Layout date filter",_layouts); Field("From date",_fromDate); Field("Through date",_throughDate);
         Field("Class",_classes); Field("Top per class",_count);
-        var clearDates=new Button { Content="CLEAR DATES",VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,8) };
-        clearDates.Click+=(_,_)=>{_refreshing=true;_fromDate.SelectedDate=null;_throughDate.SelectedDate=null;_refreshing=false;RefreshClasses();};
+        var clearDates=new Button { Content="RESET DATES",VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,8) };
+        clearDates.Click+=(_,_)=>{_refreshing=true;_fromDate.SelectedDate=_defaultFrom;_throughDate.SelectedDate=_defaultThrough;_refreshing=false;RefreshClasses();};
         filters.Children.Add(clearDates);
         var refresh=new Button { Content="REFRESH", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
         filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); filters.Children.Add(_assignHistory); filters.Children.Add(_manageLayouts); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
@@ -182,7 +189,10 @@ public sealed partial class TrackRecordsView : UserControl
         var selected = (_classes.SelectedItem as Choice)?.Id;
         _refreshing = true;
         var choices = new List<Choice> { new(null,"All classes") };
-        choices.AddRange(GetRecords(track,data,10).DistinctBy(c=>c.Id, StringComparer.OrdinalIgnoreCase).Select(c=>new Choice(c.Id,c.Name)));
+        choices.AddRange(data.Classes.Select(c=>new Choice(c.Id,c.Name))
+            .Concat(data.Events.Where(e=>SameTrack(e.Track?.Id,track.Id)).SelectMany(e=>e.Sessions)
+                .Where(s=>!string.IsNullOrWhiteSpace(s.ClassId)).Select(s=>new Choice(s.ClassId,s.ClassName)))
+            .DistinctBy(c=>c.Id,StringComparer.OrdinalIgnoreCase).OrderBy(c=>c.Name));
         _classes.ItemsSource=choices; _classes.SelectedItem=choices.FirstOrDefault(c=>c.Id==selected)??choices[0];
         _refreshing = false;
         Render();
@@ -245,3 +255,4 @@ public sealed partial class TrackRecordsView : UserControl
         }
     }
 }
+

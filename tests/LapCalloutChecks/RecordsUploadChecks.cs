@@ -9,7 +9,7 @@ internal static class RecordsUploadChecks
     {
         public int Calls, Reads;
         public string Body = "";
-        public string? WebsiteClasses;
+        public string? WebsiteClasses, WebsiteHistoryFingerprint;
         public bool FailNext;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
@@ -21,7 +21,7 @@ internal static class RecordsUploadChecks
                 var updatedAt = WebsiteClasses is null ? "null" : "\"2025-02-01T00:00:00Z\"";
                 return new HttpResponseMessage(HttpStatusCode.OK) {
                     Content = new StringContent("{\"apiVersion\":1,\"data\":{\"schemaVersion\":1,\"classes\":" +
-                        (WebsiteClasses ?? "[]") + ",\"updatedAt\":" + updatedAt + "}}")
+                        (WebsiteClasses ?? "[]") + ",\"updatedAt\":" + updatedAt + ",\"historyFingerprint\":" + JsonSerializer.Serialize(WebsiteHistoryFingerprint) + "}}")
                 };
             }
             if (request.Method != HttpMethod.Post || request.Headers.Authorization?.ToString() != "Bearer example")
@@ -32,9 +32,10 @@ internal static class RecordsUploadChecks
             {
                 using var posted = JsonDocument.Parse(Body);
                 WebsiteClasses = posted.RootElement.GetProperty("classes").GetRawText();
+                WebsiteHistoryFingerprint=posted.RootElement.TryGetProperty("historyFingerprint",out var fingerprint)?fingerprint.GetString():null;
             }
             return new HttpResponseMessage(HttpStatusCode.OK) {
-                Content = new StringContent(Calls == 2 ? "{}" : """{"apiVersion":1,"data":{"accepted":true,"schemaVersion":1}}""")
+                Content = new StringContent(Calls == 2 ? "{}" : JsonSerializer.Serialize(new {apiVersion=1,data=new {accepted=true,schemaVersion=1,historyFingerprint=WebsiteHistoryFingerprint}}))
             };
         }
     }
@@ -149,10 +150,36 @@ internal static class RecordsUploadChecks
                 if (!await Send(repaired) || await Send(repaired) || migration.Calls != 4 || migration.Reads != 2)
                     throw new Exception("Empty website was not repaired from the acknowledged local records");
             }
+            var archivedDay=new TrackRecordDayGroup("slash","Slash","#1177dd","5 min timed",new DateTime(2025,1,1),
+                [new TrackRecordDayRow(new string('A',64),rows[0] with {Date=new DateTime(2025,1,1),Event="Early club race"})]);
+            var days=new List<TrackRecordDayGroup>{archivedDay};
+            Task<bool> SendHistory(OnlinePublisher target)=>target.UploadTrackRecordsAsync("https://example.com","test","example",
+                "cd219cdc8deb4d33a8f633447467c165",classes,history:days);
+            var historyTransport=new Transport {Calls=3,WebsiteClasses=second.WebsiteClasses};
+            using(var historyPublisher=new OnlinePublisher(directory.FullName,"scope",historyTransport))
+            {
+                if(!await SendHistory(historyPublisher)||await SendHistory(historyPublisher)||historyTransport.Calls!=4)
+                    throw new Exception("Historical backfill or fingerprint deduplication");
+                using var payload=JsonDocument.Parse(historyTransport.Body);
+                if(payload.RootElement.GetProperty("history")[0].GetProperty("date").GetString()!="2025-01-01")
+                    throw new Exception("Missing historical date");
+                days[0]=archivedDay with {Records=[new TrackRecordDayRow(new string('A',64),archivedDay.Records[0].Record with {Event="Corrected event"})]};
+                if(!await SendHistory(historyPublisher)||await SendHistory(historyPublisher)||historyTransport.Calls!=5)
+                    throw new Exception("History-only correction did not trigger sync");
+            }
+            using(var historyPublisher=new OnlinePublisher(directory.FullName,"scope",historyTransport))
+            {
+                if(await SendHistory(historyPublisher)||historyTransport.Reads!=1||historyTransport.Calls!=5)
+                    throw new Exception("History fingerprint not verified on startup");
+                days.Clear();
+                if(!await SendHistory(historyPublisher)||await SendHistory(historyPublisher)||historyTransport.Calls!=6)
+                    throw new Exception("History-only deletion did not trigger sync");
+            }
             classes.Clear();
             if (!await Send(reopened) || await Send(reopened) || second.Calls!=10) throw new Exception("Missing deletion");
-            return 37;
+            return 42;
         }
         finally { directory.Delete(true); }
     }
 }
+

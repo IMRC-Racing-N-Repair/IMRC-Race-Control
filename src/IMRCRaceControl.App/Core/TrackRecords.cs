@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl.Core;
@@ -11,6 +13,9 @@ public sealed record TrackRecordRow(int Rank, string Driver, int Laps, TimeSpan 
 }
 
 public sealed record TrackRecordClass(string Id, string Name, string Color, List<TrackRecordRow> Records, string Format = "");
+
+public sealed record TrackRecordDayRow(string DriverKey, TrackRecordRow Record);
+public sealed record TrackRecordDayGroup(string Id, string Name, string Color, string Format, DateTime Date, List<TrackRecordDayRow> Records);
 
 public readonly record struct TrackRecordFormat(RaceFormat Format, int Target)
 {
@@ -174,6 +179,37 @@ public static class TrackRecords
         return records;
     }
 
+    // Each day's three distinct best drivers suffice for any inclusive date range:
+    // every omitted driver has at least three other drivers ahead on that same day.
+    public static List<TrackRecordDayGroup> CalculateHistory(TrackProfile track, IEnumerable<RaceDayEventDefinition> events,
+        IEnumerable<ClassDefinition> classes, bool includeMains = true)
+    {
+        var catalog=classes.GroupBy(c=>c.Id,StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g=>g.Key,g=>g.First(),StringComparer.OrdinalIgnoreCase);
+        var archive=new List<TrackRecordDayGroup>();
+        var byClass=Performances(track.Id,events,includeMains:includeMains).GroupBy(p=>p.ClassId,StringComparer.OrdinalIgnoreCase);
+        foreach(var cls in byClass)
+        {
+            catalog.TryGetValue(cls.Key,out var definition);
+            foreach(var day in cls.GroupBy(p=>(p.Format,Date:p.Event.EventDate.Date)))
+            {
+                var best=day.GroupBy(p=>p.DriverId,StringComparer.OrdinalIgnoreCase)
+                    .Select(g=>g.OrderByDescending(p=>p.Result.Laps).ThenBy(p=>p.Result.Time).ThenBy(p=>p.Event.EventDate).First())
+                    .OrderByDescending(p=>p.Result.Laps).ThenBy(p=>p.Result.Time).ThenBy(p=>p.Event.EventDate)
+                    .ThenBy(p=>p.Driver,StringComparer.Ordinal).Take(3)
+                    .Select((p,i)=>new TrackRecordDayRow(
+                        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.DriverId.ToUpperInvariant()))),
+                        new TrackRecordRow(i+1,p.Driver,p.Result.Laps,p.Result.Time,p.Event.EventDate,p.Event.Name))).ToList();
+                archive.Add(new(definition?.Id??cls.Key,definition?.Name??cls.First().ClassName,
+                    definition?.PrintColor??"#DCE1E6",day.Key.Format.Label,day.Key.Date,best));
+            }
+        }
+        return archive.OrderBy(c=>c.Id,StringComparer.Ordinal).ThenBy(c=>c.Format,StringComparer.Ordinal).ThenBy(c=>c.Date).ToList();
+    }
+
+    public static DateTime? FirstRecordDate(TrackProfile track,IEnumerable<RaceDayEventDefinition> events,bool includeMains=true) =>
+        Performances(track.Id,events,includeMains:includeMains).Select(p=>(DateTime?)p.Event.EventDate.Date).Min();
+
     public static Dictionary<string, TrackRecordPerformance> BestTimes(string trackId, IEnumerable<RaceDayEventDefinition> events,
         IReadOnlySet<string> excludedRaces, TrackRecordFormat format, bool includeMains = true, DateTime? from=null, DateTime? through=null) =>
         Performances(trackId, events, excludedRaces, includeMains, from, through).Where(p => p.Format == format)
@@ -227,3 +263,4 @@ public sealed class TrackRecordRace(IReadOnlyDictionary<string, TrackRecordPerfo
         return Latest = new(finish.DriverName, className, performance.Laps, performance.Time);
     }
 }
+

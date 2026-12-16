@@ -502,7 +502,27 @@
             </Setter>
         </Style>
 
+        <!-- The stock WPF calendar uses a light surface. Scope foregrounds to
+             that popup rather than inheriting the application's light text. -->
+        <Style x:Key="DatePickerCalendarStyle" TargetType="Calendar">
+            <Style.Resources>
+                <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#172638"/></Style>
+                <Style TargetType="Button"><Setter Property="Foreground" Value="#172638"/><Setter Property="Background" Value="White"/></Style>
+            </Style.Resources>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#172638"/>
+            <Setter Property="CalendarDayButtonStyle"><Setter.Value>
+                <Style TargetType="CalendarDayButton"><Setter Property="Foreground" Value="#172638"/></Style>
+            </Setter.Value></Setter>
+            <Setter Property="CalendarButtonStyle"><Setter.Value>
+                <Style TargetType="CalendarButton"><Setter Property="Foreground" Value="#172638"/></Style>
+            </Setter.Value></Setter>
+            <Setter Property="CalendarItemStyle"><Setter.Value>
+                <Style TargetType="CalendarItem"><Setter Property="Foreground" Value="#172638"/></Style>
+            </Setter.Value></Setter>
+        </Style>
         <Style TargetType="DatePicker">
+            <Setter Property="CalendarStyle" Value="{StaticResource DatePickerCalendarStyle}"/>
             <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
@@ -1142,3 +1162,4 @@
                                             </DataTemplate>
     </Application.Resources>
 </Application>
+

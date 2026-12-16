@@ -39,6 +39,18 @@ internal static class TrackRecordsChecks
         Check(stock.Records[0].Date==ev.EventDate,"event date retained");
         Check(stock.Records[1].Driver=="Driver 2","duplicate driver excluded");
         Check(stock.Records.Select(r=>r.Rank).SequenceEqual(Enumerable.Range(1,10)),"rank ordering");
+        var earlier=new RaceDayEventDefinition { Track=track,EventDate=ev.EventDate.AddDays(-7),Name="Early race" };
+        var earlierRace=Session("a");
+        earlierRace.Entrants=earlierRace.Entrants.Where(e=>e.CarNumber>=4).ToList();
+        earlierRace.Laps=earlierRace.Laps.Where(l=>l.CarNumber>=4).ToList();
+        earlier.Sessions.Add(earlierRace);
+        var history=TrackRecords.CalculateHistory(track,events.Append(earlier),classes);
+        var olderDay=history.Single(g=>g.Id=="a"&&g.Date==earlier.EventDate);
+        Check(olderDay.Records.Select(r=>r.Record.Driver).SequenceEqual(new[]{"Driver 4","Driver 5","Driver 6"}),"earlier daily podium not limited by alltime winners");
+        Check(history.Count==3 && history.All(g=>g.Records.Count==3),"daily top three only, excludes foreign venue and practice");
+        Check(olderDay.Records.All(r=>r.DriverKey.Length==64),"stable anonymized driver identifiers");
+        Check(TrackRecords.FirstRecordDate(track,events.Append(earlier))==earlier.EventDate,"earliest eligible record date");
+        Check(TrackRecords.FirstRecordDate(new TrackProfile{Id="no-history"},events)==null,"empty track earliest date");
         var five=TrackRecords.Calculate(track,events,classes,5);
         Check(five.Where(c=>c.Id!="empty").All(c=>c.Records.Count==5),"five per class");
         var single=TrackRecords.Calculate(track,events,classes,5,"b");
@@ -147,3 +159,4 @@ internal static class TrackRecordsChecks
         return checks;
     }
 }
+
