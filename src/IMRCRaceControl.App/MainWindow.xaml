@@ -1920,14 +1920,26 @@
                                 </StackPanel>
                                 <StackPanel x:Name="YouTubeFields" Visibility="Collapsed">
                                     <TextBlock Text="Permanent YouTube channel ID or channel ID URL" Margin="0,10,0,4"/>
-                                    <TextBox x:Name="YouTubeChannel" MaxLength="2048" AutomationProperties.Name="YouTube channel ID" ToolTip="Use the channel ID beginning with UC or its /channel/ URL."/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="YouTubeChannel" MaxLength="2048" AutomationProperties.Name="YouTube channel ID" ToolTip="Use the channel ID beginning with UC or its /channel/ URL."/>
+                                        <Button Grid.Column="1" Content="How to obtain" AutomationProperties.Name="How to obtain the YouTube channel ID" Tag="youtube-channel" Click="StreamHelp_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
                                     <TextBlock Text="Current YouTube video URL (overrides the channel)" Margin="0,10,0,4"/>
-                                    <TextBox x:Name="YouTubeVideo" MaxLength="2048" AutomationProperties.Name="YouTube video URL"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="YouTubeVideo" MaxLength="2048" AutomationProperties.Name="YouTube video URL"/>
+                                        <Button Grid.Column="1" Content="How to obtain" AutomationProperties.Name="How to obtain the YouTube video URL" Tag="youtube-video" Click="StreamHelp_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
                                     <TextBlock Text="Use a channel ID starting with UC or paste a public watch or live video link. Clear the video to use the channel again." TextWrapping="Wrap" Margin="0,5"/>
                                 </StackPanel>
                                 <StackPanel x:Name="TwitchFields" Visibility="Collapsed">
                                     <TextBlock Text="Twitch channel URL" Margin="0,10,0,4"/>
-                                    <TextBox x:Name="TwitchChannel" MaxLength="2048" AutomationProperties.Name="Twitch channel URL"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TwitchChannel" MaxLength="2048" AutomationProperties.Name="Twitch channel URL"/>
+                                        <Button Grid.Column="1" Content="How to obtain" AutomationProperties.Name="How to obtain the Twitch channel URL" Tag="twitch-channel" Click="StreamHelp_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
                                     <TextBlock Text="Use your permanent channel link, such as https://www.twitch.tv/yourtrack." TextWrapping="Wrap" Margin="0,5"/>
                                 </StackPanel>
                                 <TextBlock x:Name="StreamWarning" Text="Use public links only. Never enter a stream key or ingest URL." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6"/>

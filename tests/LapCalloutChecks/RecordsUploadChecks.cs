@@ -49,6 +49,17 @@ internal static class RecordsUploadChecks
         if (page.Animation || page.Current!="" || page.Page!=legacy.Page) throw new Exception("Facebook Page fallback");
         try { PublicStreamLink.Select(page,"facebook",page.Page,yt.YouTubeVideo); throw new Exception("Wrong platform"); }
         catch (ArgumentException) { }
+        foreach (var topic in new[] { "youtube-channel", "youtube-video", "twitch-channel" })
+        {
+            var guide = StreamFieldGuide.For(topic);
+            if (!guide.OpenUrl.StartsWith("https://") || !guide.HelpUrl.StartsWith("https://") ||
+                !guide.Instructions.Contains("Save video") || string.IsNullOrWhiteSpace(guide.Title))
+                throw new Exception("Missing stream instructions: " + topic);
+        }
+        if (!StreamFieldGuide.For("youtube-channel").OpenUrl.EndsWith("/account_advanced") ||
+            !StreamFieldGuide.For("youtube-video").HelpUrl.EndsWith("/57741") ||
+            !StreamFieldGuide.For("twitch-channel").OpenUrl.Contains("twitch.tv"))
+            throw new Exception("Incorrect stream instruction destination");
         var directory = Directory.CreateTempSubdirectory();
         var transport = new Transport();
         var rows = Enumerable.Range(1,4).Select(i => new TrackRecordRow(i, "Driver "+i, 50,
@@ -82,7 +93,7 @@ internal static class RecordsUploadChecks
             }
             classes.Clear();
             if (!await Send(reopened) || await Send(reopened) || second.Calls!=7) throw new Exception("Missing deletion");
-            return 19;
+            return 23;
         }
         finally { directory.Delete(true); }
     }

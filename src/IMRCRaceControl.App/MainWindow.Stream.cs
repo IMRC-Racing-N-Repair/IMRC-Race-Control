@@ -59,6 +59,63 @@ public partial class MainWindow
         return JsonSerializer.SerializeToElement(new { provider = link.Provider, url = link.Url });
     }
 
+    private void StreamHelp_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string topic }) return;
+        var guide = StreamFieldGuide.For(topic);
+
+        var dialog = new Window
+        {
+            Title = guide.Title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 610, Height = 490, MinWidth = 440, MinHeight = 320, ShowInTaskbar = false
+        };
+        dialog.SetResourceReference(Window.BackgroundProperty, "PanelBrush");
+        dialog.SetResourceReference(Window.ForegroundProperty, "TextBrush");
+
+        var content = new System.Windows.Controls.DockPanel { Margin = new Thickness(20), LastChildFill = true };
+        var actions = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
+        System.Windows.Controls.DockPanel.SetDock(actions, System.Windows.Controls.Dock.Bottom);
+        content.Children.Add(actions);
+
+        void OpenPage(string address)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(dialog, "Could not open the browser. Copy this address into your browser:\n" + address,
+                    "Open instructions", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        void AddLink(string caption, string address)
+        {
+            var button = new System.Windows.Controls.Button { Content = caption, Margin = new Thickness(0, 0, 8, 8) };
+            button.Click += (_, _) => OpenPage(address);
+            actions.Children.Add(button);
+        }
+        AddLink(guide.OpenLabel, guide.OpenUrl);
+        AddLink("Official instructions", guide.HelpUrl);
+        var close = new System.Windows.Controls.Button { Content = "Close", IsCancel = true, Margin = new Thickness(0, 0, 8, 8) };
+        actions.Children.Add(close);
+
+        var steps = new System.Windows.Controls.StackPanel();
+        steps.Children.Add(new System.Windows.Controls.TextBlock {
+            Text = guide.Title, FontSize = 20, FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14)
+        });
+        steps.Children.Add(new System.Windows.Controls.TextBlock {
+            Text = guide.Instructions, FontSize = 14, LineHeight = 21, TextWrapping = TextWrapping.Wrap
+        });
+        content.Children.Add(new System.Windows.Controls.ScrollViewer {
+            Content = steps, VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled
+        });
+        dialog.Content = content;
+        dialog.ShowDialog();
+    }
+
     private void PasteStream_Click(object sender, RoutedEventArgs e)
     {
         try

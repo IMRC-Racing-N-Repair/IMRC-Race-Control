@@ -252,3 +252,53 @@ public static class PublicStreamLink
         throw new ArgumentException("Paste a public Facebook video, YouTube link or Twitch channel. Use the Page field for a Facebook Page.");
     }
 }
+
+
+// Each entry corresponds to a public playback field in Track Details. Keep the provider
+// instructions available locally, with links to the current official help and setup pages.
+public sealed record StreamFieldGuide(string Title, string Instructions, string OpenLabel, string OpenUrl, string HelpUrl)
+{
+    public static StreamFieldGuide For(string field) => field switch
+    {
+        "youtube-channel" => new(
+            "Find your YouTube channel ID",
+            """
+            1. Sign in to YouTube as the primary owner of the channel you use for racing.
+            2. Open YouTube Advanced Settings using the button below (or choose your profile picture, Settings, then Advanced settings).
+            3. Locate Channel ID and copy it. It begins with UC and has 24 characters.
+            4. Paste it into Permanent YouTube channel ID or channel ID URL in Race Control, then click Save video.
+
+            This ID stays the same for future broadcasts. Keep Current YouTube video URL empty for channel-based detection. IMRC Live needs its YouTube API configuration for automatic detection. Make sure your broadcasts allow embedding.
+            """,
+            "Open YouTube Advanced Settings",
+            "https://www.youtube.com/account_advanced",
+            "https://support.google.com/youtube/answer/3250431"),
+        "youtube-video" => new(
+            "Find the current YouTube video URL",
+            """
+            1. Start or schedule your broadcast in YouTube Studio.
+            2. Open the public watch page for that broadcast in a browser.
+            3. Click Share and copy the video link, or copy the browser address.
+            4. Paste it into Current YouTube video URL in Race Control and click Save video.
+
+            This optional URL overrides the saved channel. Clear it and save to return to channel-based detection. Use a public, embeddable broadcast link.
+            """,
+            "Open YouTube Studio",
+            "https://studio.youtube.com/",
+            "https://support.google.com/youtube/answer/57741"),
+        "twitch-channel" => new(
+            "Find your Twitch channel URL",
+            """
+            1. Sign in to Twitch using the account that will broadcast racing.
+            2. Click your profile picture and open your Channel, or find your username in Profile settings.
+            3. Copy the channel address from your browser. It should look like https://www.twitch.tv/yourtrack (yourtrack is your Twitch username).
+            4. Paste this address into Twitch channel URL in Race Control, then click Save video.
+
+            Keep the same channel URL for future broadcasts. Update it if your Twitch username changes. IMRC Live displays the channel when it is broadcasting.
+            """,
+            "Open Twitch",
+            "https://www.twitch.tv/",
+            "https://help.twitch.tv/s/article/twitch-account-settings?language=en_US"),
+        _ => throw new ArgumentException("Unknown video help topic.")
+    };
+}
