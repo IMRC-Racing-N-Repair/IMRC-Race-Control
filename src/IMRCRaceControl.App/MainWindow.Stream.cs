@@ -7,14 +7,49 @@ namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
+    private string SelectedStreamPlatform => StreamPlatform.SelectedValue as string ?? "none";
+
     private void LoadStreamFields()
     {
         var saved = _settings.TrackStreams.GetValueOrDefault(_settings.Track.Id);
-        StreamPage.Text = saved?.Page ?? "";
-        StreamCurrent.Text = saved?.Current ?? "";
-        StreamAnimation.IsChecked = saved?.Animation == true;
+        var fields = PublicStreamLink.Restore(saved);
+        StreamPage.Text = fields.Page;
+        FacebookVideo.Text = fields.FacebookVideo;
+        YouTubeChannel.Text = fields.YouTubeChannel;
+        YouTubeVideo.Text = fields.YouTubeVideo;
+        TwitchChannel.Text = fields.TwitchChannel;
+        StreamPlatform.SelectedValue = fields.Platform;
+        ShowStreamFields();
         StreamNotice.Text = saved == null ? "Existing website settings stay in use until you save." : "Saved for this track.";
     }
+
+    private void StreamPlatform_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (StreamNotice == null) return;
+        ShowStreamFields();
+        StreamNotice.Text = "Choose Save video to apply the selected platform.";
+    }
+
+    private void ShowStreamFields()
+    {
+        var platform = SelectedStreamPlatform;
+        FacebookFields.Visibility = platform == "facebook" ? Visibility.Visible : Visibility.Collapsed;
+        YouTubeFields.Visibility = platform == "youtube" ? Visibility.Visible : Visibility.Collapsed;
+        TwitchFields.Visibility = platform == "twitch" ? Visibility.Visible : Visibility.Collapsed;
+        AnimationHelp.Visibility = platform == "none" ? Visibility.Visible : Visibility.Collapsed;
+        StreamWarning.Visibility = PasteStreamButton.Visibility = ClearStreamButton.Visibility =
+            platform == "none" ? Visibility.Collapsed : Visibility.Visible;
+        PasteStreamButton.Content = platform == "twitch" ? "PASTE CHANNEL" : "PASTE VIDEO";
+        ClearStreamButton.Content = platform == "twitch" ? "CLEAR CHANNEL" : "CLEAR VIDEO";
+    }
+
+    private System.Windows.Controls.TextBox CurrentStreamField => SelectedStreamPlatform switch
+    {
+        "facebook" => FacebookVideo,
+        "youtube" => YouTubeVideo,
+        "twitch" => TwitchChannel,
+        _ => throw new InvalidOperationException("No stream selected.")
+    };
 
     private JsonElement? StreamForTrack()
     {
@@ -28,10 +63,9 @@ public partial class MainWindow
     {
         try
         {
-            var link = PublicStreamLink.Parse(Clipboard.GetText());
-            if (link.Url.Length == 0) throw new ArgumentException("Copy a public video link first.");
-            StreamCurrent.Text = link.Url;
-            StreamAnimation.IsChecked = false;
+            var link = PublicStreamLink.Field(SelectedStreamPlatform, Clipboard.GetText());
+            if (link.Length == 0) throw new ArgumentException("Copy a public video link first.");
+            CurrentStreamField.Text = link;
             StreamNotice.Text = "Select Save video to apply this link.";
         }
         catch (ArgumentException ex) { StreamNotice.Text = ex.Message; }
@@ -40,9 +74,8 @@ public partial class MainWindow
 
     private void ClearStream_Click(object sender, RoutedEventArgs e)
     {
-        StreamCurrent.Clear();
-        StreamAnimation.IsChecked = false;
-        StreamNotice.Text = "Select Save video to return to the Page or animation.";
+        CurrentStreamField.Clear();
+        StreamNotice.Text = "Save to use the permanent link, or select Animation only and save.";
     }
 
     private async void SaveStream_Click(object sender, RoutedEventArgs e)
@@ -52,11 +85,13 @@ public partial class MainWindow
         SaveStreamButton.IsEnabled = false;
         try
         {
-            var next = new PublicStreamSettings {
-                Page = PublicStreamLink.Parse(StreamPage.Text,true).Url,
-                Current = PublicStreamLink.Parse(StreamCurrent.Text).Url,
-                Animation = StreamAnimation.IsChecked == true
+            var platform = SelectedStreamPlatform;
+            var permanent = platform switch {
+                "facebook" => StreamPage.Text, "youtube" => YouTubeChannel.Text,
+                "twitch" => TwitchChannel.Text, _ => ""
             };
+            var video = platform is "facebook" or "youtube" ? CurrentStreamField.Text : "";
+            var next = PublicStreamLink.Select(PublicStreamLink.Restore(saved), platform, permanent, video);
             _settings.TrackStreams[id] = next;
             try { await CaptureAndSaveSettingsAsync(reportFailureToCaller:true); }
             catch
@@ -68,7 +103,9 @@ public partial class MainWindow
             if (id != _settings.Track.Id) return;
             LoadStreamFields();
             _onlineSchedule.RequestSnapshot();
-            StreamNotice.Text = "Saved for this track. The next enabled upload sends it. Website overrides take priority.";
+            StreamNotice.Text = !_settings.OnlinePublishing.Enabled
+                ? "Saved locally. Resume publishing under Website Connection to update IMRC Live."
+                : "Saved for the next upload. In IMRC Live administration, use Follow Race Control to see this selection.";
         }
         catch (ArgumentException ex) { StreamNotice.Text = ex.Message; }
         catch (Exception) { StreamNotice.Text = "Could not save video settings. Try again."; }

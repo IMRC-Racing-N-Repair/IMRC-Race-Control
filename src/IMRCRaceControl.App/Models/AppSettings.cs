@@ -164,8 +164,14 @@ public sealed class AppSettings
 
 }
 
-public sealed class PublicStreamSettings
+public sealed record PublicStreamSettings
 {
+    public string Platform { get; set; } = "";
+    public string FacebookVideo { get; set; } = "";
+    public string YouTubeChannel { get; set; } = "";
+    public string YouTubeVideo { get; set; } = "";
+    public string TwitchChannel { get; set; } = "";
+    // Page, Current and Animation also keep earlier 0.17.25 drafts compatible.
     public string Page { get; set; } = "";
     public string Current { get; set; } = "";
     public bool Animation { get; set; }

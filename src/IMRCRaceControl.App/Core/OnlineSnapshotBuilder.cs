@@ -149,6 +149,66 @@ public static class OnlineSnapshotBuilder
 // Only canonical public playback links leave the computer. Strip share parameters.
 public static class PublicStreamLink
 {
+    public static PublicStreamSettings Restore(PublicStreamSettings? saved)
+    {
+        if (saved == null) return new() { Platform = "none", Animation = true };
+        if (!string.IsNullOrEmpty(saved.Platform)) return saved with { };
+        var legacy = saved with { Platform = "none" };
+        try
+        {
+            var (provider,url) = Parse(saved.Current);
+            switch (provider)
+            {
+                case "facebook": legacy.FacebookVideo = url; break;
+                case "youtube" when url.Contains("/channel/"): legacy.YouTubeChannel = url; break;
+                case "youtube": legacy.YouTubeVideo = url; break;
+                case "twitch": legacy.TwitchChannel = url; break;
+                case "none" when !string.IsNullOrWhiteSpace(saved.Page): provider = "facebook"; break;
+            }
+            if (!saved.Animation) legacy.Platform = provider;
+        }
+        catch (ArgumentException) { legacy.Current = ""; }
+        return legacy;
+    }
+
+    public static string Field(string platform, string raw, bool channel = false)
+    {
+        raw = raw.Trim();
+        if (raw.Length == 0) return "";
+        if (channel && platform == "youtube" && System.Text.RegularExpressions.Regex.IsMatch(raw, @"^UC[A-Za-z0-9_-]{22}$"))
+            raw = "https://www.youtube.com/channel/" + raw;
+        var parsed = Parse(raw, platform == "facebook" && channel);
+        if (parsed.Provider != platform || platform == "youtube" && parsed.Url.Contains("/channel/") != channel)
+            throw new ArgumentException("The link does not match this platform or field.");
+        return parsed.Url;
+    }
+
+    public static PublicStreamSettings Select(PublicStreamSettings saved, string platform, string permanent, string video)
+    {
+        var next = saved with { Platform = platform, Animation = platform == "none", Current = "" };
+        switch (platform)
+        {
+            case "none": break;
+            case "facebook":
+                next.Page = Field(platform, permanent, true);
+                next.Current = next.FacebookVideo = Field(platform, video);
+                if (next.Page == "" && next.Current == "") throw new ArgumentException("Enter a Facebook Page or public video link, or choose Animation only.");
+                break;
+            case "youtube":
+                next.YouTubeChannel = Field(platform, permanent, true);
+                next.YouTubeVideo = Field(platform, video);
+                next.Current = next.YouTubeVideo.Length > 0 ? next.YouTubeVideo : next.YouTubeChannel;
+                if (next.Current == "") throw new ArgumentException("Enter a YouTube channel ID or video link.");
+                break;
+            case "twitch":
+                next.Current = next.TwitchChannel = Field(platform, permanent, true);
+                if (next.Current == "") throw new ArgumentException("Enter your Twitch channel URL.");
+                break;
+            default: throw new ArgumentException("Select a streaming platform.");
+        }
+        return next;
+    }
+
     public static (string Provider, string Url) Parse(string input, bool pageOnly = false)
     {
         var raw = input.Trim();
@@ -180,7 +240,7 @@ public static class PublicStreamLink
         if (pageOnly) throw new ArgumentException("Enter the Facebook Page, for example https://www.facebook.com/jaketechRC");
         if (uri.Host is "www.youtube.com" or "youtube.com" or "m.youtube.com" or "youtu.be")
         {
-            if (uri.Host != "youtu.be" && Match(path,@"channel/UC[\w-]{22}(?:/live|/streams)?"))
+            if (uri.Host != "youtu.be" && Match(path,@"channel/UC[A-Za-z0-9_-]{22}(?:/live|/streams)?"))
                 return ("youtube","https://www.youtube.com/channel/"+path.Split('/')[1]+"/live");
             var id = uri.Host == "youtu.be" ? path : path == "watch" ? args["v"] :
                 path.StartsWith("live/") || path.StartsWith("embed/") ? path.Split('/')[^1] : null;

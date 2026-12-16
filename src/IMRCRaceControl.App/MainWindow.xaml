@@ -1895,15 +1895,45 @@
                         <Border Background="{DynamicResource PanelAltBrush}" Padding="16" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Text="LIVE VIDEO" FontWeight="Bold" FontSize="17"/>
-                                <TextBlock Text="Permanent Facebook Page (optional)" Margin="0,10,0,4"/>
-                                <TextBox x:Name="StreamPage" MaxLength="2048" ToolTip="https://www.facebook.com/YourTrack"/>
-                                <TextBlock Text="Current public Facebook video, YouTube link or Twitch channel" Margin="0,10,0,4" TextWrapping="Wrap"/>
-                                <TextBox x:Name="StreamCurrent" MaxLength="2048"/>
-                                <TextBlock Text="For Facebook, paste the public video link each time you go live. The Page alone gives viewers a link. Never enter a stream key or ingest URL." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6"/>
-                                <CheckBox x:Name="StreamAnimation" Content="Animation only (keep saved links)" Margin="0,4,0,8"/>
-                                <WrapPanel>
-                                    <Button Content="PASTE VIDEO" Click="PasteStream_Click" Margin="0,0,8,4"/>
-                                    <Button Content="CLEAR CURRENT" Click="ClearStream_Click" Margin="0,0,8,4"/>
+                                <TextBlock Text="Streaming platform" Margin="0,10,0,4"/>
+                                <ComboBox x:Name="StreamPlatform" SelectedValuePath="Tag" SelectionChanged="StreamPlatform_Changed" AutomationProperties.Name="Streaming platform" MaxWidth="360" HorizontalAlignment="Left" MinWidth="240">
+                                    <ComboBoxItem Tag="none" Content="Animation only"/>
+                                    <ComboBoxItem Tag="facebook" Content="Facebook Live"/>
+                                    <ComboBoxItem Tag="youtube" Content="YouTube Live"/>
+                                    <ComboBoxItem Tag="twitch" Content="Twitch"/>
+                                </ComboBox>
+                                <TextBlock x:Name="AnimationHelp" Text="Show the animated cars and keep your saved video links." Margin="0,10,0,4" TextWrapping="Wrap"/>
+                                <StackPanel x:Name="FacebookFields" Visibility="Collapsed">
+                                    <TextBlock Text="Permanent Facebook Page URL (optional)" Margin="0,10,0,4"/>
+                                    <TextBox x:Name="StreamPage" AutomationProperties.Name="Facebook Page URL" MaxLength="2048" ToolTip="https://www.facebook.com/YourTrack"/>
+                                    <TextBlock Text="Current public video URL" Margin="0,10,0,4"/>
+                                    <TextBox x:Name="FacebookVideo" AutomationProperties.Name="Facebook video URL" MaxLength="2048"/>
+                                    <TextBlock Text="The Page alone gives viewers a link. Paste the new video for each broadcast." TextWrapping="Wrap" Margin="0,5"/>
+                                    <Expander Header="How to show a Facebook Live broadcast" Margin="0,4">
+                                        <StackPanel Margin="12,6">
+                                            <TextBlock Text="1. On your Facebook Page, start a public live video." TextWrapping="Wrap"/>
+                                            <TextBlock Text="2. Open the live video itself in a browser. Copy its address, such as https://www.facebook.com/YourTrack/videos/123456789." TextWrapping="Wrap"/>
+                                            <TextBlock Text="3. Choose Paste video, then Save video. Check Live timing on your track page after the next upload." TextWrapping="Wrap"/>
+                                            <TextBlock Text="4. After the broadcast, choose Clear video and Save video to return to your Page. For animation alone, select Animation only and save." TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                                <StackPanel x:Name="YouTubeFields" Visibility="Collapsed">
+                                    <TextBlock Text="Permanent YouTube channel ID or channel ID URL" Margin="0,10,0,4"/>
+                                    <TextBox x:Name="YouTubeChannel" MaxLength="2048" AutomationProperties.Name="YouTube channel ID" ToolTip="Use the channel ID beginning with UC or its /channel/ URL."/>
+                                    <TextBlock Text="Current YouTube video URL (overrides the channel)" Margin="0,10,0,4"/>
+                                    <TextBox x:Name="YouTubeVideo" MaxLength="2048" AutomationProperties.Name="YouTube video URL"/>
+                                    <TextBlock Text="Use a channel ID starting with UC or paste a public watch or live video link. Clear the video to use the channel again." TextWrapping="Wrap" Margin="0,5"/>
+                                </StackPanel>
+                                <StackPanel x:Name="TwitchFields" Visibility="Collapsed">
+                                    <TextBlock Text="Twitch channel URL" Margin="0,10,0,4"/>
+                                    <TextBox x:Name="TwitchChannel" MaxLength="2048" AutomationProperties.Name="Twitch channel URL"/>
+                                    <TextBlock Text="Use your permanent channel link, such as https://www.twitch.tv/yourtrack." TextWrapping="Wrap" Margin="0,5"/>
+                                </StackPanel>
+                                <TextBlock x:Name="StreamWarning" Text="Use public links only. Never enter a stream key or ingest URL." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6"/>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <Button x:Name="PasteStreamButton" Content="PASTE VIDEO" Click="PasteStream_Click" Margin="0,0,8,4"/>
+                                    <Button x:Name="ClearStreamButton" Content="CLEAR VIDEO" Click="ClearStream_Click" Margin="0,0,8,4"/>
                                     <Button x:Name="SaveStreamButton" Content="SAVE VIDEO" Click="SaveStream_Click" Margin="0,0,8,4"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="StreamNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>

@@ -32,6 +32,23 @@ internal static class RecordsUploadChecks
             try { PublicStreamLink.Parse(bad); throw new Exception("Private or invalid stream accepted"); }
             catch (ArgumentException) { }
         }
+        var legacy = PublicStreamLink.Restore(new IMRCRaceControl.Models.PublicStreamSettings {
+            Page="https://www.facebook.com/jaketechRC", Current="https://www.facebook.com/watch/?v=1185488470524707"
+        });
+        if (legacy.Platform!="facebook" || legacy.FacebookVideo!=legacy.Current) throw new Exception("Facebook migration");
+        var yt = PublicStreamLink.Select(legacy,"youtube","UCabcdefghijklmnopqrstuv","https://youtu.be/abcdefghijk");
+        if (yt.Current!=yt.YouTubeVideo || !yt.YouTubeChannel.EndsWith("/live")) throw new Exception("YouTube override");
+        var channel = PublicStreamLink.Select(yt,"youtube",yt.YouTubeChannel,"");
+        if (channel.Current!=yt.YouTubeChannel) throw new Exception("YouTube fallback");
+        var twitch = PublicStreamLink.Select(yt,"twitch","https://www.twitch.tv/IMRC","");
+        var off = PublicStreamLink.Select(twitch,"none","","");
+        var restored = PublicStreamLink.Restore(JsonSerializer.Deserialize<IMRCRaceControl.Models.PublicStreamSettings>(JsonSerializer.Serialize(off)));
+        if (!restored.Animation || restored.Current!="" || restored.TwitchChannel!="https://www.twitch.tv/imrc" ||
+            restored.FacebookVideo!=legacy.Current || restored.YouTubeVideo!=yt.YouTubeVideo) throw new Exception("Saved links");
+        var page = PublicStreamLink.Select(restored,"facebook",restored.Page,"");
+        if (page.Animation || page.Current!="" || page.Page!=legacy.Page) throw new Exception("Facebook Page fallback");
+        try { PublicStreamLink.Select(page,"facebook",page.Page,yt.YouTubeVideo); throw new Exception("Wrong platform"); }
+        catch (ArgumentException) { }
         var directory = Directory.CreateTempSubdirectory();
         var transport = new Transport();
         var rows = Enumerable.Range(1,4).Select(i => new TrackRecordRow(i, "Driver "+i, 50,
@@ -65,7 +82,7 @@ internal static class RecordsUploadChecks
             }
             classes.Clear();
             if (!await Send(reopened) || await Send(reopened) || second.Calls!=7) throw new Exception("Missing deletion");
-            return 13;
+            return 19;
         }
         finally { directory.Delete(true); }
     }

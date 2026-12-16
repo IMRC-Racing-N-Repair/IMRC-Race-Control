@@ -5,7 +5,7 @@ Keep all release history in this file. Add each new version at the top; do not c
 ## 0.17.25
 - Include the finishing lap in timed pace on the dashboard and in IMRC Live uploads. A crossing exactly at the time limit counts as the finish.
 - Sync the top three drivers per class and race format to IMRC Live, including corrections and deletions. Check sync status or request a sync under Track Details.
-- Save a Facebook Page and paste the current public video under Track Details. Clear the video to return to the Page. YouTube, Twitch and animation are also available.
+- Choose Facebook Live, YouTube Live, Twitch or Animation only under Track Details. Each track keeps its saved links for each platform. Expand the Facebook guide for broadcast instructions.
 
 ## 0.17.24
 - Race TX assignment: recognize a tag as unassigned whenever it is absent from the active race lineup, regardless of its registration in another class. Keep the assignment in the saved race and appropriate driver/class, including combined races, and allow the assignment popup while a passive spectator display is open without interrupting editing dialogs.
