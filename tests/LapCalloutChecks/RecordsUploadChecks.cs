@@ -103,9 +103,29 @@ internal static class RecordsUploadChecks
                 rows[i]=rows[i] with { Driver="Replacement "+i };
                 if (!await Send(reopened)) throw new Exception("Missing correction");
             }
+            // Simulate a previous draft's acknowledged fingerprint with the exact
+            // same nonempty records. The upgraded app must backfill automatically
+            // once, then persist its new fingerprint and avoid subsequent uploads.
+            var oldFile = Directory.GetFiles(directory.FullName, "*.json").Single();
+            var oldState = JsonSerializer.Deserialize<OnlineOutboxState>(File.ReadAllText(oldFile))!;
+            if (!oldState.TrackRecordsHash.StartsWith("records-v2:")) throw new Exception("Missing fingerprint revision");
+            oldState.TrackRecordsHash = oldState.TrackRecordsHash["records-v2:".Length..];
+            var legacyDir = Directory.CreateDirectory(Path.Combine(directory.FullName, "legacy"));
+            File.WriteAllText(Path.Combine(legacyDir.FullName, Path.GetFileName(oldFile)), JsonSerializer.Serialize(oldState));
+            var migration = new Transport { Calls = 2 };
+            using (var upgraded = new OnlinePublisher(legacyDir.FullName, "scope", migration))
+            {
+                if (!await Send(upgraded) || await Send(upgraded) || migration.Calls != 3)
+                    throw new Exception("Initial automatic records backfill after upgrade failed");
+            }
+            using (var upgraded = new OnlinePublisher(legacyDir.FullName, "scope", migration))
+            {
+                if (await Send(upgraded) || migration.Calls != 3)
+                    throw new Exception("Automatic records backfill repeated after restart");
+            }
             classes.Clear();
             if (!await Send(reopened) || await Send(reopened) || second.Calls!=10) throw new Exception("Missing deletion");
-            return 30;
+            return 34;
         }
         finally { directory.Delete(true); }
     }

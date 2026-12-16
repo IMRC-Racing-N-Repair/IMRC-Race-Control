@@ -222,7 +222,10 @@ public sealed class OnlinePublisher : IDisposable
                         laps = r.Laps, timeSeconds = r.Time.TotalSeconds, time = r.TimeDisplay,
                         date = r.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                         eventName = r.Event }).ToArray() }).ToArray() }, OnlineSnapshotBuilder.Json);
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+        // Revision the fingerprint once for the 0.17.25 sync repair. Older draft
+        // acknowledgements cannot suppress the initial authoritative backfill.
+        // Future startups retain the new fingerprint and send only changed data.
+        var hash = "records-v2:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
         if (!force && _state.TrackRecordsHash == hash) return false;
         // The manual command can repair a missing/cleared server snapshot even when
         // the local fingerprint says it was delivered. Persist the invalidation so a
