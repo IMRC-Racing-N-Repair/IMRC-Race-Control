@@ -34,6 +34,9 @@ public sealed class OnlinePublisher : IDisposable
     private readonly string _statePath;
     private readonly HttpClient _http;
     private OnlineOutboxState _state = new();
+    // The durable fingerprint is a local receipt, not proof that the current
+    // website still contains the snapshot. Verify it once per connection scope.
+    private bool _trackRecordsVerified;
     public long UploadLimitBytes { get; set; }
     public long UploadedBytes => _state.UploadedBytes;
     public DateTimeOffset MeterStartedAt => _state.MeterStartedAt;
@@ -226,11 +229,19 @@ public sealed class OnlinePublisher : IDisposable
         // acknowledgements cannot suppress the initial authoritative backfill.
         // Future startups retain the new fingerprint and send only changed data.
         var hash = "records-v2:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
-        if (!force && _state.TrackRecordsHash == hash) return false;
-        // The manual command can repair a missing/cleared server snapshot even when
-        // the local fingerprint says it was delivered. Persist the invalidation so a
-        // failed forced send remains eligible for automatic retry after a restart.
-        if (force && _state.TrackRecordsHash == hash)
+        if (!force && _state.TrackRecordsHash == hash)
+        {
+            if (_trackRecordsVerified) return false;
+            if (await WebsiteRecordsMatchAsync(baseUrl, trackId, body, cancel))
+            {
+                _trackRecordsVerified = true;
+                return false;
+            }
+        }
+        // A manual request or website mismatch repairs a missing server snapshot,
+        // even if the cached local fingerprint says it was delivered. Persist
+        // the invalidation before sending so failure remains eligible for retry.
+        if (_state.TrackRecordsHash == hash)
         {
             _state.TrackRecordsHash = "";
             try { await SaveAsync(); }
@@ -238,6 +249,9 @@ public sealed class OnlinePublisher : IDisposable
         }
         if (Encoding.UTF8.GetByteCount(body) > 2_000_000)
             throw new InvalidOperationException("Track records exceed the upload limit.");
+        // A lost acknowledgement can mean the server stored new data.
+        // Re-verify if a subsequent local edit returns to the older fingerprint.
+        _trackRecordsVerified = false;
         using var request = Request(baseUrl, trackId, "records", key, body);
         using var response = await SendMeteredAsync(request, cancel);
         var text = await response.Content.ReadAsStringAsync(cancel);
@@ -251,7 +265,30 @@ public sealed class OnlinePublisher : IDisposable
         _state.TrackRecordsHash = hash;
         try { await SaveAsync(); }
         catch { _state.TrackRecordsHash = previous; throw; }
+        _trackRecordsVerified = true;
         return true;
+    }
+
+    private async Task<bool> WebsiteRecordsMatchAsync(string baseUrl, string trackId, string expectedBody, CancellationToken cancel)
+    {
+        var origin = ValidateBaseUrl(baseUrl);
+        // Read the public snapshot without transmitting the upload key. One
+        // read on startup verifies the cached receipt; unchanged checks after
+        // that require no network requests. A missing/empty website snapshot
+        // is repaired with the authoritative local collection.
+        using var response = await _http.GetAsync(new Uri(origin, "api/v1/tracks/" + Uri.EscapeDataString(trackId) + "/records"), cancel);
+        var text = await response.Content.ReadAsStringAsync(cancel);
+        EnsureSuccess(response, text);
+        using var remote = JsonDocument.Parse(text);
+        using var local = JsonDocument.Parse(expectedBody);
+        if (!remote.RootElement.TryGetProperty("data", out var data)
+            || data.ValueKind != JsonValueKind.Object
+            || !data.TryGetProperty("schemaVersion", out var version)
+            || version.ValueKind != JsonValueKind.Number || version.GetInt32() != 1
+            || !data.TryGetProperty("classes", out var classes) || classes.ValueKind != JsonValueKind.Array)
+            throw new HttpRequestException("Website records response was invalid.");
+        return data.TryGetProperty("updatedAt", out var updated) && updated.ValueKind == JsonValueKind.String
+            && JsonElement.DeepEquals(classes, local.RootElement.GetProperty("classes"));
     }
     private static HttpRequestMessage Request(string baseUrl, string trackId, string operation, string key, string body)
     {

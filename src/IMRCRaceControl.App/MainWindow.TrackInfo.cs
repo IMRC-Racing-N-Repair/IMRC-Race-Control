@@ -7,7 +7,8 @@ public partial class MainWindow
 {
     private void LoadTrackInfo()
     {
-        TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks, Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords);
+        TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks, Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords,
+            () => _settings.OnlinePublishing.IsConfiguredForTrack(_settings.Track.Id));
         var track = _settings.Track;
         TrackIdText.Text = track.Id;
         LoadStreamFields();

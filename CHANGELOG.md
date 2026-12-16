@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.25
+- Verify cached track-record acknowledgements against the website once per connection scope; automatically restore missing or different snapshots without repeated traffic. Show the registered online venue and its podium count separately from imported local-only venues; report an empty collection explicitly.
 - Automatically backfill the complete track records collection once on upgrade, even if an earlier draft cached an acknowledgement; subsequent uploads happen only when records change (or when manually requested).
 - Make Sync Track Records resend the complete authoritative snapshot even if previously acknowledged; retry failed manual resends, allow synchronization during practice and recall, and show the actual record count and HTTP status.
 - Add Facebook Page and public video How to obtain guides, direct Live Producer access, and support for numeric Facebook Page URLs. Facebook playback uses the public player without video relaying or automatic detection.

@@ -417,9 +417,18 @@ public partial class MainWindow
             var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token, force: resend);
-            TrackRecordsSyncStatus.Text = (changed ? $"Track records synchronized at {DateTime.Now:t}. " :
-                $"Track records unchanged at {DateTime.Now:t}. ") + description +
-                (count == 0 ? " Check that completed events are assigned to this track." : "");
+            if (count == 0)
+            {
+                var assigned = Events.Count(e=>string.Equals(e.Track?.Id,_settings.Track.Id,StringComparison.OrdinalIgnoreCase));
+                var trackId = _settings.Track.Id;
+                var shortId = trackId.Length>8 ? trackId[^8..] : trackId;
+                TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}). " +
+                    $"{assigned} assigned event(s); the website records collection is empty. " +
+                    "Open Track Records and select the registered venue; assign results to it only if they belong to this track.";
+            }
+            else
+                TrackRecordsSyncStatus.Text = (changed ? $"Track records synchronized at {DateTime.Now:t}. " :
+                    $"Track records unchanged at {DateTime.Now:t}. ") + description;
         }
         catch (Exception ex)
         {

@@ -7,15 +7,32 @@ internal static class RecordsUploadChecks
 {
     private sealed class Transport : HttpMessageHandler
     {
-        public int Calls;
+        public int Calls, Reads;
         public string Body = "";
+        public string? WebsiteClasses;
         public bool FailNext;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
-            if (request.RequestUri!.AbsolutePath != "/api/v1/tracks/test/records" ||
-                request.Headers.Authorization?.ToString() != "Bearer example") throw new Exception("Records request");
+            if (request.RequestUri!.AbsolutePath != "/api/v1/tracks/test/records") throw new Exception("Records request");
+            if (request.Method == HttpMethod.Get)
+            {
+                if (request.Headers.Authorization is not null) throw new Exception("Public records read sent credentials");
+                Reads++;
+                var updatedAt = WebsiteClasses is null ? "null" : "\"2025-02-01T00:00:00Z\"";
+                return new HttpResponseMessage(HttpStatusCode.OK) {
+                    Content = new StringContent("{\"apiVersion\":1,\"data\":{\"schemaVersion\":1,\"classes\":" +
+                        (WebsiteClasses ?? "[]") + ",\"updatedAt\":" + updatedAt + "}}")
+                };
+            }
+            if (request.Method != HttpMethod.Post || request.Headers.Authorization?.ToString() != "Bearer example")
+                throw new Exception("Records authorization");
             Body = await request.Content!.ReadAsStringAsync(cancel);
             if (++Calls == 1 || FailNext) { FailNext = false; throw new HttpRequestException("offline"); }
+            if (Calls >= 3)
+            {
+                using var posted = JsonDocument.Parse(Body);
+                WebsiteClasses = posted.RootElement.GetProperty("classes").GetRawText();
+            }
             return new HttpResponseMessage(HttpStatusCode.OK) {
                 Content = new StringContent(Calls == 2 ? "{}" : """{"apiVersion":1,"data":{"accepted":true,"schemaVersion":1}}""")
             };
@@ -88,9 +105,10 @@ internal static class RecordsUploadChecks
                     podium[0].GetProperty("date").GetString()!="2025-02-01") throw new Exception("Records payload");
                 Console.WriteLine("Records contract " + transport.Body);
             }
-            var second = new Transport { Calls=3 };
+            var second = new Transport { Calls=3, WebsiteClasses=transport.WebsiteClasses };
             using var reopened = new OnlinePublisher(directory.FullName,"scope",second);
-            if (await Send(reopened)) throw new Exception("Repeated on restart");
+            if (await Send(reopened) || await Send(reopened) || second.Reads != 1 || second.Calls != 3)
+                throw new Exception("Unchanged website checked only once without resending");
             if (!await Send(reopened, force: true) || await Send(reopened) || second.Calls != 4)
                 throw new Exception("Manual records resend did not bypass the fingerprint");
             second.FailNext = true;
@@ -120,12 +138,20 @@ internal static class RecordsUploadChecks
             }
             using (var upgraded = new OnlinePublisher(legacyDir.FullName, "scope", migration))
             {
-                if (await Send(upgraded) || migration.Calls != 3)
+                if (await Send(upgraded) || await Send(upgraded) || migration.Calls != 3 || migration.Reads != 1)
                     throw new Exception("Automatic records backfill repeated after restart");
+            }
+            // Same local hash, but the server lost its stored collection (the
+            // reported failure). A fresh connection must repair it automatically.
+            migration.WebsiteClasses = "[]";
+            using (var repaired = new OnlinePublisher(legacyDir.FullName, "scope", migration))
+            {
+                if (!await Send(repaired) || await Send(repaired) || migration.Calls != 4 || migration.Reads != 2)
+                    throw new Exception("Empty website was not repaired from the acknowledged local records");
             }
             classes.Clear();
             if (!await Send(reopened) || await Send(reopened) || second.Calls!=10) throw new Exception("Missing deletion");
-            return 34;
+            return 37;
         }
         finally { directory.Delete(true); }
     }
