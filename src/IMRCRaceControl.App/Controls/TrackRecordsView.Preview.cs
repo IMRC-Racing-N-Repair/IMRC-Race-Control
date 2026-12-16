@@ -47,10 +47,20 @@ public sealed partial class TrackRecordsView
             if(calendarStyle is null || !calendarStyle.Setters.OfType<Setter>().Any(s=>s.Property==System.Windows.Controls.Calendar.CalendarDayButtonStyleProperty))
                 throw new InvalidDataException("Date picker is missing the readable calendar style.");
             view._fromDate.IsDropDownOpen=false;
-            view._fromDate.SelectedDate=ev.EventDate.AddDays(1);
+            if (view._fromDate.Input.Text != "10/24/2026") throw new InvalidDataException("Date field did not display MM/DD/YYYY.");
+            view._fromDate.Input.Text="02/30/2026";
+            if (view._fromDate.Commit() || view._print.IsEnabled || view._report is not null)
+                throw new InvalidDataException("Invalid typed date permitted a stale print.");
+            view._fromDate.Input.Text="10/25/2026";
+            if(!view._fromDate.Commit() || view._fromDate.SelectedDate!=ev.EventDate.AddDays(1))
+                throw new InvalidDataException("Typed date did not commit.");
             if(view._report.Sections.Any(x=>x.Rows.Count!=0))throw new InvalidDataException("Date filter did not exclude prior events.");
-            view._fromDate.SelectedDate=ev.EventDate;
-            view._throughDate.SelectedDate=ev.EventDate;
+            view._fromDate.Input.Text="10/24/2026";
+            if(!view._fromDate.Commit())throw new InvalidDataException("Valid date was rejected.");
+            view._throughDate.IsDropDownOpen=true;
+            view._throughDate.CalendarControl.SelectedDate=ev.EventDate;
+            view._throughDate.IsDropDownOpen=false;
+            if(view._throughDate.Input.Text!="10/24/2026")throw new InvalidDataException("Calendar did not format its selected date.");
             if(view._report.Sections.Any(x=>x.Rows.Count!=10))throw new InvalidDataException("Inclusive date filter failed.");
             view._fromDate.SelectedDate=ev.EventDate;view._throughDate.SelectedDate=TrackRecords.TodayAt(track);
             view._count.Text="5";
@@ -106,7 +116,7 @@ public sealed partial class TrackRecordsView
         onlineView._layouts.SelectedItem=onlineView._layouts.Items.Cast<TrackRecordPeriod>().Single(x=>x.Id=="original");
         if(onlineView._report.Sections.Sum(x=>x.Rows.Count)==0 || !onlineView._status.Text.Contains("6 podium record(s)"))
             throw new InvalidDataException("Previous layout date filter did not retain historical results.");
-        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic; inclusive date filters and previous layout browsing.");
+        File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic; typed US dates, invalid date protection, calendar selection, inclusive date filters and previous layout browsing.");
     }
 }
 

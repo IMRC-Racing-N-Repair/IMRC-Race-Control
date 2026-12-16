@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.25
+- Type or paste dates in MM/DD/YYYY format in track record filters, historical-event assignment, layout effective dates and practice report dates; keep calendar selection, reject invalid dates, and preserve existing date boundaries.
 - Keep source venues separate by default; optionally assign selected historical races to the configured track at import (explicit confirmation), without creating a duplicate venue; existing events can be reassigned without duplicating results. Bulk historical assignment waits for the current upload and automatically resumes publishing.
 - Add local inclusive date filters and effective-date layout labels as optional browsing shortcuts. Keep all-time track records, website publishing and live record comparisons combined by physical venue, regardless of local filters or layout changes.
 - Verify cached track-record acknowledgements against the website once per connection scope; automatically restore missing or different snapshots without repeated traffic. Show the registered online venue and its podium count separately from imported local-only venues; report an empty collection explicitly.

@@ -14,8 +14,8 @@ public sealed partial class TrackRecordsView : UserControl
     private sealed record Choice(string? Id, string Name);
     private readonly ComboBox _tracks = new() { DisplayMemberPath=nameof(TrackProfile.Name), MinWidth=200, MaxWidth=320 };
     private readonly ComboBox _layouts = new() { DisplayMemberPath=nameof(TrackRecordPeriod.Name), MinWidth=155, MaxWidth=280 };
-    private readonly DatePicker _fromDate = new() { Width=125, SelectedDateFormat=DatePickerFormat.Short };
-    private readonly DatePicker _throughDate = new() { Width=125, SelectedDateFormat=DatePickerFormat.Short };
+    private readonly UsDatePicker _fromDate = new() { Width=125 };
+    private readonly UsDatePicker _throughDate = new() { Width=125 };
     private readonly Button _manageLayouts = new() { Content="MANAGE LAYOUTS", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8), Visibility=Visibility.Collapsed };
     private Action? _editLayouts;
     private int? _cachedOnlineCount;
@@ -127,12 +127,12 @@ public sealed partial class TrackRecordsView : UserControl
         _layouts.SelectionChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
         _fromDate.SelectedDateChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
         _throughDate.SelectedDateChanged+=(_,_)=> { if (!_refreshing) RefreshClasses(); };
-        _fromDate.DateValidationError+=(_,e)=> { e.ThrowException=false; _status.Text="Enter a valid From date or leave it blank."; };
-        _throughDate.DateValidationError+=(_,e)=> { e.ThrowException=false; _status.Text="Enter a valid Through date or leave it blank."; };
+        _fromDate.ValidationFailed+=(_,_)=>Render();
+        _throughDate.ValidationFailed+=(_,_)=>Render();
         _manageLayouts.Click+=(_,_)=>_editLayouts?.Invoke();
-        _classes.SelectionChanged+=(_,_)=>Render(); _count.TextChanged+=(_,_)=>Render(); refresh.Click+=(_,_)=>Refresh();
+        _classes.SelectionChanged+=(_,_)=>Render(); _count.TextChanged+=(_,_)=>Render(); refresh.Click+=(_,_)=> { if (_fromDate.Commit() && _throughDate.Commit()) Refresh(); };
         Loaded+=(_,_)=> { if (_tracks.Items.Count == 0) Refresh(); };
-        _print.Click+=(_,_)=> { if(_report is not null) new ReportPrintDialog(_report) { Owner=Window.GetWindow(this) }.ShowDialog(); };
+        _print.Click+=(_,_)=> { if(_fromDate.Commit() && _throughDate.Commit() && _report is not null) new ReportPrintDialog(_report) { Owner=Window.GetWindow(this) }.ShowDialog(); };
         _assignHistory.Click+=(_,_)=>_assignHistoricalEvents?.Invoke();
         _showOnlineTrack.Click+=(_,_)=> { if(_source is null) return; var home=_source().Track;
             _refreshing=true;_fromDate.SelectedDate=null;_throughDate.SelectedDate=null;
@@ -201,6 +201,8 @@ public sealed partial class TrackRecordsView : UserControl
     {
         if(_refreshing || _source is null) return;
         _records.Children.Clear(); _report=null; _print.IsEnabled=false;
+        if (!_fromDate.IsInputValid || !_throughDate.IsInputValid)
+        { _status.Text="Enter a valid date (MM/DD/YYYY) or leave it blank."; return; }
         if(!int.TryParse(_count.Text,out var count) || count<1) { _status.Text="Enter a whole number of at least 1 for the records per class."; return; }
         if (_fromDate.SelectedDate is DateTime fromDate && _throughDate.SelectedDate is DateTime throughDate && fromDate.Date>throughDate.Date)
         { _status.Text="From date must be before or equal to Through date."; return; }

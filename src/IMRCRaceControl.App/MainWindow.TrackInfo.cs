@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using IMRCRaceControl.Core;
+using IMRCRaceControl.Controls;
 using IMRCRaceControl.Services;
 using IMRCRaceControl.Models;
 
@@ -123,11 +124,13 @@ public partial class MainWindow
          filter.ItemsSource = choices.Select(c=>c.Label).ToList(); filter.SelectedIndex=0;
         var dateFilters=new WrapPanel();
         dateFilters.Children.Add(filter);
-        var fromDate=new DatePicker {Width=125,Margin=new Thickness(8,0,4,0)};
-        var throughDate=new DatePicker {Width=125,Margin=new Thickness(8,0,0,0)};
+        var fromDate=new UsDatePicker {Width=125,Margin=new Thickness(8,0,4,0)};
+        var throughDate=new UsDatePicker {Width=125,Margin=new Thickness(8,0,0,0)};
         dateFilters.Children.Add(new TextBlock {Text="From",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});dateFilters.Children.Add(fromDate);
         dateFilters.Children.Add(new TextBlock {Text="Through",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,0,0)});dateFilters.Children.Add(throughDate);
         header.Children.Add(dateFilters);
+        var dateError=new TextBlock { TextWrapping=TextWrapping.Wrap, Foreground=System.Windows.Media.Brushes.IndianRed };
+        header.Children.Add(dateError);
         var actions = new WrapPanel { HorizontalAlignment=HorizontalAlignment.Right, Margin=new Thickness(0,12,0,0) };
         DockPanel.SetDock(actions,Dock.Bottom); root.Children.Add(actions);
         var selectAll = new Button { Content="SELECT ALL SHOWN", Margin=new Thickness(0,0,8,0) };
@@ -144,8 +147,17 @@ public partial class MainWindow
         Column("QUALS",nameof(HistoricalTrackRow.Qualifiers),75);
         Column("MAINS",nameof(HistoricalTrackRow.Mains),75);
         root.Children.Add(grid);
+        bool ValidRange() => fromDate.IsInputValid && throughDate.IsInputValid &&
+            (fromDate.SelectedDate is not DateTime first || throughDate.SelectedDate is not DateTime last || first<=last);
         void ApplyFilters()
         {
+            if (!ValidRange())
+            {
+                dateError.Text="Enter valid dates (MM/DD/YYYY), with From on or before Through.";
+                selectAll.IsEnabled=false; assign.IsEnabled=false;
+                return;
+            }
+            dateError.Text=string.Empty; selectAll.IsEnabled=true;
             var id = choices[Math.Max(0,filter.SelectedIndex)].Id;
             grid.UnselectAll();
             grid.ItemsSource = candidates.Where(r=>(id is null || string.Equals(r.VenueId,id,StringComparison.OrdinalIgnoreCase)) &&
@@ -154,9 +166,11 @@ public partial class MainWindow
         filter.SelectionChanged += (_,_) => ApplyFilters();
         fromDate.SelectedDateChanged += (_,_)=>ApplyFilters();
         throughDate.SelectedDateChanged += (_,_)=>ApplyFilters();
-        grid.SelectionChanged += (_,_) => { assign.IsEnabled=grid.SelectedItems.Count>0; assign.Content=$"ASSIGN SELECTED ({grid.SelectedItems.Count})"; };
+        fromDate.ValidationFailed += (_,_)=>ApplyFilters();
+        throughDate.ValidationFailed += (_,_)=>ApplyFilters();
+        grid.SelectionChanged += (_,_) => { assign.IsEnabled=ValidRange() && grid.SelectedItems.Count>0; assign.Content=$"ASSIGN SELECTED ({grid.SelectedItems.Count})"; };
         selectAll.Click += (_,_) => grid.SelectAll();
-        assign.Click += (_,_) => { if(grid.SelectedItems.Count>0) dialog.DialogResult=true; };
+        assign.Click += (_,_) => { if(fromDate.Commit() && throughDate.Commit() && ValidRange() && grid.SelectedItems.Count>0) dialog.DialogResult=true; };
         if (dialog.ShowDialog() != true) return;
         var chosen = grid.SelectedItems.Cast<HistoricalTrackRow>().Select(r=>r.Event).ToList();
         if (chosen.Count == 0 || MessageBox.Show(this,
@@ -236,12 +250,12 @@ public partial class MainWindow
         var edit=new StackPanel { Margin=new Thickness(0,12,0,0) }; DockPanel.SetDock(edit,Dock.Bottom); root.Children.Add(edit);
         var inputs=new WrapPanel(); edit.Children.Add(inputs);
         var name=new TextBox { Width=230,Margin=new Thickness(0,0,8,0) };
-        var date=new DatePicker { Width=145,SelectedDate=TrackRecords.TodayAt(track) };
+        var date=new UsDatePicker { Width=145,SelectedDate=TrackRecords.TodayAt(track) };
         void Field(string label,FrameworkElement input)
         {
             var group=new StackPanel(); group.Children.Add(new TextBlock {Text=label});group.Children.Add(input);inputs.Children.Add(group);
         }
-        Field("Layout name",name); Field("Effective date (inclusive)",date);
+        Field("Layout name",name); Field("Effective date (MM/DD/YYYY)",date);
         var message=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,4) };edit.Children.Add(message);
         var buttons=new WrapPanel(); edit.Children.Add(buttons);
         var add=new Button {Content="ADD / UPDATE",Margin=new Thickness(0,0,6,0)};
@@ -265,8 +279,8 @@ public partial class MainWindow
         fresh.Click+=(_,_)=>{grid.UnselectAll();editingId=null;remove.IsEnabled=false;name.Clear();date.SelectedDate=TrackRecords.TodayAt(track);};
         add.Click+=(_,_)=>{
             var nextName=name.Text.Trim();
-            if (nextName.Length == 0 || date.SelectedDate is not DateTime effective || effective.Date<=DateTime.MinValue.Date)
-            {message.Text="Enter a layout name and a valid effective date.";return;}
+            if (nextName.Length == 0 || !date.Commit() || date.SelectedDate is not DateTime effective || effective.Date<=DateTime.MinValue.Date)
+            {message.Text="Enter a layout name and a valid effective date (MM/DD/YYYY).";return;}
             if (drafts.Any(x=>x.Id!=editingId && x.EffectiveDate.Date==effective.Date))
             {message.Text="Only one layout can start on a given date.";return;}
             var id=editingId ?? Guid.NewGuid().ToString("N");
@@ -280,6 +294,7 @@ public partial class MainWindow
             RefreshDrafts();message.Text="Boundary removed from the draft. Race results are retained.";
         };
         save.Click+=(_,_)=>{
+            if (!date.Commit()) { message.Text="Enter a valid effective date (MM/DD/YYYY).";return; }
             var selected=drafts.FirstOrDefault(x=>x.Id==editingId);
             if ((!string.IsNullOrWhiteSpace(name.Text) && selected is null) ||
                 (selected is not null && (selected.Name!=name.Text.Trim() || selected.EffectiveDate.Date!=date.SelectedDate?.Date)))

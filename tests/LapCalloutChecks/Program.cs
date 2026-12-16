@@ -82,6 +82,18 @@ void Equal<T>(T expected, T actual, string label)
         throw new Exception($"{label}: expected {expected}, got {actual}");
     checks++;
 }
+// Typed dates must be unambiguous regardless of the computer's regional format.
+Equal(true, UsDateText.TryParse("01/02/2000", out var typedDate), "US typed date is accepted");
+Equal<DateTime?>(new DateTime(2000, 1, 2), typedDate, "US month/day ordering");
+Equal("01/02/2000", UsDateText.Format(typedDate), "US date display is zero-padded");
+Equal(true, UsDateText.TryParse("2/9/2026", out typedDate), "Single-digit month and day are accepted");
+Equal("02/09/2026", UsDateText.Format(typedDate), "Single-digit input normalizes");
+Equal(true, UsDateText.TryParse("02/29/2024", out _), "Leap date accepted");
+Equal(false, UsDateText.TryParse("02/29/2025", out _), "Non-leap date rejected");
+Equal(false, UsDateText.TryParse("13/01/2000", out _), "Invalid month rejected");
+Equal(false, UsDateText.TryParse("01/01/00", out _), "Two-digit year rejected");
+Equal(true, UsDateText.TryParse("", out typedDate), "Blank optional filter accepted");
+Equal<DateTime?>(null, typedDate, "Blank date has no boundary");
 // Simulate decoder hits before and after the operator assigns an unknown card.
 var practiceCards = new List<PracticeCardViewModel>();
 var practiceStart = new DateTimeOffset(2026, 11, 9, 18, 0, 0, TimeSpan.Zero);

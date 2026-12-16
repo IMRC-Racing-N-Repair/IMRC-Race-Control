@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using IMRCRaceControl.Models;
 using IMRCRaceControl.Core;
+using IMRCRaceControl.Controls;
 namespace IMRCRaceControl.Dialogs;
 public sealed class PrintOptionsDialog : Window
 {
@@ -10,8 +11,8 @@ public sealed class PrintOptionsDialog : Window
     private readonly ComboBox _series = new() { DisplayMemberPath="DisplayName" };
     private readonly ComboBox _driver = new() { DisplayMemberPath="DisplayName" };
     private readonly ComboBox _class = new() { DisplayMemberPath="ClassName" };
-    private readonly DatePicker _from = new() { SelectedDate=DateTime.Today };
-    private readonly DatePicker _to = new() { SelectedDate=DateTime.Today };
+    private readonly UsDatePicker _from = new() { SelectedDate=DateTime.Today };
+    private readonly UsDatePicker _to = new() { SelectedDate=DateTime.Today };
     public int ReportType => (_print.SelectedItem as PrintReportChoice)?.ReportType ?? -1;
     public EventReportScope Scope => (_print.SelectedItem as PrintReportChoice)?.Scope ?? new();
     public RaceDayEventDefinition? RaceEvent => _event.SelectedItem as RaceDayEventDefinition;
@@ -37,7 +38,7 @@ public sealed class PrintOptionsDialog : Window
         Add("Class",_class);
         Add("Series",_series); _series.ItemsSource=series; _series.SelectedItem=activeSeries ?? series.FirstOrDefault();
         Add("Driver",_driver); _driver.ItemsSource=drivers.OrderBy(d=>d.DisplayName).ToList(); _driver.SelectedIndex=drivers.Count>0 ? 0 : -1;
-        Add("Practice from",_from); Add("Practice through",_to);
+        Add("Practice from (MM/DD/YYYY)",_from); Add("Practice through (MM/DD/YYYY)",_to);
         var info=new TextBlock { Margin=new Thickness(0,10,0,0),TextWrapping=TextWrapping.Wrap }; panel.Children.Add(info);
         var buttons=new StackPanel { Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,15,0,0) };
         var cancel=new Button { Content="CANCEL",IsCancel=true }; var preview=new Button { Content="PREVIEW / PRINT" };
@@ -90,8 +91,8 @@ public sealed class PrintOptionsDialog : Window
         };
         RebuildChoices(initial:true);
         preview.Click+=(_,_)=> {
-            if (ReportType<0 || ReportType==0 && (Driver is null || _from.SelectedDate is null || _to.SelectedDate is null || Through<From) || ReportType is 1 or 2 && RaceEvent is null || ReportType==3 && Series is null)
-            { MessageBox.Show(this,"Choose an available report, event, series or driver and valid practice dates.");return; }
+            if (ReportType<0 || ReportType==0 && (Driver is null || !_from.Commit() || !_to.Commit() || _from.SelectedDate is null || _to.SelectedDate is null || Through<From) || ReportType is 1 or 2 && RaceEvent is null || ReportType==3 && Series is null)
+            { MessageBox.Show(this,"Choose an available report, event, series or driver and valid practice dates (MM/DD/YYYY).");return; }
             DialogResult=true;
         };
     }
