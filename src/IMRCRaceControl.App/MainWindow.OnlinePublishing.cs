@@ -411,19 +411,18 @@ public partial class MainWindow
         try
         {
             TrackRecordsSyncStatus.Text = "Checking track records…";
-            var layout = TrackRecords.PeriodOn(_settings.Track,TrackRecords.TodayAt(_settings.Track));
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
-                includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords, from:layout.From, through:layout.Through);
+                includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
             var count = records.Sum(group => group.Records.Count);
-            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name} • {layout.Name}.";
+            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token, force: resend);
             if (count == 0)
             {
                  var trackId = _settings.Track.Id;
                 var shortId = trackId.Length>8 ? trackId[^8..] : trackId;
-                TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}) • {layout.Name} ({layout.DateLabel}). " +
-                    TrackRecords.DescribeHistory(_settings.Track.Id, Events, _settings.AllowMainsTrackRecords,layout.From,layout.Through) +
+                TrackRecordsSyncStatus.Text = $"No eligible podium records for online track {_settings.Track.Name} (ID …{shortId}). " +
+                    TrackRecords.DescribeHistory(_settings.Track.Id, Events, _settings.AllowMainsTrackRecords) +
                     " The website records collection is empty. Open Track Records → ASSIGN HISTORICAL EVENTS if those events belong to this venue.";
             }
             else

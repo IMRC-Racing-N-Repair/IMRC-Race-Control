@@ -227,7 +227,7 @@ public partial class MainWindow
         var root=new DockPanel { Margin=new Thickness(16) }; dialog.Content=root;
         var top=new StackPanel(); DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
         top.Children.Add(new TextBlock { Text=$"Layout history — {track.Name}", FontSize=20,FontWeight=FontWeights.Bold });
-        top.Children.Add(new TextBlock { Text="A layout starts on its effective date and ends the day before the next layout. All earlier races remain on the original layout. IMRC Live publishes the current layout only; older layouts remain available on this computer.",
+        top.Children.Add(new TextBlock { Text="Layout names and effective dates are optional shortcuts for filtering historical results. A layout change does not reset records or create another venue. IMRC Live always publishes records across all dates.",
             TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10) });
         var grid=new DataGrid { AutoGenerateColumns=false,IsReadOnly=true,CanUserAddRows=false,CanUserDeleteRows=false,
             SelectionMode=DataGridSelectionMode.Single,SelectionUnit=DataGridSelectionUnit.FullRow,ItemsSource=drafts };
@@ -289,7 +289,7 @@ public partial class MainWindow
         if (dialog.ShowDialog()!=true) return;
         var updated=drafts.OrderBy(x=>x.EffectiveDate.Date).ToList();
         if (updated.SequenceEqual((track.RecordLayouts ?? []).OrderBy(x=>x.EffectiveDate.Date))) return;
-        if (MessageBox.Show(this,"Save the layout dates? This changes which records count toward each layout. Original race results and the venue ID will not change. Online records will reflect the current layout.",
+        if (MessageBox.Show(this,"Save these layout date filters? The venue ID, saved races, and all-time records will not change.",
             "Confirm layout history",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
         if (_assigningHistoricalTrack || _onlinePolicySaving || _onlineConnecting || _resultAutoSaveInProgress ||
             _raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired || _practiceActive || !ReferenceEquals(track,_settings.Track)) return;
@@ -307,8 +307,8 @@ public partial class MainWindow
         }
         catch(Exception ex){_settings.Track=track;error=ex;}
         finally{_assigningHistoricalTrack=false;IsEnabled=true;}
-        TrackRecordsPanel.Refresh(selectCurrentLayout:true);
-        if(error is null) { QueueAssignedTrackRecords(); FooterStatusText.Text="Track layout history saved."; }
+        TrackRecordsPanel.Refresh(resetLayoutFilter:true);
+        if(error is null) { FooterStatusText.Text="Track layout date filters saved. All-time records are unchanged."; }
         else MessageBox.Show(this,$"Could not save layout history: {error.Message}","Track layouts");
     }
 

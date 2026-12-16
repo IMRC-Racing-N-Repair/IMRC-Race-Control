@@ -314,9 +314,9 @@ public partial class MainWindow
             try
             {
                 scoped = await Task.Run(() => LiveTimeVenueSelection.Scope(import, ids));
-                // A single source venue (or history with no venue) is normally the
-                // operator's own track. Multiple physical venues start separate.
-                assignHome.IsChecked=ids.Count(id=>!string.IsNullOrWhiteSpace(id))<=1 && !string.IsNullOrWhiteSpace(_settings.Track.Name);
+                // Keep backup venue identity unless the operator explicitly
+                // chooses to assign selected historical events to the home track.
+                assignHome.IsChecked=false;
                 UpdateScopeLabels();
                 SetCategoryCounts(resetEvents: true);
             }

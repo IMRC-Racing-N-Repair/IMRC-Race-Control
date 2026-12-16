@@ -132,13 +132,15 @@ internal static class TrackRecordsChecks
             !fall.Contains(beforeLayout.EventDate) && !fall.Contains(winterDay.EventDate),"layout starts inclusive and ends before next layout");
         Check(winter.Name=="Winter layout" && TrackRecords.PeriodOn(layoutTrack,beforeLayout.EventDate).Id=="original","original and newer layout history preserved");
         Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:fall.From,through:fall.Through).Single().Records.All(r=>fall.Contains(r.Date) && r.Laps==1),
-            "previous layout records exclude later faster results");
+            "optional prior layout date filter excludes later faster results");
         Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:winter.From,through:winter.Through).Single().Records[0].Laps==2,
-            "current layout records use only current layout history");
+            "optional later layout date filter uses dates within its range");
         Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false,from:firstDay.EventDate,through:firstDay.EventDate).Single().Records.All(r=>r.Date==firstDay.EventDate),
             "date range is inclusive and applies before driver ranking");
-        Check(TrackRecords.BestTimes(layoutTrack.Id,layoutEvents,new HashSet<string>(),TrackRecordFormat.From(firstDay.Sessions[0]),true,fall.From,fall.Through)["a"].Laps==1,
-            "live track record baseline stays within layout");
+        Check(TrackRecords.BestTimes(layoutTrack.Id,layoutEvents,new HashSet<string>(),TrackRecordFormat.From(firstDay.Sessions[0]),true)["a"].Laps==2,
+            "all-time live track record baseline remains combined after layout changes");
+        Check(TrackRecords.Calculate(layoutTrack,layoutEvents,classes,3,includeUnracedClasses:false).Single().Records[0].Laps==2,
+            "official all-time records combine layouts by physical venue");
         Check(layoutTrack.Snapshot().Id==layoutTrack.Id && layoutTrack.Snapshot().RecordLayouts.Count==2,"layouts preserve venue identity");
         bool rejected=false; try { TrackRecords.Calculate(track,events,classes,0); } catch(ArgumentOutOfRangeException) { rejected=true; }
         Check(rejected,"invalid count");

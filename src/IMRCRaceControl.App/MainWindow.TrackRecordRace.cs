@@ -17,10 +17,7 @@ public partial class MainWindow
         if (_loadedSession is not null) excluded.Add(_loadedSession.Id);
         _recordFallbackClassId = cls.Id;
         _recordFallbackClassName = cls.Name;
-        var profile=string.Equals(track.Id,_settings.Track.Id,StringComparison.OrdinalIgnoreCase) ? _settings.Track :
-            _settings.ImportedTracks.FirstOrDefault(t=>string.Equals(t.Id,track.Id,StringComparison.OrdinalIgnoreCase)) ?? track;
-        var layout=TrackRecords.PeriodOn(profile,_activeEvent.EventDate);
-        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded, TrackRecordFormat.From(format, minutes, targetLaps), _settings.AllowMainsTrackRecords, layout.From, layout.Through));
+        _trackRecordRace = new TrackRecordRace(TrackRecords.BestTimes(track.Id, Events, excluded, TrackRecordFormat.From(format, minutes, targetLaps), _settings.AllowMainsTrackRecords));
     }
 
     private RaceTrackRecord? TrackRecordOnFinish(LapRecord? finish)

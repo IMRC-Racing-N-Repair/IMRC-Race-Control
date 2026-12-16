@@ -88,16 +88,16 @@ public sealed partial class TrackRecordsView
         var historical=new RaceDayEventDefinition {Track=home,EventDate=ev.EventDate,Name="Original layout race",Sessions=ev.Sessions};
         history.Add(historical);
         home.RecordLayouts=[new("new","New layout",ev.EventDate.AddDays(1))];
-        onlineView.Refresh(selectCurrentLayout:true);
-        // A date in the past is used here so the current layout must be new.
-        if(TrackRecords.TodayAt(home)>=ev.EventDate.AddDays(1))
-        {
-            if((onlineView._layouts.SelectedItem as TrackRecordPeriod)?.Id!="new" || !onlineView._status.Text.Contains("0 podium record(s)"))
-                throw new InvalidDataException("New layout default did not isolate history.");
-            onlineView._layouts.SelectedItem=onlineView._layouts.Items.Cast<TrackRecordPeriod>().Single(x=>x.Id=="original");
-            if(onlineView._report.Sections.Sum(x=>x.Rows.Count)==0 || !onlineView._status.Text.Contains("0 podium record(s)"))
-                throw new InvalidDataException("Previous layout is not browsable or local selection altered online count.");
-        }
+        onlineView.Refresh(resetLayoutFilter:true);
+        if((onlineView._layouts.SelectedItem as TrackRecordPeriod)?.Id!="all-layouts" ||
+            !onlineView._status.Text.Contains("6 podium record(s)") || onlineView._report.Sections.Sum(x=>x.Rows.Count)==0)
+            throw new InvalidDataException("Default combined records or online podium changed after new layout.");
+        onlineView._layouts.SelectedItem=onlineView._layouts.Items.Cast<TrackRecordPeriod>().Single(x=>x.Id=="new");
+        if(onlineView._report.Sections.Sum(x=>x.Rows.Count)!=0 || !onlineView._status.Text.Contains("6 podium record(s)"))
+            throw new InvalidDataException("Optional layout date filter altered online all-time count.");
+        onlineView._layouts.SelectedItem=onlineView._layouts.Items.Cast<TrackRecordPeriod>().Single(x=>x.Id=="original");
+        if(onlineView._report.Sections.Sum(x=>x.Rows.Count)==0 || !onlineView._status.Text.Contains("6 podium record(s)"))
+            throw new InvalidDataException("Previous layout date filter did not retain historical results.");
         File.WriteAllText(Path.Combine(output,"Track-Records-Checks.txt"),"PASS: all themes; all classes/top ten default; immediate top five and class filter; invalid count disables printing; print pagination renders; registered venue default, local historical venue distinction, historical assignment action and diagnostic; inclusive date filters and previous layout browsing.");
     }
 }
