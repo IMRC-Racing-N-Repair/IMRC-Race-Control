@@ -3,10 +3,12 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.25
+- Make Sync Track Records resend the complete authoritative snapshot even if previously acknowledged; retry failed manual resends, allow synchronization during practice and recall, and show the actual record count and HTTP status.
+- Add Facebook Page and public video How to obtain guides, direct Live Producer access, and support for numeric Facebook Page URLs. Facebook playback uses the public player without video relaying or automatic detection.
 - Add How to obtain buttons next to YouTube and Twitch video settings, with in-app instructions and direct links to current provider help.
 - Include the finishing lap in timed pace on the dashboard and in IMRC Live uploads. A crossing exactly at the time limit counts as the finish.
 - Sync the top three drivers per class and race format to IMRC Live, including corrections and deletions. Check sync status or request a sync under Track Details.
-- Choose Facebook Live, YouTube Live, Twitch or Animation only under Track Details. Each track keeps its saved links for each platform. Expand the Facebook guide for broadcast instructions.
+- Choose Facebook Live, YouTube Live, Twitch or Animation only under Track Details. Each track keeps its saved links for each platform. Use the Facebook help buttons for broadcast instructions.
 
 ## 0.17.24
 - Race TX assignment: recognize a tag as unassigned whenever it is absent from the active race lineup, regardless of its registration in another class. Keep the assignment in the saved race and appropriate driver/class, including combined races, and allow the assignment popup while a passive spectator display is open without interrupting editing dialogs.

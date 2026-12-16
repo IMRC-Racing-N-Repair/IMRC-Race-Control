@@ -223,6 +223,8 @@ public static class PublicStreamLink
         {
             if (pageOnly)
             {
+                if (path == "profile.php" && args["id"] is string pageId && Match(pageId, @"[0-9]{5,30}"))
+                    return ("facebook", "https://www.facebook.com/profile.php?id=" + pageId);
                 var page = path.Split('/')[0];
                 if ((path == page || path == page+"/live" || path == page+"/videos") &&
                     Match(page,@"[A-Za-z0-9.]{2,100}") &&
@@ -260,6 +262,34 @@ public sealed record StreamFieldGuide(string Title, string Instructions, string 
 {
     public static StreamFieldGuide For(string field) => field switch
     {
+        "facebook-page" => new(
+            "Find your permanent Facebook Page URL",
+            """
+            1. Sign in to Facebook and open the Page that broadcasts your races.
+            2. Open the public Page itself (not Business Suite or a settings screen).
+            3. Copy its address from the browser. A Page name or a numeric Page address is fine.
+            4. Paste the address into Permanent Facebook Page URL in Race Control, then click Save video.
+
+            This optional address stays saved for future events and gives spectators a Page link. It does not identify a current live broadcast. Enter the individual public video URL for each broadcast.
+            """,
+            "Open Facebook",
+            "https://www.facebook.com/",
+            "https://developers.facebook.com/docs/plugins/embedded-video-player/"),
+        "facebook-video" => new(
+            "Show your current Facebook Live video",
+            """
+            1. Open Facebook Live Producer and select the Page that will broadcast your races.
+            2. Set up your public broadcast. If you use OBS, select streaming software and enter the Facebook stream key only in OBS.
+            3. Start the broadcast and go live in Facebook. Open the public video itself in a desktop browser.
+            4. Copy the address for the individual video, such as https://www.facebook.com/YourTrack/videos/123456789 or https://www.facebook.com/watch/?v=123456789. If Share gives you a shortened link, open it in your browser first and copy the full video address.
+            5. Click Paste video in Race Control, then Save video. Check Live Timing on your track page after the next upload.
+            6. When the broadcast ends, click Clear video and Save video to return to the Page link and animated cars.
+
+            Facebook hosts and delivers the video. IMRC Live uses the public Facebook player, so no video is sent to IMRC servers. Automatic detection is not enabled. Never paste your stream key or RTMPS address here.
+            """,
+            "Open Facebook Live Producer",
+            "https://www.facebook.com/live/producer/",
+            "https://developers.facebook.com/docs/plugins/embedded-video-player/"),
         "youtube-channel" => new(
             "Find your YouTube channel ID",
             """

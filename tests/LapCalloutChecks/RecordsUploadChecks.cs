@@ -9,12 +9,13 @@ internal static class RecordsUploadChecks
     {
         public int Calls;
         public string Body = "";
+        public bool FailNext;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
             if (request.RequestUri!.AbsolutePath != "/api/v1/tracks/test/records" ||
                 request.Headers.Authorization?.ToString() != "Bearer example") throw new Exception("Records request");
             Body = await request.Content!.ReadAsStringAsync(cancel);
-            if (++Calls == 1) throw new HttpRequestException("offline");
+            if (++Calls == 1 || FailNext) { FailNext = false; throw new HttpRequestException("offline"); }
             return new HttpResponseMessage(HttpStatusCode.OK) {
                 Content = new StringContent(Calls == 2 ? "{}" : """{"apiVersion":1,"data":{"accepted":true,"schemaVersion":1}}""")
             };
@@ -25,6 +26,7 @@ internal static class RecordsUploadChecks
     {
         if (PublicStreamLink.Parse("https://www.facebook.com/jaketechRC/videos/1185488470524707?ref=share").Url != "https://www.facebook.com/watch/?v=1185488470524707" ||
             PublicStreamLink.Parse("https://www.facebook.com/jaketechRC/",true).Url != "https://www.facebook.com/jaketechRC" ||
+            PublicStreamLink.Parse("https://www.facebook.com/profile.php?id=123456789&ref=share",true).Url != "https://www.facebook.com/profile.php?id=123456789" ||
             PublicStreamLink.Parse("https://youtu.be/abcdefghijk").Provider != "youtube" ||
             PublicStreamLink.Parse("https://twitch.tv/imrc").Provider != "twitch") throw new Exception("Stream link normalization");
         foreach (var bad in new[]{"rtmps://example.com/live", "https://facebook.com.example.org/videos/1185488470524707","private-key"})
@@ -49,14 +51,17 @@ internal static class RecordsUploadChecks
         if (page.Animation || page.Current!="" || page.Page!=legacy.Page) throw new Exception("Facebook Page fallback");
         try { PublicStreamLink.Select(page,"facebook",page.Page,yt.YouTubeVideo); throw new Exception("Wrong platform"); }
         catch (ArgumentException) { }
-        foreach (var topic in new[] { "youtube-channel", "youtube-video", "twitch-channel" })
+        foreach (var topic in new[] { "facebook-page", "facebook-video", "youtube-channel", "youtube-video", "twitch-channel" })
         {
             var guide = StreamFieldGuide.For(topic);
             if (!guide.OpenUrl.StartsWith("https://") || !guide.HelpUrl.StartsWith("https://") ||
                 !guide.Instructions.Contains("Save video") || string.IsNullOrWhiteSpace(guide.Title))
                 throw new Exception("Missing stream instructions: " + topic);
         }
-        if (!StreamFieldGuide.For("youtube-channel").OpenUrl.EndsWith("/account_advanced") ||
+        if (!StreamFieldGuide.For("facebook-video").OpenUrl.Contains("facebook.com/live/producer/") ||
+            !StreamFieldGuide.For("facebook-page").OpenUrl.Contains("facebook.com") ||
+            !StreamFieldGuide.For("facebook-video").Instructions.Contains("Automatic detection is not enabled") ||
+            !StreamFieldGuide.For("youtube-channel").OpenUrl.EndsWith("/account_advanced") ||
             !StreamFieldGuide.For("youtube-video").HelpUrl.EndsWith("/57741") ||
             !StreamFieldGuide.For("twitch-channel").OpenUrl.Contains("twitch.tv"))
             throw new Exception("Incorrect stream instruction destination");
@@ -65,8 +70,8 @@ internal static class RecordsUploadChecks
         var rows = Enumerable.Range(1,4).Select(i => new TrackRecordRow(i, "Driver "+i, 50,
             TimeSpan.FromSeconds(300+i), new DateTime(2025,2,1), "Winter Series")).ToList();
         var classes = new List<TrackRecordClass> { new("slash","Slash","#1177dd",rows,"5 min timed") };
-        Task<bool> Send(OnlinePublisher target) => target.UploadTrackRecordsAsync("https://example.com","test","example",
-            "cd219cdc8deb4d33a8f633447467c165",classes);
+        Task<bool> Send(OnlinePublisher target, bool force = false) => target.UploadTrackRecordsAsync("https://example.com","test","example",
+            "cd219cdc8deb4d33a8f633447467c165",classes, force: force);
         try
         {
             using (var publisher = new OnlinePublisher(directory.FullName,"scope",transport))
@@ -86,14 +91,21 @@ internal static class RecordsUploadChecks
             var second = new Transport { Calls=3 };
             using var reopened = new OnlinePublisher(directory.FullName,"scope",second);
             if (await Send(reopened)) throw new Exception("Repeated on restart");
+            if (!await Send(reopened, force: true) || await Send(reopened) || second.Calls != 4)
+                throw new Exception("Manual records resend did not bypass the fingerprint");
+            second.FailNext = true;
+            try { await Send(reopened, force: true); throw new Exception("Failed resend acknowledged"); }
+            catch (HttpRequestException) { }
+            if (!await Send(reopened) || await Send(reopened) || second.Calls != 6)
+                throw new Exception("Failed manual resend was not retried");
             for (int i=0;i<3;i++)
             {
                 rows[i]=rows[i] with { Driver="Replacement "+i };
                 if (!await Send(reopened)) throw new Exception("Missing correction");
             }
             classes.Clear();
-            if (!await Send(reopened) || await Send(reopened) || second.Calls!=7) throw new Exception("Missing deletion");
-            return 23;
+            if (!await Send(reopened) || await Send(reopened) || second.Calls!=10) throw new Exception("Missing deletion");
+            return 30;
         }
         finally { directory.Delete(true); }
     }

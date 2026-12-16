@@ -213,7 +213,7 @@ public sealed class OnlinePublisher : IDisposable
     // Separate optional endpoint: never block legacy race or practice uploads.
     // Hash the canonical record payload, not timestamps, and acknowledge only after success.
     public async Task<bool> UploadTrackRecordsAsync(string baseUrl, string trackId, string key,
-        string localTrackId, IReadOnlyList<TrackRecordClass> records, CancellationToken cancel = default)
+        string localTrackId, IReadOnlyList<TrackRecordClass> records, CancellationToken cancel = default, bool force = false)
     {
         var body = JsonSerializer.Serialize(new { schemaVersion = 1, localTrackId,
             classes = records.OrderBy(c => c.Id, StringComparer.Ordinal).ThenBy(c => c.Format, StringComparer.Ordinal)
@@ -223,7 +223,16 @@ public sealed class OnlinePublisher : IDisposable
                         date = r.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                         eventName = r.Event }).ToArray() }).ToArray() }, OnlineSnapshotBuilder.Json);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
-        if (_state.TrackRecordsHash == hash) return false;
+        if (!force && _state.TrackRecordsHash == hash) return false;
+        // The manual command can repair a missing/cleared server snapshot even when
+        // the local fingerprint says it was delivered. Persist the invalidation so a
+        // failed forced send remains eligible for automatic retry after a restart.
+        if (force && _state.TrackRecordsHash == hash)
+        {
+            _state.TrackRecordsHash = "";
+            try { await SaveAsync(); }
+            catch { _state.TrackRecordsHash = hash; throw; }
+        }
         if (Encoding.UTF8.GetByteCount(body) > 2_000_000)
             throw new InvalidOperationException("Track records exceed the upload limit.");
         using var request = Request(baseUrl, trackId, "records", key, body);

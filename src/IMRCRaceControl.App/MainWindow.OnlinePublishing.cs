@@ -158,6 +158,9 @@ public partial class MainWindow
         UpdateWebsiteIndicator();
     }
     private bool _manualRecords;
+    // A recalled result or continuous practice does not constitute an active scored race.
+    private bool CanSyncTrackRecords => _recallMode || _practiceActive || _raceEngine.PracticeMode ||
+        _raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired);
     private async void SyncRecords_Click(object sender, RoutedEventArgs e)
     {
         var settings = _settings.OnlinePublishing;
@@ -167,7 +170,9 @@ public partial class MainWindow
             return;
         }
         _manualRecords = true;
-        TrackRecordsSyncStatus.Text = "Track records queued for the next available sync between races.";
+        TrackRecordsSyncStatus.Text = CanSyncTrackRecords
+            ? "Track records queued for a full resend."
+            : "Track records queued; will resend when the current race ends.";
         await PublishOnlineAsync();
     }
     private void RequestCompletedRaceUpload()
@@ -325,8 +330,7 @@ public partial class MainWindow
         var archiveDue = settings.CanPublishPractice(_settings.Track.Id) &&
             (force || now >= _nextPracticeArchiveAttempt && !_onlineSchedule.WaitingForRetry(now));
         // Avoid enumerating the history while the timing loop is scoring a race.
-        var recordsDue = (_manualRecords || force || now >= _nextTrackRecordsAttempt) &&
-            _raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired);
+        var recordsDue = (_manualRecords || force || now >= _nextTrackRecordsAttempt) && CanSyncTrackRecords;
         if ((!snapshotDue && !archiveDue && !recordsDue) || !force && WebsiteLimitBlocked()) return;
         _onlineBusy = true;
         try
@@ -335,8 +339,9 @@ public partial class MainWindow
             var key = OnlineSecret.Unprotect(settings.ProtectedUploadKey);
             if (recordsDue && !WebsiteLimitBlocked())
             {
+                var resend = _manualRecords;
                 _manualRecords = false;
-                await PublishTrackRecordsAsync(settings, publisher, key);
+                await PublishTrackRecordsAsync(settings, publisher, key, resend);
                 if (!settings.Enabled || _onlinePolicySaving || _closing || WebsiteLimitBlocked() ||
                     !ReferenceEquals(publisher, GetPublisher(_settings.OnlinePublishing))) return;
             }
@@ -400,7 +405,7 @@ public partial class MainWindow
             UpdateWebsiteIndicator();
         }
     }
-    private async Task PublishTrackRecordsAsync(OnlinePublishingSettings settings, OnlinePublisher publisher, string key)
+    private async Task PublishTrackRecordsAsync(OnlinePublishingSettings settings, OnlinePublisher publisher, string key, bool resend)
     {
         _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(1);
         try
@@ -408,13 +413,21 @@ public partial class MainWindow
             TrackRecordsSyncStatus.Text = "Checking track records…";
             var records = TrackRecords.Calculate(_settings.Track, Events, Classes, 3,
                 includeUnracedClasses: false, includeMains: _settings.AllowMainsTrackRecords);
+            var count = records.Sum(group => group.Records.Count);
+            var description = $"{count} record(s) in {records.Count} class/format group(s) for {_settings.Track.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
-                _settings.Track.Id, records, _onlineCancel.Token);
-            TrackRecordsSyncStatus.Text = changed ? $"Track records synchronized at {DateTime.Now:t}." : $"Track records up to date at {DateTime.Now:t}.";
+                _settings.Track.Id, records, _onlineCancel.Token, force: resend);
+            TrackRecordsSyncStatus.Text = (changed ? $"Track records synchronized at {DateTime.Now:t}. " :
+                $"Track records unchanged at {DateTime.Now:t}. ") + description +
+                (count == 0 ? " Check that completed events are assigned to this track." : "");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            TrackRecordsSyncStatus.Text = WebsiteLimitBlocked() ? "Track records pending. Upload limit reached." : "Track records pending. Retrying in two minutes.";
+            TrackRecordsSyncStatus.Text = WebsiteLimitBlocked()
+                ? "Track records pending. Upload limit reached."
+                : ex is System.Net.Http.HttpRequestException http && http.StatusCode is { } code
+                    ? $"Track records pending (HTTP {(int)code}). Retrying in two minutes."
+                    : "Track records pending (connection or local data error). Retrying in two minutes.";
             // Optional records endpoint must never interrupt race or practice publishing.
             _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
         }

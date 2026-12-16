@@ -1905,18 +1905,19 @@
                                 <TextBlock x:Name="AnimationHelp" Text="Show the animated cars and keep your saved video links." Margin="0,10,0,4" TextWrapping="Wrap"/>
                                 <StackPanel x:Name="FacebookFields" Visibility="Collapsed">
                                     <TextBlock Text="Permanent Facebook Page URL (optional)" Margin="0,10,0,4"/>
-                                    <TextBox x:Name="StreamPage" AutomationProperties.Name="Facebook Page URL" MaxLength="2048" ToolTip="https://www.facebook.com/YourTrack"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="StreamPage" AutomationProperties.Name="Facebook Page URL" MaxLength="2048" ToolTip="https://www.facebook.com/YourTrack"/>
+                                        <Button Grid.Column="1" Content="How to obtain" AutomationProperties.Name="How to obtain the Facebook Page URL" Tag="facebook-page" Click="StreamHelp_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
                                     <TextBlock Text="Current public video URL" Margin="0,10,0,4"/>
-                                    <TextBox x:Name="FacebookVideo" AutomationProperties.Name="Facebook video URL" MaxLength="2048"/>
-                                    <TextBlock Text="The Page alone gives viewers a link. Paste the new video for each broadcast." TextWrapping="Wrap" Margin="0,5"/>
-                                    <Expander Header="How to show a Facebook Live broadcast" Margin="0,4">
-                                        <StackPanel Margin="12,6">
-                                            <TextBlock Text="1. On your Facebook Page, start a public live video." TextWrapping="Wrap"/>
-                                            <TextBlock Text="2. Open the live video itself in a browser. Copy its address, such as https://www.facebook.com/YourTrack/videos/123456789." TextWrapping="Wrap"/>
-                                            <TextBlock Text="3. Choose Paste video, then Save video. Check Live timing on your track page after the next upload." TextWrapping="Wrap"/>
-                                            <TextBlock Text="4. After the broadcast, choose Clear video and Save video to return to your Page. For animation alone, select Animation only and save." TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </Expander>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="FacebookVideo" AutomationProperties.Name="Facebook video URL" MaxLength="2048"/>
+                                        <Button Grid.Column="1" Content="How to obtain" AutomationProperties.Name="How to obtain the Facebook video URL" Tag="facebook-video" Click="StreamHelp_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock Text="Paste the individual public video for each broadcast. When it ends, clear the video and save. The Page link stays saved." TextWrapping="Wrap" Margin="0,5"/>
+                                    <Button Content="OPEN FACEBOOK LIVE PRODUCER" Click="OpenFacebookProducer_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
                                 </StackPanel>
                                 <StackPanel x:Name="YouTubeFields" Visibility="Collapsed">
                                     <TextBlock Text="Permanent YouTube channel ID or channel ID URL" Margin="0,10,0,4"/>

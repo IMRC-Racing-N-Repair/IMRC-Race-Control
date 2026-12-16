@@ -59,6 +59,19 @@ public partial class MainWindow
         return JsonSerializer.SerializeToElement(new { provider = link.Provider, url = link.Url });
     }
 
+    private void OpenFacebookProducer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                StreamFieldGuide.For("facebook-video").OpenUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            StreamNotice.Text = "Open https://www.facebook.com/live/producer/ in your browser.";
+        }
+    }
+
     private void StreamHelp_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: string topic }) return;
