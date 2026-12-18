@@ -133,15 +133,18 @@
                             <TextBlock Text="Off by default: qualifying only, including historical tables and prints. Mains race results are retained." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                 </HeaderedContentControl>
-                <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Next race" Tag="Automatically load the next race.">
+                <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Next race" Tag="Between-race countdown.">
                     <StackPanel>
-                            <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,3"/>
+                            <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Enable between-race countdown" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,3"/>
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="88"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{loc:Tr Text=Delay%20after%20race%20completion%20%2815%E2%80%93600%20seconds%29}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Tr Text=Between-race%20delay%20%280%3A15%E2%80%9310%3A00%29}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                 <TextBox x:Name="AutoAdvanceRaceSecondsText" Grid.Column="1" HorizontalAlignment="Stretch"/>
                             </Grid>
-                            <TextBlock Text="The race clock shows negative elapsed time after completion. The next race loads after the delay; the operator must still press START." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                            <CheckBox x:Name="AutoStartNextRaceCheck" Content="Automatically start when countdown reaches zero" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,4"
+                                      IsEnabled="{Binding IsChecked, ElementName=AutoAdvanceRaceCheck}"/>
+                            <TextBlock Text="{loc:Tr Text=The%20next%20race%20loads%20with%2015%20seconds%20remaining.%20If%20auto-start%20is%20off%2C%20press%20START%20when%20ready.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{loc:Tr Text=Use%20%2B5%20or%20%2B15%20to%20extend%20the%20active%20countdown.%20Delay%20changes%20apply%20to%20the%20next%20countdown.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
@@ -300,6 +303,15 @@
                                 <TextBlock Text="Leader / time-callout speed (−10 slower, 0 normal, +10 faster)"/>
                                 <Slider x:Name="RaceAnnouncementRateSlider" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8"/>
                                 <TextBlock Text="{Binding Value, ElementName=RaceAnnouncementRateSlider, StringFormat='Announcement speed: {0:0}'}"/>
+                                <TextBlock Text="{loc:Tr Text=BETWEEN-RACE%20ANNOUNCEMENTS}" FontWeight="Bold" Margin="0,14,0,4"/>
+                                <CheckBox x:Name="BetweenRaceAnnouncementsCheck" Content="Announce time until the next race" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,4"/>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=BetweenRaceAnnouncementsCheck}">
+                                    <CheckBox x:Name="BetweenRaceAnnounceInitialCheck" Content="Announce the initial countdown time" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,3"/>
+                                    <TextBlock Text="{loc:Tr Text=Callout%20times%20remaining%20%28seconds%2C%20comma%20separated%29}" Margin="0,4,0,2"/>
+                                    <TextBox x:Name="BetweenRaceMilestonesText" HorizontalAlignment="Stretch" MaxWidth="350" Margin="0,0,0,2"/>
+                                    <TextBlock Text="{loc:Tr Text=Default%3A%20120%2C%2060%2C%2030%2C%2015%2C%2010%2C%205.%20Add%20or%20remove%20any%20time%20from%201%20to%20600%20seconds.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                                    <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" HorizontalAlignment="Left" Click="TestBetweenRace_Click" Margin="0,4"/>
+                                </StackPanel>
                                 <WrapPanel Margin="0,4"><CheckBox x:Name="RaceTwoMinutesCheck" Content="Announce 2 minutes to go" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestTwoMinutes_Click"/></WrapPanel>
                                 <WrapPanel Margin="0,4"><CheckBox x:Name="RaceOneMinuteCheck" Content="Announce 1 minute to go" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestOneMinute_Click"/></WrapPanel>
                                 <CheckBox x:Name="RaceCountdownCheck" Content="Speak final seconds of the master clock" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,4"/>

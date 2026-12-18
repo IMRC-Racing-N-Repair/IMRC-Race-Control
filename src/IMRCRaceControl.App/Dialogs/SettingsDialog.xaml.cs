@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Core;
 using IMRCRaceControl.Localization;
 using IMRCRaceControl.Services;
 
@@ -132,7 +133,7 @@ public partial class SettingsDialog : Window
         AutoAdvanceRaceCheck.IsChecked = settings.AutoAdvanceRaceEnabled;
         AllowMainsTrackRecordsCheck.IsChecked = settings.AllowMainsTrackRecords;
         RaceFinishGraceSlider.Value = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
-        AutoAdvanceRaceSecondsText.Text = Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600).ToString(CultureInfo.InvariantCulture);
+        AutoAdvanceRaceSecondsText.Text = RaceDirectorCountdown.Clock(Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600));
         RaceStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceStartShortcut) ? "S" : settings.RaceStartShortcut;
         RaceFalseStartShortcutText.Text = string.IsNullOrWhiteSpace(settings.RaceFalseStartShortcut) ? "F" : settings.RaceFalseStartShortcut;
         for (var i = 1; i <= 5; i++)
@@ -453,12 +454,17 @@ public partial class SettingsDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (!int.TryParse(AutoAdvanceRaceSecondsText.Text, out var seconds) || seconds is < 15 or > 600)
+        if (!RaceDirectorCountdown.TryParseDelay(AutoAdvanceRaceSecondsText.Text, out var seconds))
         {
-            MessageBox.Show(this, "Enter a Race Director delay from 15 to 600 seconds.", "Race Director");
+            MessageBox.Show(this, "Enter a between-race delay from 0:15 to 10:00, or 15 to 600 seconds.", "Race Director");
             return;
         }
         AutoAdvanceRaceSeconds = seconds;
+        if (!RaceDirectorCountdown.TryParseMilestones(BetweenRaceMilestonesText.Text, out _))
+        {
+            MessageBox.Show(this, UiLanguage.T("Enter callout times from 1 to 600 seconds, separated by commas."), UiLanguage.T("Race announcements"));
+            return;
+        }
         if (!ThemeService.IsValidColor(DriverCrossingColorText.Text.Trim()) || !ThemeService.IsValidColor(FinishedDriverColorText.Text.Trim()))
         {
             MessageBox.Show(this, "Enter valid crossing and finished-driver colors (for example #35C76F or #808080).", "Dashboard colors");

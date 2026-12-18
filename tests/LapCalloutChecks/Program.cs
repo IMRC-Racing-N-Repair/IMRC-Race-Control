@@ -560,6 +560,64 @@ Equal(true, RaceDirectorAdvance.IsDue(120, true, 120), "Default delay due at 120
 Equal(false, RaceDirectorAdvance.IsDue(600, false, 120), "Disabled director never advances");
 Equal(false, RaceDirectorAdvance.IsDue(14, true, 0), "Minimum delay enforced");
 Equal(true, RaceDirectorAdvance.IsDue(600, true, 999), "Maximum delay enforced");
+// Simulate the exact monotonic clock and announcements consumed by WPF.
+var intermissionSettings = JsonSerializer.Deserialize<AppSettings>("{}")!;
+Equal(false, intermissionSettings.AutoStartNextRaceEnabled, "Upgrade preserves manual starts");
+Equal(true, intermissionSettings.BetweenRaceAnnouncementsEnabled, "Initial inter-race reminders enabled");
+Equal(true, intermissionSettings.BetweenRaceAnnounceInitial, "Initial delay announces");
+Equal("120,60,30,15,10,5", string.Join(",", intermissionSettings.BetweenRaceAnnouncementSeconds), "Default milestones");
+var breakClock = new RaceDirectorCountdown(0,120);
+Equal("2:00", RaceDirectorCountdown.Clock(breakClock.RemainingSeconds(0)), "Configured two-minute countdown");
+Equal("1:59", RaceDirectorCountdown.Clock(breakClock.RemainingSeconds(1000)), "Counts down instead of negative elapsed");
+Equal<int?>(120, breakClock.AdvanceAnnouncement(0,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "Initial announcement");
+Equal<int?>(null, breakClock.AdvanceAnnouncement(100,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "No duplicate initial call");
+foreach (int threshold in new[] {60,30,15,10,5})
+{
+    long time = (120-threshold)*1000L;
+    Equal<int?>(threshold, breakClock.AdvanceAnnouncement(time,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "Call milestone " + threshold);
+    Equal<int?>(null, breakClock.AdvanceAnnouncement(time+100,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "No duplicate " + threshold);
+}
+Equal(true, breakClock.TryExtend(115000,5), "Add five during active countdown");
+Equal(10, breakClock.RemainingSeconds(115000), "Extension updates time immediately");
+Equal<int?>(10, breakClock.AdvanceAnnouncement(115000,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "Extension rearms crossed threshold");
+Equal(true, breakClock.TryExtend(115000,15), "Add fifteen during active countdown");
+Equal("0:25", RaceDirectorCountdown.Clock(breakClock.RemainingSeconds(115000)), "Both extensions accumulate");
+Equal(false, breakClock.TryExtend(115000,10), "Reject unexpected duration");
+Equal(0, breakClock.RemainingSeconds(140000), "Countdown reaches zero");
+Equal(false, breakClock.TryExtend(140000,5), "Cannot extend expired timer");
+Equal<int?>(null, breakClock.AdvanceAnnouncement(140000,intermissionSettings.BetweenRaceAnnouncementSeconds,true,true), "No stale call at zero");
+var fiveMinutes = new RaceDirectorCountdown(100,300);
+Equal("5:00", RaceDirectorCountdown.Clock(fiveMinutes.RemainingSeconds(100)), "Five-minute configured countdown");
+Equal(false, RaceDirectorCountdown.ShouldPreload(16,false), "Never load early");
+Equal(true, RaceDirectorCountdown.ShouldPreload(15,false), "Load at fifteen seconds");
+Equal(false, RaceDirectorCountdown.ShouldPreload(10,true), "Do not load twice");
+fiveMinutes.EnsurePreloadWindow(299100);
+Equal(15, fiveMinutes.RemainingSeconds(299100), "Late safe preload restores fifteen-second check-in window");
+Equal(true, RaceDirectorCountdown.TryParseDelay("5:00",out var delayMinutes), "Accept M:SS");
+Equal(300, delayMinutes, "Five minutes parsed");
+Equal(true, RaceDirectorCountdown.TryParseDelay("120",out var delaySeconds), "Accept legacy seconds");
+Equal(120, delaySeconds, "Legacy 120 seconds parsed");
+Equal(false, RaceDirectorCountdown.TryParseDelay("0:14",out _), "Reject delay below minimum");
+Equal(false, RaceDirectorCountdown.TryParseDelay("1:60",out _), "Reject invalid seconds");
+Equal(true, RaceDirectorCountdown.TryParseMilestones("60, 5; 15,60",out var customTimes), "Adjustable callout list");
+Equal("60,15,5", string.Join(",",customTimes), "Sorted unique thresholds");
+Equal(false, RaceDirectorCountdown.TryParseMilestones("0, 5",out _), "Reject invalid threshold");
+Equal(true, RaceDirectorCountdown.TryParseMilestones("",out var emptyTimes), "Allow no milestones");
+Equal(0, emptyTimes.Count, "No timed reminders");
+var skippedClock = new RaceDirectorCountdown(0,120);
+Equal<int?>(null, skippedClock.AdvanceAnnouncement(0,customTimes,false,true), "Announcer toggle respected");
+Equal<int?>(59, skippedClock.AdvanceAnnouncement(61000,customTimes,true,false), "Dispatcher delay speaks actual remaining");
+Equal("2 minutes until the start of the next race.", RaceDirectorCountdown.Announcement(120,true), "Auto-start announcement");
+Equal("1 minute until the next race.", RaceDirectorCountdown.Announcement(60), "Manual-start announcement");
+intermissionSettings.AutoStartNextRaceEnabled=true;
+intermissionSettings.BetweenRaceAnnouncementsEnabled=false;
+intermissionSettings.BetweenRaceAnnounceInitial=false;
+intermissionSettings.BetweenRaceAnnouncementSeconds=customTimes;
+var savedIntermission = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(intermissionSettings))!;
+Equal(true,savedIntermission.AutoStartNextRaceEnabled,"Auto-start choice persists");
+Equal(false,savedIntermission.BetweenRaceAnnouncementsEnabled,"Announcement toggle persists");
+Equal(false,savedIntermission.BetweenRaceAnnounceInitial,"Initial announcement toggle persists");
+Equal("60,15,5",string.Join(",",savedIntermission.BetweenRaceAnnouncementSeconds),"Customized timings persist");
 var directorQueue = new[] {
     new EventSessionDefinition { Id="first", ProgressStatus=EventSessionStatus.Planned },
     new EventSessionDefinition { Id="done", ProgressStatus=EventSessionStatus.Completed },
@@ -772,6 +830,21 @@ queue.Enqueue(Call("name", 6200, false), true, LapSpeechBusyMode.LatestOnly);
 queue.Clear();
 Equal(false, queue.TryDequeue(6200, out _), "End/stop clears every pending call");
 
+queue.Enqueue(Call("check-in", 7000, false), true, LapSpeechBusyMode.LatestOnly);
+queue.Enqueue(Call("15 seconds", 7000, false,2000) with { IsIntermission=true }, true, LapSpeechBusyMode.LatestOnly);
+queue.Enqueue(Call("10 seconds", 7100, false,2000) with { IsIntermission=true }, true, LapSpeechBusyMode.LatestOnly);
+Equal(true, queue.TryDequeue(7200, out var checkInPrompt), "Countdown replacement preserves check-in");
+Equal("check-in", checkInPrompt.Text, "Normal prompt unchanged");
+Equal(true, queue.TryDequeue(7200, out var countdownPrompt), "Latest countdown available");
+Equal("10 seconds", countdownPrompt.Text, "Old countdown replaced");
+queue.Enqueue(Call("obsolete",7300,false,2000) with { IsIntermission=true }, true, LapSpeechBusyMode.LatestOnly);
+Equal(false, queue.TryDequeue(9301,out _), "Late countdown prompt expires");
+queue.Enqueue(Call("extended",10000,false,2000) with { IsIntermission=true }, true, LapSpeechBusyMode.LatestOnly);
+queue.Enqueue(Call("custom",10000,false), true,LapSpeechBusyMode.LatestOnly);
+queue.ClearIntermission();
+Equal(true,queue.TryDequeue(10001,out var customPrompt),"Cancellation preserves other announcements");
+Equal("custom",customPrompt.Text,"Custom announcement retained");
+Equal(false,queue.TryDequeue(10001,out _),"Cancelled countdown removed");
 // Ten minutes of 8 cars / four-second laps (1,200 crossings), with both evenly
 // spaced crossings and 8-car bursts. Simulated slow speech takes 650 ms/call.
 foreach (var mode in Enum.GetValues<LapSpeechBusyMode>())

@@ -24,6 +24,10 @@ public partial class SettingsDialog
 
     private void InitializeRaceAudio(AppSettings s)
     {
+        AutoStartNextRaceCheck.IsChecked = s.AutoStartNextRaceEnabled;
+        BetweenRaceAnnouncementsCheck.IsChecked = s.BetweenRaceAnnouncementsEnabled;
+        BetweenRaceAnnounceInitialCheck.IsChecked = s.BetweenRaceAnnounceInitial;
+        BetweenRaceMilestonesText.Text = string.Join(", ", (s.BetweenRaceAnnouncementSeconds ?? []).Where(n => n is >= 1 and <= 600).Distinct().OrderDescending());
         RaceLeaderCountCombo.ItemsSource = new[] { 1, 2, 3, 4, 5 };
         RaceLeaderCountCombo.SelectedItem = Math.Clamp(s.RaceLeaderCount, 1, 5);
         RaceLeaderIntervalSlider.Value = s.RaceLeadersEnabled ? Math.Clamp(s.RaceLeaderIntervalSeconds, 0, 60) : 0;
@@ -39,6 +43,11 @@ public partial class SettingsDialog
     public void ApplyRaceAudio(AppSettings s)
     {
         ApplyExtraTones(s);
+        s.AutoStartNextRaceEnabled = AutoStartNextRaceCheck.IsChecked == true;
+        s.BetweenRaceAnnouncementsEnabled = BetweenRaceAnnouncementsCheck.IsChecked == true;
+        s.BetweenRaceAnnounceInitial = BetweenRaceAnnounceInitialCheck.IsChecked == true;
+        if (RaceDirectorCountdown.TryParseMilestones(BetweenRaceMilestonesText.Text, out var milestones))
+            s.BetweenRaceAnnouncementSeconds = milestones;
         s.RaceLeadersEnabled = RaceLeaderIntervalSlider.Value > 0;
         s.RaceLeaderCount = RaceLeaderCountCombo.SelectedItem is int count ? count : 3;
         s.RaceLeaderIntervalSeconds = (int)RaceLeaderIntervalSlider.Value;
@@ -66,6 +75,11 @@ public partial class SettingsDialog
         _speechPreview.ResetFailure();
         if (!_speechPreview.Enqueue(text, (int)RaceAnnouncementRateSlider.Value, LapSpeechVolume, LapSpeechVoice))
             MessageBox.Show(this, _speechPreview.LastError ?? "Unable to play the callout.", "Audio test");
+    }
+    private void TestBetweenRace_Click(object sender, RoutedEventArgs e)
+    {
+        if (RaceDirectorCountdown.TryParseMilestones(BetweenRaceMilestonesText.Text, out var times))
+            PreviewRaceTime(RaceDirectorCountdown.Announcement(times.FirstOrDefault(120), AutoStartNextRaceCheck.IsChecked == true));
     }
     private void TestHalfway_Click(object sender, RoutedEventArgs e) => PreviewRaceTime("Halfway");
     private void TestTwoMinutes_Click(object sender, RoutedEventArgs e) => PreviewRaceTime("2 minutes to go");

@@ -13,6 +13,7 @@ public sealed class LapSpeechService : IDisposable
     private SpeechSynthesizer? _synth;
     private Prompt? _current;
     private bool _currentIsLap;
+    private bool _currentIsIntermission;
     private string _defaultVoice = string.Empty;
     private AnnouncerVoice[] _voices = [];
     private bool _disposed;
@@ -35,6 +36,14 @@ public sealed class LapSpeechService : IDisposable
 
     public bool Enqueue(string text, int rate = 2, int volume = 100, string voice = "")
         => EnqueueCore(text, rate, volume, isLap: false, voice, LapSpeechBusyMode.LatestOnly, 500);
+
+    // Keep countdown prompts separate so an extension or race selection can
+    // cancel obsolete reminders without discarding custom messages/check-ins.
+    public bool EnqueueIntermission(string text, int rate, int volume, string voice)
+    {
+        StopIntermission();
+        return EnqueueCore(text, rate, volume, false, voice, LapSpeechBusyMode.LatestOnly, 2000, true);
+    }
 
     public bool EnqueueLap(string time, int rate = 2, int volume = 100, string voice = "",
         LapSpeechBusyMode busyMode = LapSpeechBusyMode.LatestOnly, int maxAgeMilliseconds = 500)
@@ -59,12 +68,12 @@ public sealed class LapSpeechService : IDisposable
     }
 
     private bool EnqueueCore(string text, int rate, int volume, bool isLap, string voice,
-        LapSpeechBusyMode busyMode, int maxAgeMilliseconds)
+        LapSpeechBusyMode busyMode, int maxAgeMilliseconds, bool isIntermission = false)
     {
         if (_disposed || string.IsNullOrWhiteSpace(text)) return false;
         if (!EnsureVoice()) return false;
         _pending.Enqueue(new SpeechCallout(text, Math.Clamp(rate, -10, 10), Math.Clamp(volume, 0, 100),
-            Environment.TickCount64, isLap, voice, Math.Clamp(maxAgeMilliseconds, 250, 1000)),
+            Environment.TickCount64, isLap, voice, Math.Clamp(maxAgeMilliseconds, 250, isIntermission ? 2000 : 1000), isIntermission),
             _current is not null, busyMode);
         Pump();
         return LastError is null;
@@ -106,6 +115,7 @@ public sealed class LapSpeechService : IDisposable
                 if (!string.Equals(_synth.Voice.Name, voice, StringComparison.Ordinal))
                     _synth.SelectVoice(voice);
                 _currentIsLap = callout.IsLap;
+                _currentIsIntermission = callout.IsIntermission;
                 if (callout.IsLap)
                 {
                     // One prompt, separate cardinal numbers, explicitly no
@@ -153,6 +163,19 @@ public sealed class LapSpeechService : IDisposable
         if (_current is not null && _currentIsLap)
         {
             _current = null;
+            try { _synth?.SpeakAsyncCancelAll(); }
+            catch (Exception ex) { Fail(ex); }
+        }
+        Pump();
+    }
+
+    public void StopIntermission()
+    {
+        _pending.ClearIntermission();
+        if (_current is not null && _currentIsIntermission)
+        {
+            _current = null;
+            _currentIsIntermission = false;
             try { _synth?.SpeakAsyncCancelAll(); }
             catch (Exception ex) { Fail(ex); }
         }

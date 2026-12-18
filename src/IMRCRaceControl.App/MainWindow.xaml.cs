@@ -1756,9 +1756,9 @@ public partial class MainWindow : Window
         MainTabs.SelectedItem = RaceTab;
     }
 
-    private void LoadSessionIntoRaceControl(EventSessionDefinition session, bool saveSettings = true)
+    private void LoadSessionIntoRaceControl(EventSessionDefinition session, bool saveSettings = true, bool preserveRaceDirector = false)
     {
-        CancelRaceDirectorCountdown();
+        if (!preserveRaceDirector) CancelRaceDirectorCountdown();
         if (_activeEvent is not null) session = CombinedRaces.Run(_activeEvent.Sessions, session);
         _lapSpeech.Stop();
         if (_raceEngine.State is RaceState.Armed or RaceState.Running or RaceState.TimeExpired)
@@ -2057,6 +2057,7 @@ public partial class MainWindow : Window
 
     private async void StartRaceButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_directorNextLoaded && _betweenRaceCountdown is not null) CancelRaceDirectorCountdown();
         if (_practiceActive)
         {
             MessageBox.Show(this,
@@ -2382,7 +2383,8 @@ public partial class MainWindow : Window
 
         RaceClockText.Text = state switch
         {
-            RaceState.Complete when RaceDirectorElapsedSeconds(now) is int seconds => $"-{seconds}",
+            _ when _betweenRaceCountdown is not null && IsDirectorContext => RaceDirectorDisplayClock(),
+            RaceState.Complete => "0:00",
             RaceState.Ready or RaceState.FalseStart when SelectedPreStartLaps().IsLaps => $"Laps 0/{SelectedPreStartLaps().Target}",
             RaceState.Ready or RaceState.FalseStart => RaceEngine.FormatClock(TimeSpan.FromMinutes(ParseRaceMinutesOrDefault())),
             _ when _raceEngine.PracticeMode => "+" + RaceEngine.FormatClock(_raceEngine.GetMasterElapsed(now)),

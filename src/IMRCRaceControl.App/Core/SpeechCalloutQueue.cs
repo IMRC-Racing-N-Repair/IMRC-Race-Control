@@ -3,7 +3,7 @@ using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Core;
 
 public sealed record SpeechCallout(string Text, int Rate, int Volume, long QueuedAt,
-    bool IsLap, string Voice, int MaxAgeMilliseconds = 500);
+    bool IsLap, string Voice, int MaxAgeMilliseconds = 500, bool IsIntermission = false);
 
 /// <summary>One waiting lap at most. Name check-ins have a separate bounded queue.</summary>
 public sealed class SpeechCalloutQueue
@@ -17,6 +17,7 @@ public sealed class SpeechCalloutQueue
     {
         if (!callout.IsLap)
         {
+            if (callout.IsIntermission) ClearIntermission();
             while (_names.Count >= 64) _names.Dequeue();
             _names.Enqueue(callout);
             return;
@@ -38,7 +39,12 @@ public sealed class SpeechCalloutQueue
 
     public bool TryDequeue(long now, out SpeechCallout callout)
     {
-        if (_names.TryDequeue(out var name)) { callout = name; return true; }
+        while (_names.TryDequeue(out var name))
+        {
+            if (name.IsIntermission && now - name.QueuedAt > name.MaxAgeMilliseconds) continue;
+            callout = name;
+            return true;
+        }
         if (_lap is not null)
         {
             var lap = _lap;
@@ -58,6 +64,16 @@ public sealed class SpeechCalloutQueue
     {
         if (_lap is not null) SkippedLaps++;
         _lap = null;
+    }
+
+    public void ClearIntermission()
+    {
+        var count = _names.Count;
+        for (int i = 0; i < count; i++)
+        {
+            var item = _names.Dequeue();
+            if (!item.IsIntermission) _names.Enqueue(item);
+        }
     }
 
     public void Clear() { ClearLaps(); _names.Clear(); }

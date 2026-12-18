@@ -166,13 +166,21 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,4,0">
-                                    <TextBlock Text="{loc:Tr Text=RACE%20CLOCK}" Foreground="{DynamicResource MutedBrush}"
+                                    <TextBlock x:Name="RaceClockLabel" Text="{loc:Tr Text=RACE%20CLOCK}" Foreground="{DynamicResource MutedBrush}"
                                                HorizontalAlignment="Right" FontWeight="SemiBold"/>
                                     <Viewbox x:Name="RaceClockFit" Stretch="Uniform" StretchDirection="DownOnly"
                                              HorizontalAlignment="Right">
                                         <TextBlock x:Name="RaceClockText" Text="0:00.0"
                                                    FontSize="28" FontWeight="Bold" TextAlignment="Right"/>
                                     </Viewbox>
+                                    <StackPanel x:Name="BetweenRaceButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0" Visibility="Collapsed">
+                                        <Button x:Name="BetweenRacePlus5" Content="+5" Click="BetweenRacePlus5_Click" IsEnabled="False"
+                                                Width="32" MinWidth="0" Height="21" MinHeight="0" Padding="1" Margin="0,0,3,0" FontSize="11"
+                                                ToolTip="{loc:Tr Text=Add%205%20seconds}" AutomationProperties.Name="{loc:Tr Text=Add%205%20seconds}"/>
+                                        <Button x:Name="BetweenRacePlus15" Content="+15" Click="BetweenRacePlus15_Click" IsEnabled="False"
+                                                Width="32" MinWidth="0" Height="21" MinHeight="0" Padding="1" Margin="0" FontSize="11"
+                                                ToolTip="{loc:Tr Text=Add%2015%20seconds}" AutomationProperties.Name="{loc:Tr Text=Add%2015%20seconds}"/>
+                                    </StackPanel>
                                     <CheckBox x:Name="RaceLapCalloutsCheck" Content="LAP CALLOUTS" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                               Click="RaceLapCallouts_Click" Margin="0,4,0,0"
                                               HorizontalAlignment="Right"

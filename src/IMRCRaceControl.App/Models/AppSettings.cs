@@ -18,6 +18,10 @@ public sealed class AppSettings
     public bool SpectatorShowHeader { get; set; } = true;
     public bool AutoAdvanceRaceEnabled { get; set; } = true;
     public int AutoAdvanceRaceSeconds { get; set; } = 120;
+    public bool AutoStartNextRaceEnabled { get; set; } = false;
+    public bool BetweenRaceAnnouncementsEnabled { get; set; } = true;
+    public bool BetweenRaceAnnounceInitial { get; set; } = true;
+    public List<int> BetweenRaceAnnouncementSeconds { get; set; } = [120, 60, 30, 15, 10, 5];
     public bool AllowMainsTrackRecords { get; set; } = false;
     public int RaceFinishGraceSeconds { get; set; } = 30;
     public bool SpectatorShowClock { get; set; } = true;

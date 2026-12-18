@@ -73,6 +73,22 @@ public partial class MainWindow
             voiceCombo.SelectedValue="locale:en-AU";
             if(dialog.LapSpeechVoice!="locale:en-AU")throw new InvalidDataException("Australian announcer option missing.");
             voiceCombo.SelectedValue="";
+            var delay = (TextBox)dialog.FindName("AutoAdvanceRaceSecondsText");
+            var autoStart = (CheckBox)dialog.FindName("AutoStartNextRaceCheck");
+            var announce = (CheckBox)dialog.FindName("BetweenRaceAnnouncementsCheck");
+            var initial = (CheckBox)dialog.FindName("BetweenRaceAnnounceInitialCheck");
+            var milestones = (TextBox)dialog.FindName("BetweenRaceMilestonesText");
+            if (delay.Text != "2:00" || autoStart.IsChecked == true || announce.IsChecked != true ||
+                initial.IsChecked != true || milestones.Text != "120, 60, 30, 15, 10, 5")
+                throw new InvalidDataException("Between-race countdown or announcer controls are not initialized.");
+            autoStart.IsChecked=true; announce.IsChecked=false; initial.IsChecked=false; milestones.Text="90,30,5";
+            var edited = SettingsService.CreateDefaults();
+            dialog.ApplyRaceAudio(edited);
+            if(!edited.AutoStartNextRaceEnabled || edited.BetweenRaceAnnouncementsEnabled || edited.BetweenRaceAnnounceInitial ||
+               !edited.BetweenRaceAnnouncementSeconds.SequenceEqual(new[]{90,30,5}))
+                throw new InvalidDataException("Between-race controls do not save to settings.");
+            autoStart.IsChecked=false; announce.IsChecked=true; initial.IsChecked=true; milestones.Text="120, 60, 30, 15, 10, 5";
+
             var tabs = (TabControl)dialog.FindName("SettingsNavigationTabs");
             var entries = tabs.Items.OfType<TabItem>().ToArray();
             var groups = new[] { "GENERAL", "RACE OPERATIONS", "DISPLAY & SOUND", "CONNECTIONS" };
