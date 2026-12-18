@@ -37,6 +37,9 @@ public sealed class OnlinePublisher : IDisposable
     // The durable fingerprint is a local receipt, not proof that the current
     // website still contains the snapshot. Verify it once per connection scope.
     private bool _trackRecordsVerified;
+    // Re-send the active event once when connecting, then send it only when
+    // its content changes. The separate heartbeat keeps the track online.
+    private readonly HashSet<string> _eventReceipts = new(StringComparer.Ordinal);
     public long UploadLimitBytes { get; set; }
     public long UploadedBytes => _state.UploadedBytes;
     public DateTimeOffset MeterStartedAt => _state.MeterStartedAt;
@@ -94,7 +97,7 @@ public sealed class OnlinePublisher : IDisposable
             // Rebuild pending snapshots from saved race results. Never replay a
             // queued live race or practice roster after changing its upload policy.
             // Archive acknowledgements and usage totals are independent.
-            _state.Pending.Clear(); _state.Delivered.Clear();
+            _state.Pending.Clear(); _state.Delivered.Clear(); _eventReceipts.Clear();
         }
         if (practicePaused)
             capture = capture with { Practice = OnlineSnapshotBuilder.CapturePractice(false, [], DateTimeOffset.UtcNow) };
@@ -112,7 +115,7 @@ public sealed class OnlinePublisher : IDisposable
             // Fingerprint the inactive state too so stopping practice clears the public display.
             var fingerprint = (doc?.Value.GetRawText() ?? capture.Practice?.GetRawText() ?? "") + "|" + capture.CurrentEventId + (doc is null ? capture.Video?.GetRawText() : "");
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
-            var periodic = doc is null ? !completedOnly || practiceActive : !completedOnly && doc.Heartbeat;
+            var periodic = doc is null ? !completedOnly || practiceActive : !completedOnly && doc.Heartbeat && !_eventReceipts.Contains(id);
             if (!force && !periodic && _state.Delivered.GetValueOrDefault(id) == hash && !_state.Pending.ContainsKey(id)) continue;
             var body = JsonSerializer.Serialize(new { schemaVersion = 1, localTrackId, generatedAt, currentEventId = capture.CurrentEventId,
                 practice = capture.Practice, video = doc is null ? capture.Video : null,
@@ -176,6 +179,7 @@ public sealed class OnlinePublisher : IDisposable
             _state.Delivered[item.Key] = item.Value.Hash;
             _state.Pending.Remove(item.Key);
             await SaveAsync();
+            if (item.Key.StartsWith("event:", StringComparison.Ordinal)) _eventReceipts.Add(item.Key);
             sent++;
         }
         return sent;

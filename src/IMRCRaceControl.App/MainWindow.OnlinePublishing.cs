@@ -175,6 +175,23 @@ public partial class MainWindow
             : "Track records queued; will resend when the current race ends.";
         await PublishOnlineAsync();
     }
+    private string? _lastLineupSignature;
+    private void RequestLineupSnapshotIfChanged()
+    {
+        if (_onlinePanel is null || !_settings.OnlinePublishing.Enabled ||
+            _settings.OnlinePublishing.CompletedRacesOnly || _closing)
+        {
+            _lastLineupSignature = null;
+            return;
+        }
+        var signature = OnlineSnapshotBuilder.LineupSignature(_settings.Track, Events, _activeEvent?.Id);
+        if (signature == _lastLineupSignature) return;
+        _lastLineupSignature = signature;
+        // Pull the next normal snapshot forward; retry backoff, upload limits
+        // and local scoring remain under the existing publisher's control.
+        _onlineSchedule.RequestSnapshot();
+    }
+
     private void RequestCompletedRaceUpload()
     {
         _nextTrackRecordsAttempt = DateTimeOffset.MinValue;

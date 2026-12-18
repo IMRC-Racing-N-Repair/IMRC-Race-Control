@@ -39,6 +39,33 @@ public static class OnlineSnapshotBuilder
         }).ToArray() : [];
         return JsonSerializer.SerializeToElement(new { id="current",active,drivers=rows }, Json);
     }
+    // Race numbers are labels reused in successive rounds. QueueOrder is the
+    // operator's actual running order (including manually reordered heats).
+    private static IEnumerable<EventSessionDefinition> ScheduledSessions(RaceDayEventDefinition ev)
+    {
+        var sessions = ev.Sessions.Where(s => s.SessionType != SessionType.Practice).ToList();
+        return sessions.All(s => s.QueueOrder > 0) && sessions.Select(s => s.QueueOrder).Distinct().Count() == sessions.Count
+            ? sessions.OrderBy(s => s.QueueOrder)
+            : sessions.OrderBy(s => s.ScheduleStageOrder).ThenBy(s => s.ScheduleRoundOrder)
+                .ThenBy(s => s.RaceNumber).ThenBy(s => s.QueueOrder);
+    }
+
+    // Lightweight change detection when an operator saves the event. Historic
+    // results are still refreshed on the ordinary snapshot cadence. Exclude
+    // lap timing and private driver IDs; no additional HTTP request is needed.
+    public static string LineupSignature(TrackProfile track, IEnumerable<RaceDayEventDefinition> events, string? currentEventId)
+    {
+        var schedules = events.Where(e => e.Track?.Id == track.Id && (e.Id == currentEventId || e.Status != EventStatus.Completed))
+            .OrderBy(e => e.Id, StringComparer.Ordinal)
+            .Select(e => new { e.Id, e.Name, e.EventDate, e.Status,
+                races = ScheduledSessions(e).Select(s => new { s.Id, s.RaceNumber, s.RoundLabel, s.ClassId, s.ClassName,
+                    s.Heat, s.MainLeg, s.RaceFormat, s.RaceMinutesOverride, s.TargetLaps, s.ProgressStatus,
+                    s.CombinedRaceId, s.CombinedRaceOrder,
+                    drivers = s.Entrants.OrderBy(d => d.CarNumber).Select(d => new { d.CarNumber, d.DisplayName, d.TransponderId })
+                }) });
+        return JsonSerializer.Serialize(new { trackId = track.Id, currentEventId, schedules }, EventJson);
+    }
+
     public static OnlineCapture Capture(TrackProfile track, IEnumerable<RaceDayEventDefinition> allEvents,
         IEnumerable<RaceSeriesDefinition> allSeries, IEnumerable<DriverProfile> drivers, IEnumerable<ClassDefinition> classes,
         string? currentEventId, string? loadedSessionId, RaceState state, IEnumerable<StandingRow> liveRows,
@@ -53,8 +80,7 @@ public static class OnlineSnapshotBuilder
         var classById = classes.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         foreach (var ev in events)
         {
-            var races = ev.Sessions.Where(s => s.SessionType != SessionType.Practice && (!completedOnly || s.ProgressStatus == EventSessionStatus.Completed))
-                .OrderBy(s => s.ScheduleStageOrder).ThenBy(s => s.ScheduleRoundOrder).ThenBy(s => s.RaceNumber).ThenBy(s => s.QueueOrder)
+            var races = ScheduledSessions(ev).Where(s => !completedOnly || s.ProgressStatus == EventSessionStatus.Completed)
                 .Select(s => {
                     var combined=CombinedRaces.Run(ev.Sessions,s);
                     int? RuntimeCar(int car) => combined.IsCombinedRace ? combined.Entrants.FirstOrDefault(e=>e.SourceSessionId==s.Id && e.SourceCarNumber==car)?.CarNumber : car;

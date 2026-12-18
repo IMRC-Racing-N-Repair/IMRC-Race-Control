@@ -114,6 +114,51 @@ internal static class OnlineDataChecks
                 try { await pub.TestAsync("https://example.com","track","key",track.Id);throw new Exception("Test bypassed cap"); } catch(OnlineUploadLimitException) { checks++; }
                 try { await pub.RegisterAsync("https://example.com",track,"key");throw new Exception("Register bypassed cap"); } catch(OnlineUploadLimitException) { checks++; }
             }
+            // Lineups share the ordinary event snapshot/outbox. The queue order
+            // is authoritative even when reusable race numbers differ.
+            var lineupEvent=new RaceDayEventDefinition { Track=track, Name="Line-up test", Sessions=[
+                new() { Id="heat-a", RaceNumber=1, QueueOrder=2, Entrants=[new(){CarNumber=3,DriverName="Driver A"}] },
+                new() { Id="heat-b", RaceNumber=7, QueueOrder=1, Entrants=[new(){CarNumber=8,DriverName="Driver B"}] }] };
+            OnlineCapture Lineup()=>OnlineSnapshotBuilder.Capture(track,[lineupEvent],[],[],[],lineupEvent.Id,null,RaceState.Ready,[],[],false);
+            string Signature()=>OnlineSnapshotBuilder.LineupSignature(track,[lineupEvent],lineupEvent.Id);
+            var initial=Signature();
+            Check(Lineup().Documents.Single().Value.GetProperty("races")[0].GetProperty("id").GetString()=="heat-b","lineup follows operator queue rather than reusable race number");
+            Check(initial==Signature(),"unchanged lineup signature stable");
+            using(var pub=new OnlinePublisher(folder,"lineup",handler=new Handler()))
+            {
+                await pub.CaptureAsync(Lineup(),track.Id);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Any(b=>b.Contains("Driver B")),"initial scheduled driver uploaded");
+                handler.Bodies.Clear();
+                await pub.CaptureAsync(Lineup(),track.Id);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Count==1 && !handler.Bodies[0].Contains("heat-b"),"unchanged event lineup not reuploaded; heartbeat stays");
+                lineupEvent.Sessions[0].QueueOrder=1;lineupEvent.Sessions[1].QueueOrder=2;
+                Check(initial!=Signature(),"queue reorder requests snapshot");
+                var reordered=Signature();
+                lineupEvent.Sessions[0].Entrants[0].DriverName="Replacement driver";
+                lineupEvent.Sessions[0].Entrants[0].CarNumber=5;
+                Check(reordered!=Signature(),"roster and car edits request snapshot");
+                handler.Status=HttpStatusCode.ServiceUnavailable;
+                await pub.CaptureAsync(Lineup(),track.Id);
+                try { await pub.FlushAsync("https://example.com","track","key"); } catch(HttpRequestException) { }
+                Check(pub.PendingCount>0,"failed lineup update remains pending");
+                lineupEvent.Sessions.RemoveAt(1);
+                handler.Status=HttpStatusCode.OK;handler.Bodies.Clear();
+                await pub.CaptureAsync(Lineup(),track.Id);
+                await pub.FlushAsync("https://example.com","track","key");
+                var updated=handler.Bodies.Select(b=>JsonDocument.Parse(b).RootElement.Clone())
+                    .Single(b=>b.GetProperty("events").GetArrayLength()==1).GetProperty("events")[0].GetProperty("races");
+                Check(updated.GetArrayLength()==1 && updated[0].GetProperty("id").GetString()=="heat-a","retry sends latest schedule with deleted race removed");
+                Check(updated[0].GetProperty("drivers")[0].GetProperty("name").GetString()=="Replacement driver" &&
+                    updated[0].GetProperty("drivers")[0].GetProperty("carNumber").GetInt32()==5,"corrected racer and car acknowledged");
+            }
+            using(var pub=new OnlinePublisher(folder,"lineup",handler=new Handler()))
+            {
+                await pub.CaptureAsync(Lineup(),track.Id);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Any(b=>b.Contains("Replacement driver")),"reconnect restores current event snapshot");
+            }
             var settings=JsonSerializer.Deserialize<OnlinePublishingSettings>(JsonSerializer.Serialize(new OnlinePublishingSettings { CompletedRacesOnly=true,UploadLimitMb=25,UploadIntervalSeconds=600 }))!;
             Check(settings.CompletedRacesOnly && settings.UploadLimitMb==25 && settings.UploadIntervalSeconds==600,"mode, limit and cadence persisted");
             var legacy=JsonSerializer.Deserialize<OnlinePublishingSettings>("""{"Enabled":true,"OnlineTrackId":"test-id","ProtectedUploadKey":"test-ciphertext"}""")!;

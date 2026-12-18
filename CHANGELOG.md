@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.26
+- Publish race line-ups in the actual Race Control queue order, including driver changes, moved races and removed heats. Schedule edits request the next automatic website snapshot; unchanged active event snapshots are deduplicated after the first successful upload while live timing heartbeats continue. Results-only mode still excludes planned races.
 - Add Settings → Application → Language with English, Čeština, Español, Deutsch, Français, Italiano, Português, and Polski. Save and restart Race Control to apply the selection.
 - Translate common race, practice, event, series, class, driver, decoder, track records, spectator and Settings interface captions; retain English fallback for untranslated help and dynamic messages. Keep stored identifiers, race timing, numeric/date entry, uploaded data, and announcer voice unchanged.
 - Persist language choice in the existing race database, including automatic English fallback for old installations or unavailable languages.
