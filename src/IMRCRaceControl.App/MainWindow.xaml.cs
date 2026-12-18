@@ -523,7 +523,7 @@ public partial class MainWindow : Window
 
         AssignmentEmptyPrompt.Visibility = Visibility.Collapsed;
         AssignmentPanel.Visibility = Visibility.Visible;
-        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
+        SelectedDriverAssignmentsTitleText.Text = Localization.UiLanguage.T("CLASS / TRANSPONDER ASSIGNMENTS");
         ClearAssignmentSelection();
         RefreshAssignmentRows();
     }
@@ -539,7 +539,7 @@ public partial class MainWindow : Window
         DriverGrid.SelectedItem = driver;
         AssignmentEmptyPrompt.Visibility = Visibility.Collapsed;
         AssignmentPanel.Visibility = Visibility.Visible;
-        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
+        SelectedDriverAssignmentsTitleText.Text = Localization.UiLanguage.T("CLASS / TRANSPONDER ASSIGNMENTS");
         RefreshAssignmentRows();
         await CaptureAndSaveSettingsAsync();
         FooterStatusText.Text = $"Driver '{driver.DisplayName}' created.";
@@ -560,7 +560,7 @@ public partial class MainWindow : Window
         DriverDirectorySearchText.Clear();
         DriverGrid.SelectedItem = driver;
         DriverGrid.Items.Refresh();
-        SelectedDriverAssignmentsTitleText.Text = "CLASS / TRANSPONDER ASSIGNMENTS";
+        SelectedDriverAssignmentsTitleText.Text = Localization.UiLanguage.T("CLASS / TRANSPONDER ASSIGNMENTS");
         RefreshAssignmentRows();
         await CaptureAndSaveSettingsAsync();
         FooterStatusText.Text = $"Driver '{driver.DisplayName}' updated.";
@@ -2266,11 +2266,11 @@ public partial class MainWindow : Window
             _raceEngine.Reset();
             Standings.Clear();
             RecentLaps.Clear();
-            RaceStateText.Text = "READY";
+            RaceStateText.Text = Localization.UiLanguage.T("READY");
             RaceClockText.Text = _loadedSession?.RaceFormat == RaceFormat.Laps
                 ? $"Laps 0/{Math.Max(1, _loadedSession.TargetLaps)}"
                 : RaceEngine.FormatClock(TimeSpan.FromMinutes(ParseRaceMinutesOrDefault()));
-            HeaderRaceStateText.Text = "READY";
+            HeaderRaceStateText.Text = Localization.UiLanguage.T("READY");
             LastPassingText.Text = "Waiting for a passing…";
             StartRaceButton.IsEnabled = _activeEvent?.Status == EventStatus.Active &&
                                         _loadedSession is not null &&

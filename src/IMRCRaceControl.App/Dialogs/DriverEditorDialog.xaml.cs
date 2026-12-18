@@ -20,7 +20,7 @@ public partial class DriverEditorDialog : Window
 
         if (driver is null)
         {
-            DialogTitleText.Text = "ADD DRIVER";
+            DialogTitleText.Text = Localization.UiLanguage.T("ADD DRIVER");
         }
         else
         {

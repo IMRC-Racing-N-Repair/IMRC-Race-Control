@@ -1,0 +1,574 @@
+English	Czech	Spanish	German	French	Italian	Portuguese	Polish
+Language	Jazyk	Idioma	Sprache	Langue	Lingua	Idioma	Język
+Interface language	Jazyk rozhraní	Idioma de la interfaz	Oberflächensprache	Langue de l’interface	Lingua dell’interfaccia	Idioma da interface	Język interfejsu
+Choose the display language. Save your settings and restart Race Control to apply it.	Vyberte jazyk zobrazení. Uložte nastavení a restartujte Race Control.	Elige el idioma de la interfaz. Guarda los ajustes y reinicia Race Control.	Wähle die Anzeigesprache. Speichere die Einstellungen und starte Race Control neu.	Choisissez la langue d’affichage. Enregistrez les paramètres et redémarrez Race Control.	Scegli la lingua dell’interfaccia. Salva le impostazioni e riavvia Race Control.	Escolha o idioma da interface. Guarde as definições e reinicie o Race Control.	Wybierz język interfejsu. Zapisz ustawienia i uruchom ponownie Race Control.
+Language changes apply after restarting Race Control.	Změna jazyka se projeví po restartu Race Control.	El cambio de idioma se aplica al reiniciar Race Control.	Die Sprachänderung wird nach einem Neustart von Race Control wirksam.	Le changement de langue s’applique après le redémarrage de Race Control.	Il cambio di lingua si applica dopo il riavvio di Race Control.	A alteração do idioma é aplicada após reiniciar o Race Control.	Zmiana języka nastąpi po ponownym uruchomieniu Race Control.
+Settings	Nastavení	Ajustes	Einstellungen	Paramètres	Impostazioni	Definições	Ustawienia
+Race Control Settings	Nastavení Race Control	Ajustes de Race Control	Race Control-Einstellungen	Paramètres de Race Control	Impostazioni di Race Control	Definições do Race Control	Ustawienia Race Control
+Application	Aplikace	Aplicación	Anwendung	Application	Applicazione	Aplicação	Aplikacja
+General	Obecné	General	Allgemein	Général	Generale	Geral	Ogólne
+Race operations	Řízení závodu	Operaciones de carrera	Rennbetrieb	Gestion des courses	Gestione gare	Operações de corrida	Obsługa wyścigu
+Display & Sound	Zobrazení a zvuk	Pantalla y sonido	Anzeige & Ton	Affichage et son	Schermo e audio	Ecrã e som	Ekran i dźwięk
+Connections	Připojení	Conexiones	Verbindungen	Connexions	Connessioni	Ligações	Połączenia
+Race director	Ředitel závodu	Director de carrera	Rennleitung	Direction de course	Direzione gara	Direção de corrida	Kierownik wyścigu
+Race info display	Zobrazení závodu	Información de carrera	Rennanzeige	Affichage de course	Visualizzazione gara	Informações da corrida	Wyświetlanie wyścigu
+Appearance	Vzhled	Apariencia	Darstellung	Apparence	Aspetto	Aparência	Wygląd
+Audio	Zvuk	Audio	Audio	Audio	Audio	Áudio	Dźwięk
+Keybinds	Klávesové zkratky	Atajos de teclado	Tastenkürzel	Raccourcis clavier	Scorciatoie da tastiera	Atalhos de teclado	Skróty klawiszowe
+Website connection	Připojení webu	Conexión web	Website-Verbindung	Connexion au site	Connessione al sito	Ligação ao site	Połączenie z witryną
+Race	Závod	Carrera	Rennen	Course	Gara	Corrida	Wyścig
+Practice	Trénink	Práctica	Training	Entraînement	Prove	Treino	Trening
+Event	Akce	Evento	Veranstaltung	Événement	Evento	Evento	Wydarzenie
+Series	Seriál	Serie	Serie	Série	Serie	Série	Seria
+Class	Třída	Clase	Klasse	Classe	Classe	Classe	Klasa
+Classes	Třídy	Clases	Klassen	Classes	Classi	Classes	Klasy
+Driver	Jezdec	Piloto	Fahrer	Pilote	Pilota	Piloto	Kierowca
+Drivers	Jezdci	Pilotos	Fahrer	Pilotes	Piloti	Pilotos	Kierowcy
+Racer	Závodník	Corredor	Rennfahrer	Coureur	Concorrente	Competidor	Zawodnik
+Racers	Závodníci	Corredores	Teilnehmer	Coureurs	Concorrenti	Competidores	Zawodnicy
+Transponder	Transpondér	Transpondedor	Transponder	Transpondeur	Transponder	Transponder	Transponder
+Decoder	Dekodér	Decodificador	Decoder	Décodeur	Decoder	Descodificador	Dekoder
+Track info	Informace o trati	Información de pista	Streckeninfo	Infos piste	Info pista	Informações da pista	Informacje o torze
+Track records	Rekordy trati	Récords de pista	Streckenrekorde	Records de piste	Record della pista	Recordes da pista	Rekordy toru
+Track details	Údaje o trati	Datos de pista	Streckendaten	Détails de la piste	Dettagli pista	Dados da pista	Dane toru
+Ready	Připraveno	Listo	Bereit	Prêt	Pronto	Pronto	Gotowe
+Ready.	Připraveno.	Listo.	Bereit.	Prêt.	Pronto.	Pronto.	Gotowe.
+Start	Start	Iniciar	Start	Démarrer	Avvia	Iniciar	Start
+Stop	Zastavit	Detener	Stopp	Arrêter	Ferma	Parar	Stop
+Cancel	Zrušit	Cancelar	Abbrechen	Annuler	Annulla	Cancelar	Anuluj
+Save	Uložit	Guardar	Speichern	Enregistrer	Salva	Guardar	Zapisz
+Close	Zavřít	Cerrar	Schließen	Fermer	Chiudi	Fechar	Zamknij
+Apply	Použít	Aplicar	Anwenden	Appliquer	Applica	Aplicar	Zastosuj
+Refresh	Obnovit	Actualizar	Aktualisieren	Actualiser	Aggiorna	Atualizar	Odśwież
+Reset	Obnovit	Restablecer	Zurücksetzen	Réinitialiser	Ripristina	Repor	Resetuj
+Remove	Odebrat	Quitar	Entfernen	Retirer	Rimuovi	Remover	Usuń
+Delete	Smazat	Eliminar	Löschen	Supprimer	Elimina	Eliminar	Usuń
+Clear	Vymazat	Borrar	Leeren	Effacer	Cancella	Limpar	Wyczyść
+Change	Změnit	Cambiar	Ändern	Modifier	Modifica	Alterar	Zmień
+Edit	Upravit	Editar	Bearbeiten	Modifier	Modifica	Editar	Edytuj
+Add	Přidat	Añadir	Hinzufügen	Ajouter	Aggiungi	Adicionar	Dodaj
++ Add	+ Přidat	+ Añadir	+ Hinzufügen	+ Ajouter	+ Aggiungi	+ Adicionar	+ Dodaj
+Select	Vybrat	Seleccionar	Auswählen	Sélectionner	Seleziona	Selecionar	Wybierz
+All	Vše	Todos	Alle	Tous	Tutti	Todos	Wszystkie
+All classes	Všechny třídy	Todas las clases	Alle Klassen	Toutes les classes	Tutte le classi	Todas as classes	Wszystkie klasy
+All dates / layouts	Všechna data / rozvržení	Todas las fechas / diseños	Alle Daten / Layouts	Toutes les dates / configurations	Tutte le date / layout	Todas as datas / traçados	Wszystkie daty / układy
+From date	Od data	Desde el día	Von Datum	Date de début	Dalla data	Data inicial	Od daty
+Through date	Do data	Hasta el día	Bis Datum	Date de fin	Alla data	Data final	Do daty
+Track / venue	Trať / místo	Pista / lugar	Strecke / Standort	Piste / lieu	Pista / sede	Pista / local	Tor / miejsce
+Layout date filter	Filtr data konfigurace	Filtro por fecha de trazado	Layout-Datumsfilter	Filtre de date du tracé	Filtro data del tracciato	Filtro de data do traçado	Filtr daty układu
+Top per class	Nejlepší ve třídě	Mejores por clase	Top je Klasse	Meilleurs par classe	Migliori per classe	Melhores por classe	Najlepsi w klasie
+Reset dates	Obnovit data	Restablecer fechas	Daten zurücksetzen	Réinitialiser les dates	Ripristina date	Repor datas	Resetuj daty
+Print / PDF	Tisk / PDF	Imprimir / PDF	Drucken / PDF	Imprimer / PDF	Stampa / PDF	Imprimir / PDF	Drukuj / PDF
+Assign historical events	Přiřadit historické akce	Asignar eventos históricos	Historische Events zuordnen	Attribuer les événements historiques	Assegna eventi storici	Atribuir eventos históricos	Przypisz wydarzenia historyczne
+Show online track	Zobrazit online trať	Mostrar pista en línea	Online-Strecke anzeigen	Afficher la piste en ligne	Mostra pista online	Mostrar pista online	Pokaż tor online
+Manage layouts	Správa konfigurací	Gestionar trazados	Layouts verwalten	Gérer les tracés	Gestisci tracciati	Gerir traçados	Zarządzaj układami
+Position	Pozice	Posición	Position	Position	Posizione	Posição	Pozycja
+Pos	Poz.	Pos.	Pos.	Pos.	Pos.	Pos.	Poz.
+Car	Auto	Coche	Auto	Voiture	Auto	Carro	Auto
+Lap	Kolo	Vuelta	Runde	Tour	Giro	Volta	Okrążenie
+Laps	Kola	Vueltas	Runden	Tours	Giri	Voltas	Okr.
+Last lap	Poslední kolo	Últ. vuelta	Letzte Rd.	Dernier tour	Ult. giro	Últ. volta	Ost. okr.
+Best lap	Nejlepší kolo	Mejor vuelta	Beste Rd.	Meilleur tour	Migl. giro	Melhor volta	Najl. okr.
+Lap time	Čas kola	Tiempo vuelta	Rundenzeit	Temps au tour	Tempo giro	Tempo de volta	Czas okr.
+Last	Poslední	Último	Letzte	Dernier	Ultimo	Último	Ostatni
+Best	Nejlepší	Mejor	Beste	Meilleur	Migliore	Melhor	Najlepszy
+Pace	Tempo	Ritmo	Hochrechnung	Rythme	Ritmo	Ritmo	Tempo
+Pace / finish	Tempo / cíl	Ritmo / meta	Prognose / Ziel	Rythme / arrivée	Ritmo / arrivo	Ritmo / chegada	Tempo / meta
+Pace gap	Rozdíl tempa	Dif. de ritmo	Prognoseabstand	Écart rythme	Divario ritmo	Dif. de ritmo	Różnica tempa
+Clock	Časomíra	Reloj	Uhr	Chrono	Cronometro	Relógio	Zegar
+Race clock	Čas závodu	Cronómetro	Rennzeit	Chrono de course	Cronometro gara	Cronómetro da corrida	Zegar wyścigu
+Master clock	Hlavní časomíra	Reloj maestro	Hauptuhr	Chrono principal	Cronometro principale	Relógio principal	Zegar główny
+Gap leader	Ztráta na lídra	Dif. líder	Rückstand Führ.	Écart leader	Dist. leader	Dif. líder	Strata do lidera
+Gap ahead	Ztráta vpředu	Dif. anterior	Abst. vorn	Écart précédent	Dist. prec.	Dif. anterior	Strata do poprzed.
+Gap behind	Ztráta vpředu	Dif. anterior	Abst. vorn	Écart précédent	Dist. prec.	Dif. anterior	Strata do poprzed.
+AVG	Prům.	Prom.	Ø	Moy.	Media	Média	Śr.
+AVG 5	Prům. 5	Prom. 5	Ø 5	Moy. 5	Media 5	Média 5	Śr. 5
+AVG 10	Prům. 10	Prom. 10	Ø 10	Moy. 10	Media 10	Média 10	Śr. 10
+AVG 15	Prům. 15	Prom. 15	Ø 15	Moy. 15	Media 15	Média 15	Śr. 15
+Consistency	Pravidelnost	Regularidad	Konstanz	Régularité	Costanza	Consistência	Regularność
+Consist	Pravid.	Regul.	Konst.	Régul.	Cost.	Consist.	Regul.
+Total	Celkem	Total	Gesamt	Total	Totale	Total	Łącznie
+Status	Stav	Estado	Status	État	Stato	Estado	Status
+Date	Datum	Fecha	Datum	Date	Data	Data	Data
+Time	Čas	Tiempo	Zeit	Temps	Tempo	Tempo	Czas
+Rank	Pořadí	Posición	Rang	Rang	Posizione	Classificação	Miejsce
+Rating	Hodnocení	Valoración	Wertung	Classement	Valutazione	Classificação	Ocena
+Safety	Bezpečnost	Seguridad	Sicherheit	Sécurité	Sicurezza	Segurança	Bezpieczeństwo
+Stage	Fáze	Fase	Phase	Phase	Fase	Fase	Etap
+Round	Kolo závodu	Ronda	Runde	Manche	Turno	Ronda	Runda
+Heat	Rozjížďka	Manga	Vorlauf	Série	Batteria	Manga	Bieg
+Main	Finále	Final	Finale	Finale	Finale	Final	Finał
+Mains	Finále	Finales	Finalläufe	Finales	Finali	Finais	Finały
+Qual	Kval.	Clasif.	Quali.	Qualif.	Qual.	Qualif.	Kwal.
+Qualifying	Kvalifikace	Clasificación	Qualifikation	Qualifications	Qualifiche	Qualificação	Kwalifikacje
+Session	Relace	Sesión	Sitzung	Session	Sessione	Sessão	Sesja
+Type	Typ	Tipo	Typ	Type	Tipo	Tipo	Typ
+Format	Formát	Formato	Format	Format	Formato	Formato	Format
+Rule	Pravidlo	Regla	Regel	Règle	Regola	Regra	Zasada
+Run	Jízda	Manga	Lauf	Manche	Manche	Manga	Bieg
+Runs	Jízdy	Mangas	Läufe	Manches	Manche	Mangas	Biegi
+Seed	Nasazení	Cabeza de serie	Setzplatz	Tête de série	Testa di serie	Cabeça de série	Rozstawienie
+Sort	Řazení	Ordenar	Sortieren	Trier	Ordina	Ordenar	Sortuj
+Move	Přesunout	Mover	Verschieben	Déplacer	Sposta	Mover	Przenieś
+Up	Nahoru	Arriba	Hoch	Haut	Su	Para cima	W górę
+Down	Dolů	Abajo	Runter	Bas	Giù	Para baixo	W dół
+Points	Body	Puntos	Punkte	Points	Punti	Pontos	Punkty
+Bonus	Bonus	Bonificación	Bonus	Bonus	Bonus	Bónus	Bonus
+Note	Poznámka	Nota	Notiz	Note	Nota	Nota	Uwaga
+Notes	Poznámky	Notas	Notizen	Notes	Note	Notas	Uwagi
+Number	Číslo	Número	Nummer	Numéro	Numero	Número	Numer
+Nickname	Přezdívka	Apodo	Spitzname	Surnom	Soprannome	Alcunha	Pseudonim
+Color	Barva	Color	Farbe	Couleur	Colore	Cor	Kolor
+Length	Délka	Duración	Dauer	Durée	Durata	Duração	Długość
+Hits	Průjezdy	Pasos	Erfassungen	Passages	Passaggi	Passagens	Przejazdy
+Crosses	Průjezdy	Pasos	Überfahrten	Passages	Passaggi	Passagens	Przejazdy
+Source	Zdroj	Origen	Quelle	Source	Origine	Origem	Źródło
+Signal	Signál	Señal	Signal	Signal	Segnale	Sinal	Sygnał
+Decoded	Dekódováno	Decodificado	Decodiert	Décodé	Decodificato	Descodificado	Zdekodowano
+Transport	Přenos	Transporte	Transport	Transport	Trasporto	Transporte	Transport
+Connection	Připojení	Conexión	Verbindung	Connexion	Connessione	Ligação	Połączenie
+Connect	Připojit	Conectar	Verbinden	Connecter	Connetti	Ligar	Połącz
+Disconnect	Odpojit	Desconectar	Trennen	Déconnecter	Disconnetti	Desligar	Rozłącz
+Disconnected	Odpojeno	Desconectado	Getrennt	Déconnecté	Disconnesso	Desligado	Rozłączono
+Connected	Připojeno	Conectado	Verbunden	Connecté	Connesso	Ligado	Połączono
+None	Žádné	Ninguno	Keine	Aucun	Nessuno	Nenhum	Brak
+Yes	Ano	Sí	Ja	Oui	Sì	Sim	Tak
+No	Ne	No	Nein	Non	No	Não	Nie
+Standings	Pořadí	Clasificación	Ergebnisse	Classement	Classifica	Classificação	Klasyfikacja
+Profiles	Profily	Perfiles	Profile	Profils	Profili	Perfis	Profile
+Reports	Výkazy	Informes	Berichte	Rapports	Report	Relatórios	Raporty
+Print reports	Tisk výkazů	Imprimir informes	Berichte drucken	Imprimer les rapports	Stampa report	Imprimir relatórios	Drukuj raporty
+Build	Sestavit	Crear	Erstellen	Créer	Crea	Criar	Utwórz
+Test	Test	Probar	Test	Test	Prova	Testar	Test
+Browse	Procházet	Examinar	Durchsuchen	Parcourir	Sfoglia	Procurar	Przeglądaj
+Background	Pozadí	Fondo	Hintergrund	Arrière-plan	Sfondo	Fundo	Tło
+Panels	Panely	Paneles	Paneele	Panneaux	Pannelli	Painéis	Panele
+Red	Červená	Rojo	Rot	Rouge	Rosso	Vermelho	Czerwony
+Blue	Modrá	Azul	Blau	Bleu	Blu	Azul	Niebieski
+Green	Zelená	Verde	Grün	Vert	Verde	Verde	Zielony
+Grey	Šedá	Gris	Grau	Gris	Grigio	Cinzento	Szary
+Yellow	Žlutá	Amarillo	Gelb	Jaune	Giallo	Amarelo	Żółty
+Dark	Tmavý	Oscuro	Dunkel	Sombre	Scuro	Escuro	Ciemny
+Light	Světlý	Claro	Hell	Clair	Chiaro	Claro	Jasny
+City	Město	Ciudad	Stadt	Ville	Città	Cidade	Miasto
+Country	Země	País	Land	Pays	Paese	País	Kraj
+State / province	Stát / kraj	Estado / provincia	Bundesland / Region	État / province	Stato / provincia	Estado / província	Stan / województwo
+Street address	Ulice a číslo	Dirección	Straße und Hausnr.	Adresse	Indirizzo	Morada	Adres
+ZIP / postal code	PSČ	Código postal	Postleitzahl	Code postal	CAP	Código postal	Kod pocztowy
+Public contact email	Veřejný e-mail	Correo público	Öffentliche E-Mail	E-mail public	E-mail pubblico	E-mail público	Publiczny e-mail
+Public contact phone	Veřejný telefon	Teléfono público	Öffentliches Telefon	Téléphone public	Telefono pubblico	Telefone público	Publiczny telefon
++ Add class assignment	+ Přiřadit třídu	+ Asignar clase	+ Klasse zuordnen	+ Attribuer une classe	+ Assegna classe	+ Atribuir classe	+ Przypisz klasę
++ Add driver	+ Přidat jezdce	+ Añadir piloto	+ Fahrer hinzufügen	+ Ajouter un pilote	+ Aggiungi pilota	+ Adicionar piloto	+ Dodaj kierowcę
++ Add lower main	+ Přidat nižší finále	+ Añadir final inferior	+ Unteres Finale hinzufügen	+ Ajouter une finale inférieure	+ Aggiungi finale inferiore	+ Adicionar final inferior	+ Dodaj niższy finał
++ Class	+ Třída	+ Clase	+ Klasse	+ Classe	+ Classe	+ Classe	+ Klasa
++ Create new racer	+ Nový závodník	+ Nuevo corredor	+ Neuer Teilnehmer	+ Nouveau coureur	+ Nuovo concorrente	+ Novo competidor	+ Nowy zawodnik
++ Empty heat	+ Prázdná rozjížďka	+ Manga vacía	+ Leerer Vorlauf	+ Série vide	+ Batteria vuota	+ Manga vazia	+ Pusty bieg
++ New class	+ Nová třída	+ Nueva clase	+ Neue Klasse	+ Nouvelle classe	+ Nuova classe	+ Nova classe	+ Nowa klasa
++ New driver	+ Nový jezdec	+ Nuevo piloto	+ Neuer Fahrer	+ Nouveau pilote	+ Nuovo pilota	+ Novo piloto	+ Nowy kierowca
++ New event	+ Nová akce	+ Nuevo evento	+ Neues Event	+ Nouvel événement	+ Nuovo evento	+ Novo evento	+ Nowe wydarzenie
++ New series	+ Nový seriál	+ Nueva serie	+ Neue Serie	+ Nouvelle série	+ Nuova serie	+ Nova série	+ Nowa seria
+Add driver	Přidat jezdce	Añadir piloto	Fahrer hinzufügen	Ajouter un pilote	Aggiungi pilota	Adicionar piloto	Dodaj kierowcę
+Add racer to current race	Přidat závodníka do závodu	Añadir corredor a la carrera	Teilnehmer zum Rennen hinzufügen	Ajouter un coureur à la course	Aggiungi concorrente alla gara	Adicionar competidor à corrida	Dodaj zawodnika do wyścigu
+Add racer to race	Přidat závodníka do závodu	Añadir corredor a la carrera	Teilnehmer zum Rennen hinzufügen	Ajouter un coureur à la course	Aggiungi concorrente alla gara	Adicionar competidor à corrida	Dodaj zawodnika do wyścigu
+Add racer to this race...	Přidat závodníka do závodu…	Añadir corredor a esta carrera…	Teilnehmer hinzufügen…	Ajouter un coureur…	Aggiungi concorrente…	Adicionar competidor…	Dodaj zawodnika…
+Add rental	Přidat zapůjčení	Añadir alquiler	Miettransponder hinzufügen	Ajouter une location	Aggiungi noleggio	Adicionar aluguer	Dodaj wynajem
+Add to race	Přidat do závodu	Añadir a carrera	Zum Rennen hinzufügen	Ajouter à la course	Aggiungi alla gara	Adicionar à corrida	Dodaj do wyścigu
+Add Windows voices	Přidat hlasy Windows	Añadir voces de Windows	Windows-Stimmen hinzufügen	Ajouter des voix Windows	Aggiungi voci Windows	Adicionar vozes Windows	Dodaj głosy Windows
+Adjust	Upravit	Ajustar	Anpassen	Ajuster	Regola	Ajustar	Dostosuj
+Adjust points / add note	Upravit body / poznámku	Ajustar puntos / nota	Punkte anpassen / Notiz	Ajuster les points / note	Regola punti / nota	Ajustar pontos / nota	Dostosuj punkty / uwaga
+Adjustment notes	Poznámky k úpravám	Notas de ajuste	Anpassungsnotizen	Notes d’ajustement	Note modifiche	Notas de ajuste	Uwagi do korekt
+Allow track records during mains	Povolit rekordy z finále	Permitir récords en finales	Streckenrekorde in Finals zulassen	Autoriser les records en finales	Consenti record nelle finali	Permitir recordes nas finais	Zezwól na rekordy w finałach
+Alternate driver rows	Střídat řádky jezdců	Alternar filas de pilotos	Fahrerzeilen abwechseln	Alterner les lignes de pilotes	Alterna righe piloti	Alternar linhas de pilotos	Naprzemienne wiersze kierowców
+Alternate every other driver row	Střídat barvu řádků	Alternar color de filas	Alternierende Zeilenfarbe	Alterner la couleur des lignes	Alterna colore righe	Alternar cor das linhas	Naprzemienne kolory wierszy
+Animation only	Pouze animace	Solo animación	Nur Animation	Animation seule	Solo animazione	Apenas animação	Tylko animacja
+Announce 1 minute to go	Ohlásit zbývající minutu	Anunciar 1 minuto restante	1 Minute Restzeit ansagen	Annoncer 1 minute restante	Annuncia 1 minuto rimanente	Anunciar 1 minuto restante	Ogłaszaj 1 minutę do końca
+Announce 2 minutes to go	Ohlásit zbývající 2 minuty	Anunciar 2 minutos restantes	2 Minuten Restzeit ansagen	Annoncer 2 minutes restantes	Annuncia 2 minuti rimanenti	Anunciar 2 minutos restantes	Ogłaszaj 2 minuty do końca
+Announce accepted practice laps	Oznamovat platná kola tréninku	Anunciar vueltas válidas de práctica	Gültige Trainingsrunden ansagen	Annoncer les tours valides d’entraînement	Annuncia giri validi in prova	Anunciar voltas válidas de treino	Ogłaszaj zaliczone okrążenia treningowe
+Announce accepted race laps	Oznamovat platná kola závodu	Anunciar vueltas válidas de carrera	Gültige Rennrunden ansagen	Annoncer les tours de course valides	Annuncia giri validi in gara	Anunciar voltas válidas da corrida	Ogłaszaj zaliczone okrążenia wyścigu
+Announce driver names at check-in	Oznamovat jména při registraci	Anunciar nombres al registrar	Fahrernamen beim Check-in ansagen	Annoncer les noms à l’enregistrement	Annuncia nomi al check-in	Anunciar nomes na inscrição	Ogłaszaj nazwiska przy zgłoszeniu
+Announce Halfway	Ohlásit polovinu	Anunciar la mitad	Halbzeit ansagen	Annoncer la mi-course	Annuncia metà gara	Anunciar metade da corrida	Ogłaszaj połowę wyścigu
+Announcement voice	Hlas hlášení	Voz de anuncios	Ansagestimme	Voix des annonces	Voce annunci	Voz dos anúncios	Głos komunikatów
+Announcements	Hlášení	Anuncios	Ansagen	Annonces	Annunci	Anúncios	Komunikaty
+Application theme	Motiv aplikace	Tema de la aplicación	App-Design	Thème de l’application	Tema dell’app	Tema da aplicação	Motyw aplikacji
+Application updates	Aktualizace aplikace	Actualizaciones de la aplicación	App-Updates	Mises à jour de l’application	Aggiornamenti app	Atualizações da aplicação	Aktualizacje aplikacji
+Apply default size	Použít výchozí velikost	Aplicar tamaño predeterminado	Standardgröße anwenden	Appliquer la taille par défaut	Applica dimensione predefinita	Aplicar tamanho predefinido	Zastosuj domyślny rozmiar
+Apply upload settings	Použít nastavení nahrávání	Aplicar ajustes de subida	Upload-Einstellungen anwenden	Appliquer les paramètres d’envoi	Applica impostazioni di invio	Aplicar definições de envio	Zastosuj ustawienia przesyłania
+Assign saved track to selected event	Přiřadit uloženou trať vybrané akci	Asignar pista guardada al evento	Gespeicherte Strecke dem Event zuordnen	Attribuer la piste enregistrée à l’événement	Assegna pista salvata all’evento	Atribuir pista guardada ao evento	Przypisz zapisany tor do wydarzenia
+Assign selected → selected racer	Přiřadit vybranému závodníkovi	Asignar al corredor seleccionado	Dem gewählten Fahrer zuordnen	Attribuer au coureur sélectionné	Assegna al concorrente selezionato	Atribuir ao competidor selecionado	Przypisz wybranemu zawodnikowi
+Assignment history	Historie přiřazení	Historial de asignaciones	Zuordnungsverlauf	Historique des attributions	Cronologia assegnazioni	Histórico de atribuições	Historia przypisań
+Auto sort mains	Automaticky seřadit finále	Ordenar finales automáticamente	Finals automatisch sortieren	Trier les finales automatiquement	Ordina finali automaticamente	Ordenar finais automaticamente	Sortuj finały automatycznie
+Automatic grid size	Automatická velikost mřížky	Tamaño automático de cuadrícula	Automatische Rastergröße	Taille de grille automatique	Dimensione griglia automatica	Tamanho automático da grelha	Automatyczny rozmiar siatki
+Automatically load the next race after completion	Automaticky načíst další závod po dokončení	Cargar la siguiente carrera al finalizar	Nächstes Rennen nach Abschluss automatisch laden	Charger automatiquement la course suivante après la fin	Carica automaticamente la gara successiva	Carregar automaticamente a corrida seguinte	Automatycznie wczytaj kolejny wyścig
+Automatically load the next race.	Automaticky načíst další závod.	Cargar la siguiente carrera automáticamente.	Nächstes Rennen automatisch laden.	Charger automatiquement la course suivante.	Carica automaticamente la gara successiva.	Carregar automaticamente a corrida seguinte.	Automatycznie wczytaj kolejny wyścig.
+Award points for this stage	Přidělit body za tuto fázi	Dar puntos en esta fase	Punkte für diese Phase vergeben	Attribuer des points pour cette phase	Assegna punti per questa fase	Atribuir pontos nesta fase	Przyznaj punkty za ten etap
+Back up or restore your race database.	Zálohujte nebo obnovte databázi závodů.	Haz una copia o restaura la base de datos.	Renndatenbank sichern oder wiederherstellen.	Sauvegarder ou restaurer la base de courses.	Esegui backup o ripristina il database gare.	Fazer cópia ou restaurar a base de dados.	Utwórz kopię lub przywróć bazę wyścigów.
+Baud rate	Přenosová rychlost	Velocidad en baudios	Baudrate	Débit en bauds	Baud rate	Taxa de transmissão	Szybkość transmisji
+Below minimum lap	Pod minimem kola	Vuelta bajo mínimo	Unter Mindestrundenzeit	Tour sous le minimum	Giro sotto il minimo	Volta abaixo do mínimo	Okrążenie poniżej minimum
+Below-minimum lap outline	Obrys kola pod minimem	Borde de vuelta bajo mínimo	Rahmen bei zu kurzer Runde	Contour de tour sous le minimum	Contorno giro sotto il minimo	Contorno de volta abaixo do mínimo	Obramowanie okrążenia poniżej minimum
+Below-minimum outline duration (seconds)	Doba obrysu pod minimem (sekundy)	Duración del borde (segundos)	Dauer des Warnrahmens (Sekunden)	Durée du contour (secondes)	Durata contorno (secondi)	Duração do contorno (segundos)	Czas obramowania (sekundy)
+Best number of events to count (0 = all)	Počet nejlepších akcí (0 = všechny)	Mejores eventos a contar (0 = todos)	Anzahl bester Events (0 = alle)	Nombre de meilleurs événements (0 = tous)	Numero migliori eventi (0 = tutti)	Número de melhores eventos (0 = todos)	Liczba najlepszych wydarzeń (0 = wszystkie)
+Box around driver	Rámeček kolem jezdce	Marco alrededor del piloto	Rahmen um Fahrer	Cadre autour du pilote	Riquadro attorno al pilota	Caixa em volta do piloto	Ramka wokół kierowcy
+Build rounds or mains in Event Setup.	Sestavte rozjížďky nebo finále v nastavení akce.	Crea rondas o finales en la configuración del evento.	Vorläufe oder Finals in der Event-Einrichtung erstellen.	Créez manches ou finales dans la configuration de l’événement.	Crea turni o finali nella configurazione evento.	Crie rondas ou finais na configuração do evento.	Utwórz rundy lub finały w ustawieniach wydarzenia.
+Bump-ins	Postupy	Ascensos	Aufsteiger	Promus	Promozioni	Promoções	Awanse
+Cards per row	Karty na řádek	Tarjetas por fila	Karten pro Zeile	Cartes par ligne	Schede per riga	Cartões por linha	Karty na wiersz
+Change transponder	Změnit transpondér	Cambiar transpondedor	Transponder ändern	Changer de transpondeur	Cambia transponder	Alterar transponder	Zmień transponder
+Change transponder...	Změnit transpondér…	Cambiar transpondedor…	Transponder ändern…	Changer de transpondeur…	Cambia transponder…	Alterar transponder…	Zmień transponder…
+Check classes for this event.	Vyberte třídy pro tuto akci.	Marca las clases para este evento.	Klassen für dieses Event auswählen.	Sélectionnez les classes de cet événement.	Seleziona le classi per questo evento.	Selecione as classes deste evento.	Zaznacz klasy dla tego wydarzenia.
+Check for updates	Zkontrolovat aktualizace	Buscar actualizaciones	Nach Updates suchen	Rechercher des mises à jour	Controlla aggiornamenti	Verificar atualizações	Sprawdź aktualizacje
+Check the latest published release.	Zkontrolovat poslední vydanou verzi.	Consulta la última versión publicada.	Neueste veröffentlichte Version prüfen.	Vérifier la dernière version publiée.	Controlla l’ultima versione pubblicata.	Verificar a última versão publicada.	Sprawdź najnowszą opublikowaną wersję.
+Choose how drivers and classes are registered.	Zvolte způsob registrace jezdců a tříd.	Elige cómo registrar pilotos y clases.	Wähle die Registrierung von Fahrern und Klassen.	Choisissez comment inscrire les pilotes et classes.	Scegli come registrare piloti e classi.	Escolha como registar pilotos e classes.	Wybierz sposób rejestrowania kierowców i klas.
+Class / race format	Třída / formát závodu	Clase / formato de carrera	Klasse / Rennformat	Classe / format de course	Classe / formato gara	Classe / formato de corrida	Klasa / format wyścigu
+Class / transponder assignments	Přiřazení tříd / transpondérů	Asignación de clases / transpondedores	Klassen-/Transponderzuordnung	Attributions classe / transpondeur	Assegnazioni classe / transponder	Atribuições classe / transponder	Przypisania klas / transponderów
+Class details	Podrobnosti třídy	Detalles de clase	Klassendetails	Détails de la classe	Dettagli classe	Detalhes da classe	Szczegóły klasy
+Class entries	Přihlášky třídy	Inscritos de clase	Klassennennungen	Inscrits par classe	Iscritti classe	Inscritos da classe	Zgłoszenia klasy
+Class name	Název třídy	Nombre de clase	Klassenname	Nom de classe	Nome classe	Nome da classe	Nazwa klasy
+Class roster	Seznam třídy	Lista de clase	Klassenliste	Liste de classe	Elenco classe	Lista da classe	Lista klasy
+Clear all	Vymazat vše	Borrar todo	Alles leeren	Tout effacer	Cancella tutto	Limpar tudo	Wyczyść wszystko
+Clear detected	Vymazat zjištěné	Borrar detectados	Erkannte leeren	Effacer les détectés	Cancella rilevati	Limpar detetados	Wyczyść wykryte
+Clear selected	Vymazat vybrané	Borrar seleccionados	Auswahl leeren	Effacer la sélection	Cancella selezione	Limpar seleção	Wyczyść zaznaczone
+Clear transponder	Vymazat transpondér	Borrar transpondedor	Transponder entfernen	Effacer le transpondeur	Cancella transponder	Limpar transponder	Wyczyść transponder
+Clear video	Vymazat video	Borrar vídeo	Video entfernen	Effacer la vidéo	Cancella video	Limpar vídeo	Wyczyść wideo
+Clear view	Vymazat zobrazení	Borrar vista	Ansicht leeren	Effacer la vue	Cancella vista	Limpar vista	Wyczyść widok
+Clock start style	Styl spuštění časomíry	Estilo inicio del reloj	Uhrstartmodus	Mode de départ du chrono	Modalità avvio cronometro	Modo de início do relógio	Styl startu zegara
+Color entire row	Obarvit celý řádek	Colorear toda la fila	Ganze Zeile färben	Colorer toute la ligne	Colora intera riga	Colorir linha inteira	Koloruj cały wiersz
+Color text only	Obarvit pouze text	Colorear solo texto	Nur Text färben	Colorer uniquement le texte	Colora solo testo	Colorir apenas texto	Koloruj tylko tekst
+Connection type	Typ připojení	Tipo de conexión	Verbindungstyp	Type de connexion	Tipo di connessione	Tipo de ligação	Typ połączenia
+Control record eligibility.	Nastavit podmínky rekordů.	Controla la validez de los récords.	Rekordberechtigung festlegen.	Définir l’éligibilité aux records.	Controlla validità dei record.	Controlar elegibilidade dos recordes.	Określ warunki uznania rekordów.
+Copy number	Zkopírovat číslo	Copiar número	Nummer kopieren	Copier le numéro	Copia numero	Copiar número	Kopiuj numer
+Count best	Počítat nejlepší	Contar mejores	Beste werten	Compter les meilleurs	Conta migliori	Contar melhores	Licz najlepsze
+Create an event and build a race-day schedule.	Vytvořte akci a sestavte harmonogram závodů.	Crea un evento y el programa de carreras.	Event erstellen und Rennplan aufstellen.	Créez un événement et le programme des courses.	Crea un evento e il programma gare.	Crie um evento e o programa de corridas.	Utwórz wydarzenie i harmonogram wyścigów.
+Create class	Vytvořit třídu	Crear clase	Klasse erstellen	Créer une classe	Crea classe	Criar classe	Utwórz klasę
+Create event	Vytvořit akci	Crear evento	Event erstellen	Créer un événement	Crea evento	Criar evento	Utwórz wydarzenie
+Current event	Aktuální akce	Evento actual	Aktuelles Event	Événement actuel	Evento corrente	Evento atual	Bieżące wydarzenie
+Current public video URL	Aktuální veřejná URL videa	URL del vídeo público actual	Aktuelle öffentliche Video-URL	URL de la vidéo publique actuelle	URL video pubblico attuale	URL do vídeo público atual	Bieżący publiczny adres wideo
+Current race racers	Závodníci aktuálního závodu	Corredores de la carrera actual	Teilnehmer des aktuellen Rennens	Coureurs de la course actuelle	Concorrenti gara corrente	Competidores da corrida atual	Zawodnicy bieżącego wyścigu
+Current YouTube video URL (overrides the channel)	Aktuální URL videa YouTube (má přednost)	URL de vídeo de YouTube actual (anula canal)	Aktuelle YouTube-Video-URL (statt Kanal)	URL vidéo YouTube actuelle (prioritaire)	URL video YouTube attuale (sostituisce canale)	URL atual YouTube (substitui canal)	Bieżący adres wideo YouTube (zamiast kanału)
+Custom nickname override (optional)	Vlastní přezdívka (volitelná)	Apodo personalizado (opcional)	Eigener Spitzname (optional)	Surnom personnalisé (facultatif)	Soprannome personalizzato (facoltativo)	Alcunha personalizada (opcional)	Własny pseudonim (opcjonalny)
+Custom voice announcements	Vlastní hlasová hlášení	Anuncios de voz personalizados	Eigene Sprachansagen	Annonces vocales personnalisées	Annunci vocali personalizzati	Anúncios de voz personalizados	Własne komunikaty głosowe
+Dashboard colors	Barvy panelu	Colores del panel	Dashboard-Farben	Couleurs du tableau	Colori cruscotto	Cores do painel	Kolory pulpitu
+Dashboard text	Text panelu	Texto del panel	Dashboard-Text	Texte du tableau	Testo cruscotto	Texto do painel	Tekst pulpitu
+Data / backups	Data / zálohy	Datos / copias de seguridad	Daten / Sicherungen	Données / sauvegardes	Dati / backup	Dados / cópias	Dane / kopie zapasowe
+Data bits / parity / stop bits	Datové bity / parita / stop bity	Bits de datos / paridad / parada	Datenbits / Parität / Stoppbits	Bits de données / parité / arrêt	Bit dati / parità / stop	Bits de dados / paridade / paragem	Bity danych / parzystość / stop
+Decoder connection status	Stav připojení dekodéru	Estado de conexión del decodificador	Decoder-Verbindungsstatus	État de connexion du décodeur	Stato connessione decoder	Estado da ligação do descodificador	Stan połączenia dekodera
+Decoder host / IP	Hostitel / IP dekodéru	Host / IP del decodificador	Decoder-Host / IP	Hôte / IP du décodeur	Host / IP decoder	Host / IP do descodificador	Host / IP dekodera
+Decoder IP / host	IP / hostitel dekodéru	IP / host del decodificador	Decoder-IP / Host	IP / hôte du décodeur	IP / host decoder	IP / host do descodificador	IP / host dekodera
+Decoder: disconnected	Dekodér: odpojen	Decodificador: desconectado	Decoder: getrennt	Décodeur : déconnecté	Decoder: disconnesso	Descodificador: desligado	Dekoder: rozłączony
+Default racers per main	Výchozí počet jezdců ve finále	Pilotos por final predeterminados	Standardfahrer pro Finale	Pilotes par finale par défaut	Piloti predefiniti per finale	Pilotos por final predefinidos	Domyślna liczba zawodników w finale
+Delay after race completion (15–600 seconds)	Prodleva po závodu (15–600 sekund)	Espera tras finalizar (15–600 s)	Verzögerung nach Rennende (15–600 s)	Délai après la course (15–600 s)	Attesa dopo fine gara (15–600 s)	Espera após corrida (15–600 s)	Opóźnienie po wyścigu (15–600 s)
+Delete selected	Smazat vybrané	Eliminar seleccionados	Auswahl löschen	Supprimer la sélection	Elimina selezione	Eliminar selecionados	Usuń zaznaczone
+Detected transponders	Zjištěné transpondéry	Transpondedores detectados	Erkannte Transponder	Transpondeurs détectés	Transponder rilevati	Transponders detetados	Wykryte transpondery
+Display notes	Poznámky k zobrazení	Notas de pantalla	Anzeigehinweise	Notes d’affichage	Note visualizzazione	Notas de visualização	Uwagi wyświetlania
+Display zoom	Měřítko zobrazení	Zoom de pantalla	Anzeigezoom	Zoom d’affichage	Zoom schermo	Zoom do ecrã	Powiększenie ekranu
+Driver directory	Adresář jezdců	Directorio de pilotos	Fahrerverzeichnis	Annuaire des pilotes	Elenco piloti	Diretório de pilotos	Katalog kierowców
+Driver down	Jezdec dolů	Piloto abajo	Fahrer nach unten	Pilote vers le bas	Pilota giù	Piloto para baixo	Kierowca w dół
+Driver up	Jezdec nahoru	Piloto arriba	Fahrer nach oben	Pilote vers le haut	Pilota su	Piloto para cima	Kierowca w górę
+Driver finish	Dokončení jezdce	Fin del piloto	Fahrer beendet	Arrivée du pilote	Arrivo pilota	Fim do piloto	Meta kierowcy
+Driver laps	Kola jezdce	Vueltas del piloto	Fahrerrunden	Tours du pilote	Giri pilota	Voltas do piloto	Okrążenia kierowcy
+Driver profile	Profil jezdce	Perfil del piloto	Fahrerprofil	Profil du pilote	Profilo pilota	Perfil do piloto	Profil kierowcy
+Driver rows	Řádky jezdců	Filas de pilotos	Fahrerzeilen	Lignes de pilotes	Righe piloti	Linhas de pilotos	Wiersze kierowców
+Drivers / result	Jezdci / výsledek	Pilotos / resultado	Fahrer / Ergebnis	Pilotes / résultat	Piloti / risultato	Pilotos / resultado	Kierowcy / wynik
+Edit class	Upravit třídu	Editar clase	Klasse bearbeiten	Modifier la classe	Modifica classe	Editar classe	Edytuj klasę
+Edit driver	Upravit jezdce	Editar piloto	Fahrer bearbeiten	Modifier le pilote	Modifica pilota	Editar piloto	Edytuj kierowcę
+Edit nickname	Upravit přezdívku	Editar apodo	Spitzname bearbeiten	Modifier le surnom	Modifica soprannome	Editar alcunha	Edytuj pseudonim
+End current event	Ukončit aktuální akci	Finalizar evento actual	Aktuelles Event beenden	Terminer l’événement actuel	Termina evento corrente	Terminar evento atual	Zakończ bieżące wydarzenie
+Reopen event	Znovu otevřít akci	Reabrir evento	Event wieder öffnen	Rouvrir l’événement	Riapri evento	Reabrir evento	Otwórz ponownie wydarzenie
+End date (MM/DD/YYYY)	Datum konce (MM/DD/YYYY)	Fecha fin (MM/DD/YYYY)	Enddatum (MM/DD/YYYY)	Date de fin (MM/DD/YYYY)	Data fine (MM/DD/YYYY)	Data final (MM/DD/YYYY)	Data końca (MM/DD/YYYY)
+End race	Ukončit závod	Finalizar carrera	Rennen beenden	Terminer la course	Termina gara	Terminar corrida	Zakończ wyścig
+Entered	Přihlášeno	Inscritos	Gemeldet	Inscrits	Iscritti	Inscritos	Zgłoszeni
+Estimated overall position	Odhad celkového pořadí	Posición general estimada	Geschätzte Gesamtposition	Position générale estimée	Posizione generale stimata	Posição geral estimada	Szacowana pozycja ogólna
+Event / total	Akce / celkem	Evento / total	Event / Gesamt	Événement / total	Evento / totale	Evento / total	Wydarzenie / suma
+Event date	Datum akce	Fecha del evento	Eventdatum	Date de l’événement	Data evento	Data do evento	Data wydarzenia
+Event date (MM/DD/YYYY)	Datum akce (MM/DD/YYYY)	Fecha evento (MM/DD/YYYY)	Eventdatum (MM/DD/YYYY)	Date événement (MM/DD/YYYY)	Data evento (MM/DD/YYYY)	Data evento (MM/DD/YYYY)	Data wydarzenia (MM/DD/YYYY)
+Event name	Název akce	Nombre del evento	Eventname	Nom de l’événement	Nome evento	Nome do evento	Nazwa wydarzenia
+Event registration	Registrace akce	Inscripción al evento	Eventregistrierung	Inscription à l’événement	Iscrizione evento	Inscrição no evento	Rejestracja wydarzenia
+Event workspace	Správa akce	Espacio del evento	Event-Arbeitsbereich	Espace événement	Gestione evento	Área do evento	Obszar wydarzenia
+Events in this series	Akce v tomto seriálu	Eventos de esta serie	Events in dieser Serie	Événements de cette série	Eventi in questa serie	Eventos desta série	Wydarzenia w tej serii
+False start	Chybný start	Salida falsa	Fehlstart	Faux départ	Falsa partenza	Falsa partida	Falstart
+Fastest: —	Nejrychlejší: —	Más rápido: —	Schnellster: —	Plus rapide : —	Più veloce: —	Mais rápido: —	Najszybszy: —
+Finished drivers	Dokončení jezdci	Pilotos finalizados	Fahrer im Ziel	Pilotes arrivés	Piloti arrivati	Pilotos finalizados	Kierowcy na mecie
+First crossing	První průjezd	Primer paso	Erste Überfahrt	Premier passage	Primo passaggio	Primeira passagem	Pierwszy przejazd
+First name	Jméno	Nombre	Vorname	Prénom	Nome	Nome	Imię
+First name *	Jméno *	Nombre *	Vorname *	Prénom *	Nome *	Nome *	Imię *
+Last name	Příjmení	Apellido	Nachname	Nom	Cognome	Apelido	Nazwisko
+Last name (optional)	Příjmení (volitelné)	Apellido (opcional)	Nachname (optional)	Nom (facultatif)	Cognome (facoltativo)	Apelido (opcional)	Nazwisko (opcjonalnie)
+Generate round	Vytvořit kolo	Generar ronda	Runde erstellen	Générer la manche	Genera turno	Gerar ronda	Generuj rundę
+Grace period for unfinished drivers.	Čas navíc pro nedokončené jezdce.	Tiempo adicional para pilotos sin terminar.	Nachlaufzeit für nicht fertig gewordene Fahrer.	Délai pour les pilotes non arrivés.	Tempo extra per piloti non arrivati.	Tempo adicional para pilotos não finalizados.	Czas dodatkowy dla kierowców przed metą.
+Halfway tone	Tón v polovině	Tono de mitad	Halbzeitton	Son de mi-course	Tono metà gara	Tom de metade	Sygnał połowy
+Heat / main	Rozjížďka / finále	Manga / final	Vorlauf / Finale	Série / finale	Batteria / finale	Manga / final	Bieg / finał
+Heat down	Rozjížďka dolů	Manga abajo	Vorlauf nach unten	Série vers le bas	Batteria giù	Manga para baixo	Bieg w dół
+Heat up	Rozjížďka nahoru	Manga arriba	Vorlauf nach oben	Série vers le haut	Batteria su	Manga para cima	Bieg w górę
+How to obtain	Jak získat	Cómo obtener	Wie erhalten	Comment obtenir	Come ottenere	Como obter	Jak uzyskać
+Include header	Zahrnout záhlaví	Incluir encabezado	Kopfzeile einbeziehen	Inclure l’en-tête	Includi intestazione	Incluir cabeçalho	Uwzględnij nagłówek
+Lap callouts	Hlášení kol	Anuncios de vueltas	Rundenansagen	Annonces de tours	Annunci giri	Anúncios de voltas	Komunikaty okrążeń
+Lap correction	Oprava kola	Corrección de vueltas	Rundenkorrektur	Correction de tour	Correzione giro	Correção de volta	Korekta okrążenia
+Lapped race	Závod na kola	Carrera por vueltas	Rundenrennen	Course en tours	Gara a giri	Corrida por voltas	Wyścig na okrążenia
+Laps & Voice	Kola a hlas	Vueltas y voz	Runden & Stimme	Tours et voix	Giri e voce	Voltas e voz	Okrążenia i głos
+Last seen	Naposledy zaznamenán	Última detección	Zuletzt gesehen	Dernière détection	Ultimo rilevamento	Última deteção	Ostatnio wykryty
+Leader names	Jména vedoucích	Nombres de líderes	Namen der Führenden	Noms des leaders	Nomi leader	Nomes dos líderes	Nazwiska liderów
+Lineup	Startovní listina	Alineación	Startaufstellung	Grille de départ	Schieramento	Grelha de partida	Lista startowa
+Live decoder traffic	Živý provoz dekodéru	Tráfico del decodificador	Live-Decoderverkehr	Trafic du décodeur en direct	Traffico decoder in diretta	Tráfego do descodificador na hora	Ruch dekodera na żywo
+Live practice	Živý trénink	Práctica en directo	Live-Training	Entraînement en direct	Prove in diretta	Treino em direto	Trening na żywo
+Live practice information	Informace o živém tréninku	Información de práctica en directo	Live-Trainingsinfo	Infos entraînement en direct	Informazioni prove in diretta	Informações de treino em direto	Informacje o treningu na żywo
+Live round position	Živé pořadí kola závodu	Posición en ronda en directo	Live-Rundenposition	Position de manche en direct	Posizione turno in diretta	Posição na ronda em direto	Pozycja w rundzie na żywo
+Live video	Živé video	Vídeo en directo	Live-Video	Vidéo en direct	Video in diretta	Vídeo em direto	Wideo na żywo
+Load / edit selected	Načíst / upravit vybrané	Cargar / editar selección	Auswahl laden / bearbeiten	Charger / modifier la sélection	Carica / modifica selezione	Carregar / editar seleção	Wczytaj / edytuj zaznaczone
+Load a qualifying heat.	Načtěte kvalifikační rozjížďku.	Carga una manga de clasificación.	Qualifikationslauf laden.	Chargez une manche qualificative.	Carica una batteria di qualifica.	Carregue uma manga de qualificação.	Wczytaj bieg kwalifikacyjny.
+Load a race from Race Control	Načtěte závod z Race Control	Carga una carrera desde Race Control	Rennen aus Race Control laden	Charger une course depuis Race Control	Carica una gara da Race Control	Carregar corrida do Race Control	Wczytaj wyścig z Race Control
+Main format	Formát finále	Formato de final	Finalformat	Format de finale	Formato finale	Formato de final	Format finału
+Main rules / bump ups	Pravidla finále / postupy	Reglas de finales / ascensos	Finalregeln / Aufstiege	Règles des finales / promotions	Regole finali / promozioni	Regras de finais / promoções	Zasady finałów / awanse
+Mains format	Formát finále	Formato de finales	Finalformat	Format des finales	Formato finali	Formato de finais	Format finałów
+Mains minutes	Minuty finále	Minutos de finales	Finaldauer (Min.)	Durée finales (min.)	Minuti finali	Minutos de finais	Minuty finałów
+Mains target laps	Cílová kola finále	Vueltas objetivo de finales	Zielrunden im Finale	Tours cibles des finales	Giri obiettivo finali	Voltas alvo dos finais	Docelowe okrążenia finałów
+Manual pass	Ruční průjezd	Paso manual	Manuelle Überfahrt	Passage manuel	Passaggio manuale	Passagem manual	Ręczny przejazd
+Master clock zero	Nula hlavní časomíry	Reloj maestro a cero	Hauptuhr Null	Chrono principal à zéro	Cronometro principale a zero	Relógio principal a zero	Zegar główny zero
+Minimum lap	Minimální kolo	Vuelta mínima	Mindestrundenzeit	Tour minimum	Giro minimo	Volta mínima	Minimalne okrążenie
+Minimum lap (seconds)	Minimální kolo (sekundy)	Vuelta mínima (segundos)	Mindestrundenzeit (Sekunden)	Tour minimum (secondes)	Giro minimo (secondi)	Volta mínima (segundos)	Minimalne okrążenie (sekundy)
+Min lap	Min. kolo	Vuelta mín.	Min.-Runde	Tour min.	Giro min.	Volta mín.	Min. okr.
+Minimum laps	Minimální počet kol	Vueltas mínimas	Mindestrunden	Tours minimum	Giri minimi	Voltas mínimas	Minimalna liczba okr.
+Missing transponders	Chybějící transpondéry	Transpondedores faltantes	Fehlende Transponder	Transpondeurs manquants	Transponder mancanti	Transponders em falta	Brakujące transpondery
+Move driver	Přesunout jezdce	Mover piloto	Fahrer verschieben	Déplacer le pilote	Sposta pilota	Mover piloto	Przenieś kierowcę
+New race day event	Nová závodní akce	Nuevo evento de carreras	Neues Rennevent	Nouvel événement de course	Nuovo evento di gara	Novo evento de corrida	Nowe wydarzenie wyścigowe
+New round / mains	Nová rozjížďka / finále	Nueva ronda / finales	Neue Runde / Finals	Nouvelle manche / finales	Nuovo turno / finali	Nova ronda / finais	Nowa runda / finały
+Next race	Další závod	Siguiente carrera	Nächstes Rennen	Course suivante	Gara successiva	Próxima corrida	Następny wyścig
+Next race ▶	Další závod ▶	Siguiente carrera ▶	Nächstes Rennen ▶	Course suivante ▶	Gara successiva ▶	Próxima corrida ▶	Następny wyścig ▶
+◀ Previous race	◀ Předchozí závod	◀ Carrera anterior	◀ Voriges Rennen	◀ Course précédente	◀ Gara precedente	◀ Corrida anterior	◀ Poprzedni wyścig
+Nickname / scoring display	Přezdívka / zobrazení výsledků	Apodo / pantalla de puntuación	Spitzname / Wertungsanzeige	Surnom / affichage des scores	Soprannome / visualizzazione punteggi	Alcunha / exibição da pontuação	Pseudonim / wyniki
+Nickname / scoring display (optional)	Přezdívka (volitelná)	Apodo (opcional)	Spitzname (optional)	Surnom (facultatif)	Soprannome (facoltativo)	Alcunha (opcional)	Pseudonim (opcjonalnie)
+No event has started	Nebyla zahájena žádná akce	No se ha iniciado ningún evento	Kein Event gestartet	Aucun événement démarré	Nessun evento avviato	Nenhum evento iniciado	Nie rozpoczęto wydarzenia
+No race queued	Žádný závod ve frontě	No hay carrera en cola	Kein Rennen in Warteschlange	Aucune course en attente	Nessuna gara in coda	Nenhuma corrida na fila	Brak wyścigu w kolejce
+No race selected	Není vybrán závod	Ninguna carrera seleccionada	Kein Rennen ausgewählt	Aucune course sélectionnée	Nessuna gara selezionata	Nenhuma corrida selecionada	Nie wybrano wyścigu
+No special color	Bez zvláštní barvy	Sin color especial	Keine Sonderfarbe	Aucune couleur spéciale	Nessun colore speciale	Sem cor especial	Brak specjalnego koloru
+Open logs	Otevřít protokoly	Abrir registros	Protokolle öffnen	Ouvrir les journaux	Apri registri	Abrir registos	Otwórz dzienniki
+Open rounds / mains	Otevřít rozjížďky / finále	Abrir rondas / finales	Runden / Finals öffnen	Ouvrir manches / finales	Apri turni / finali	Abrir rondas / finais	Otwórz rundy / finały
+Open web / network addresses	Otevřít web / síťové adresy	Abrir web / direcciones de red	Web / Netzwerkadressen öffnen	Ouvrir web / adresses réseau	Apri web / indirizzi rete	Abrir web / endereços de rede	Otwórz stronę / adresy sieci
+Past practice	Minulé tréninky	Prácticas anteriores	Frühere Trainings	Entraînements précédents	Prove precedenti	Treinos anteriores	Poprzednie treningi
+Paste video	Vložit video	Pegar vídeo	Video einfügen	Coller la vidéo	Incolla video	Colar vídeo	Wklej wideo
+Pause practice uploads	Pozastavit nahrávání tréninku	Pausar subidas de práctica	Trainingsuploads pausieren	Suspendre les envois d’entraînement	Sospendi invii prove	Pausar envios de treino	Wstrzymaj przesyłanie treningu
+Pause publishing	Pozastavit publikování	Pausar publicación	Veröffentlichung pausieren	Suspendre la publication	Sospendi pubblicazione	Pausar publicação	Wstrzymaj publikowanie
+Points settings	Nastavení bodů	Ajustes de puntos	Punkteeinstellungen	Paramètres de points	Impostazioni punti	Definições de pontos	Ustawienia punktów
+Pop-out / web	Samostatné okno / web	Ventana externa / web	Pop-out / Web	Fenêtre externe / web	Finestra esterna / web	Janela externa / web	Okno zewnętrzne / web
+Practice card behavior	Chování karet tréninku	Comportamiento de tarjetas de práctica	Trainingskarten-Verhalten	Comportement des cartes d’entraînement	Comportamento schede prove	Comportamento dos cartões de treino	Zachowanie kart treningu
+Practice is off	Trénink vypnut	Práctica desactivada	Training aus	Entraînement désactivé	Prove disattivate	Treino desativado	Trening wyłączony
+Publish now	Publikovat nyní	Publicar ahora	Jetzt veröffentlichen	Publier maintenant	Pubblica ora	Publicar agora	Publikuj teraz
+Qualification clock	Kvalifikační časomíra	Reloj de clasificación	Qualifikationsuhr	Chrono de qualification	Cronometro qualifica	Relógio de qualificação	Zegar kwalifikacji
+Qualification start style	Styl startu kvalifikace	Estilo de salida de clasificación	Quali-Startmodus	Mode de départ qualifications	Stile partenza qualifica	Estilo de partida qualificação	Styl startu kwalifikacji
+Qualifier format	Formát kvalifikace	Formato de clasificación	Qualifikationsformat	Format qualifications	Formato qualifica	Formato qualificação	Format kwalifikacji
+Qualifier minutes	Minuty kvalifikace	Minutos de clasificación	Qualidauer (Min.)	Durée qualifications (min.)	Minuti qualifica	Minutos qualificação	Minuty kwalifikacji
+Qual format	Formát kval.	Formato clasif.	Quali-Format	Format qualif.	Formato qual.	Formato qualif.	Format kwal.
+Qual style	Styl kval.	Estilo clasif.	Quali-Stil	Style qualif.	Stile qual.	Estilo qualif.	Styl kwal.
+Race / main start style	Styl startu závodu / finále	Estilo salida carrera / final	Startmodus Rennen / Finale	Mode départ course / finale	Stile partenza gara / finale	Estilo partida corrida / final	Styl startu wyścigu / finału
+Race announcements	Hlášení závodu	Anuncios de carrera	Rennansagen	Annonces de course	Annunci gara	Anúncios de corrida	Komunikaty wyścigu
+Race audio cues	Zvukové signály závodu	Señales de audio de carrera	Renn-Tonsignale	Signaux sonores de course	Segnali audio gara	Sinais sonoros de corrida	Sygnały dźwiękowe wyścigu
+Race clock / main rules	Čas závodu / pravidla finále	Reloj / reglas de finales	Rennuhr / Finalregeln	Chrono / règles finales	Cronometro / regole finali	Relógio / regras finais	Zegar / zasady finałów
+Race dashboard	Panel závodu	Panel de carrera	Renn-Dashboard	Tableau de course	Pannello gara	Painel da corrida	Pulpit wyścigu
+Race data & backups	Data závodů a zálohy	Datos y copias de seguridad	Renndaten & Sicherungen	Données et sauvegardes	Dati gara e backup	Dados e cópias de segurança	Dane i kopie zapasowe
+Race day / event management	Správa závodního dne	Gestión de eventos	Renntag / Eventverwaltung	Gestion des événements	Gestione giornata gara	Gestão de eventos	Zarządzanie wydarzeniami
+Race finish	Konec závodu	Fin de carrera	Rennende	Fin de course	Fine gara	Fim da corrida	Koniec wyścigu
+Race format / length	Formát / délka závodu	Formato / duración de carrera	Rennformat / Dauer	Format / durée de course	Formato / durata gara	Formato / duração da corrida	Format / długość wyścigu
+Race shortcuts	Klávesové zkratky závodu	Atajos de carrera	Renn-Tastenkürzel	Raccourcis de course	Scorciatoie gara	Atalhos de corrida	Skróty wyścigu
+Race style	Styl závodu	Estilo de carrera	Rennmodus	Style de course	Stile gara	Estilo de corrida	Styl wyścigu
+Racer crossing	Průjezd závodníka	Paso del corredor	Fahrerüberfahrt	Passage du coureur	Passaggio concorrente	Passagem do competidor	Przejazd zawodnika
+Racers / heat	Jezdci / rozjížďka	Pilotos / manga	Fahrer / Vorlauf	Pilotes / série	Piloti / batteria	Pilotos / manga	Kierowcy / bieg
+Racers / main	Jezdci / finále	Pilotos / final	Fahrer / Finale	Pilotes / finale	Piloti / finale	Pilotos / final	Kierowcy / finał
+Racers per qualifying heat	Jezdci v kvalifikační rozjížďce	Pilotos por manga clasificatoria	Fahrer pro Qualilauf	Pilotes par manche qualificative	Piloti per batteria di qualifica	Pilotos por manga de qualificação	Kierowcy w biegu kwalifikacyjnym
+Racing classes	Závodní třídy	Clases de carrera	Rennklassen	Classes de course	Classi di gara	Classes de corrida	Klasy wyścigowe
+Ratings / safety	Hodnocení / bezpečnost	Valoración / seguridad	Wertung / Sicherheit	Classement / sécurité	Valutazione / sicurezza	Classificação / segurança	Oceny / bezpieczeństwo
+Recent laps	Poslední kola	Vueltas recientes	Letzte Runden	Derniers tours	Giri recenti	Voltas recentes	Ostatnie okrążenia
+Refresh events	Obnovit akce	Actualizar eventos	Events aktualisieren	Actualiser événements	Aggiorna eventi	Atualizar eventos	Odśwież wydarzenia
+Refresh standings	Obnovit pořadí	Actualizar clasificación	Ergebnisse aktualisieren	Actualiser le classement	Aggiorna classifica	Atualizar classificação	Odśwież klasyfikację
+Refresh voices	Obnovit hlasy	Actualizar voces	Stimmen aktualisieren	Actualiser les voix	Aggiorna voci	Atualizar vozes	Odśwież głosy
+Register track online	Registrovat trať online	Registrar pista en línea	Strecke online registrieren	Enregistrer la piste en ligne	Registra pista online	Registar pista online	Zarejestruj tor online
+Registered drivers	Registrovaní jezdci	Pilotos inscritos	Gemeldete Fahrer	Pilotes inscrits	Piloti iscritti	Pilotos inscritos	Zarejestrowani kierowcy
+Remove driver	Odebrat jezdce	Quitar piloto	Fahrer entfernen	Retirer le pilote	Rimuovi pilota	Remover piloto	Usuń kierowcę
+Remove from this race	Odebrat z tohoto závodu	Quitar de esta carrera	Aus diesem Rennen entfernen	Retirer de cette course	Rimuovi da questa gara	Remover desta corrida	Usuń z tego wyścigu
+Remove heat	Odebrat rozjížďku	Quitar manga	Vorlauf entfernen	Retirer la série	Rimuovi batteria	Remover manga	Usuń bieg
+Remove last main	Odebrat poslední finále	Quitar última final	Letztes Finale entfernen	Retirer la dernière finale	Rimuovi ultima finale	Remover última final	Usuń ostatni finał
+Remove selected	Odebrat vybrané	Quitar seleccionados	Auswahl entfernen	Retirer la sélection	Rimuovi selezione	Remover selecionados	Usuń zaznaczone
+Rental transponders	Zápůjční transpondéry	Transpondedores de alquiler	Miettransponder	Transpondeurs de location	Transponder a noleggio	Transponders de aluguer	Transpondery na wynajem
+Reset nickname	Obnovit přezdívku	Restablecer apodo	Spitzname zurücksetzen	Réinitialiser le surnom	Ripristina soprannome	Repor alcunha	Resetuj pseudonim
+Reset all nicknames	Obnovit všechny přezdívky	Restablecer todos los apodos	Alle Spitznamen zurücksetzen	Réinitialiser tous les surnoms	Ripristina tutti i soprannomi	Repor todas as alcunhas	Resetuj wszystkie pseudonimy
+Reset meter	Vynulovat počítadlo	Reiniciar contador	Zähler zurücksetzen	Réinitialiser le compteur	Azzera contatore	Repor contador	Wyzeruj licznik
+Reset to theme defaults	Obnovit výchozí motiv	Restablecer tema predeterminado	Design-Standard wiederherstellen	Réinitialiser le thème	Ripristina tema predefinito	Repor tema predefinido	Przywróć domyślny motyw
+Restart race	Restartovat závod	Reiniciar carrera	Rennen neu starten	Redémarrer la course	Riavvia gara	Reiniciar corrida	Uruchom wyścig ponownie
+Round / mains lineup	Startovní listina rozjížděk / finále	Parrilla de rondas / finales	Startaufstellung Runde / Finals	Grille manches / finales	Schieramento turni / finali	Grelha rondas / finais	Lista startowa rund / finałów
+Rounds / mains lineups	Startovní listiny / finále	Parrillas / finales	Startaufstellungen / Finals	Grilles manches / finales	Schieramenti / finali	Grelhas / finais	Listy startowe / finały
+Save / rebuild	Uložit / přestavět	Guardar / reconstruir	Speichern / neu erstellen	Enregistrer / reconstruire	Salva / ricrea	Guardar / reconstruir	Zapisz / przebuduj
+Save / recalculate	Uložit / přepočítat	Guardar / recalcular	Speichern / neu berechnen	Enregistrer / recalculer	Salva / ricalcola	Guardar / recalcular	Zapisz / przelicz
+Save class	Uložit třídu	Guardar clase	Klasse speichern	Enregistrer la classe	Salva classe	Guardar classe	Zapisz klasę
+Save driver	Uložit jezdce	Guardar piloto	Fahrer speichern	Enregistrer le pilote	Salva pilota	Guardar piloto	Zapisz kierowcę
+Save review	Uložit revizi	Guardar revisión	Prüfung speichern	Enregistrer la révision	Salva revisione	Guardar revisão	Zapisz przegląd
+Save series	Uložit seriál	Guardar serie	Serie speichern	Enregistrer la série	Salva serie	Guardar série	Zapisz serię
+Save settings	Uložit nastavení	Guardar ajustes	Einstellungen speichern	Enregistrer les paramètres	Salva impostazioni	Guardar definições	Zapisz ustawienia
+Save track info	Uložit údaje o trati	Guardar datos de pista	Streckendaten speichern	Enregistrer les infos piste	Salva info pista	Guardar dados da pista	Zapisz dane toru
+Save video	Uložit video	Guardar vídeo	Video speichern	Enregistrer la vidéo	Salva video	Guardar vídeo	Zapisz wideo
+Scheduled races	Naplánované závody	Carreras programadas	Geplante Rennen	Courses prévues	Gare programmate	Corridas agendadas	Zaplanowane wyścigi
+Search drivers	Hledat jezdce	Buscar pilotos	Fahrer suchen	Rechercher pilotes	Cerca piloti	Pesquisar pilotos	Szukaj kierowców
+Search by name or nickname	Hledat podle jména/přezdívky	Buscar por nombre o apodo	Nach Name/Spitzname suchen	Rechercher par nom ou surnom	Cerca nome o soprannome	Pesquisar por nome ou alcunha	Szukaj po nazwie lub pseudonimie
+Select a class	Vyberte třídu	Selecciona una clase	Klasse auswählen	Sélectionner une classe	Seleziona classe	Selecionar classe	Wybierz klasę
+Select a driver	Vyberte jezdce	Selecciona un piloto	Fahrer auswählen	Sélectionner un pilote	Seleziona pilota	Selecionar piloto	Wybierz kierowcę
+Select a main	Vyberte finále	Selecciona una final	Finale auswählen	Sélectionner une finale	Seleziona finale	Selecionar final	Wybierz finał
+Select a practice stint	Vyberte trénink	Selecciona sesión de práctica	Trainingseinheit auswählen	Sélectionner un entraînement	Seleziona prova	Selecionar treino	Wybierz sesję treningu
+Select a race	Vyberte závod	Selecciona una carrera	Rennen auswählen	Sélectionner une course	Seleziona gara	Selecionar corrida	Wybierz wyścig
+Series information	Informace o seriálu	Información de serie	Serieninfo	Infos de la série	Info serie	Informações da série	Informacje o serii
+Series name	Název seriálu	Nombre de serie	Serienname	Nom de la série	Nome serie	Nome da série	Nazwa serii
+Show master clock	Zobrazit hlavní časomíru	Mostrar reloj maestro	Hauptuhr anzeigen	Afficher le chrono principal	Mostra cronometro principale	Mostrar relógio principal	Pokaż zegar główny
+Show race header	Zobrazit záhlaví závodu	Mostrar encabezado de carrera	Rennkopfzeile anzeigen	Afficher l’en-tête de course	Mostra intestazione gara	Mostrar cabeçalho da corrida	Pokaż nagłówek wyścigu
+Show round / mains	Zobrazit rozjížďky / finále	Mostrar rondas / finales	Runden / Finals anzeigen	Afficher manches / finales	Mostra turni / finali	Mostrar rondas / finais	Pokaż rundy / finały
+Speech volume	Hlasitost řeči	Volumen de voz	Sprachlautstärke	Volume de la voix	Volume voce	Volume da voz	Głośność mowy
+Start date (MM/DD/YYYY)	Datum začátku (MM/DD/YYYY)	Fecha inicio (MM/DD/YYYY)	Startdatum (MM/DD/YYYY)	Date début (MM/DD/YYYY)	Data inizio (MM/DD/YYYY)	Data início (MM/DD/YYYY)	Data rozpoczęcia (MM/DD/YYYY)
+Start of race	Začátek závodu	Inicio de carrera	Rennstart	Départ de course	Inizio gara	Início da corrida	Start wyścigu
+Start practice	Zahájit trénink	Iniciar práctica	Training starten	Démarrer l’entraînement	Avvia prove	Iniciar treino	Rozpocznij trening
+Stop practice	Ukončit trénink	Detener práctica	Training beenden	Arrêter l’entraînement	Termina prove	Terminar treino	Zakończ trening
+Streaming platform	Streamovací platforma	Plataforma de transmisión	Streamingplattform	Plateforme de diffusion	Piattaforma streaming	Plataforma de streaming	Platforma transmisji
+Sync track records	Synchronizovat rekordy	Sincronizar récords	Streckenrekorde synchronisieren	Synchroniser les records	Sincronizza record	Sincronizar recordes	Synchronizuj rekordy
+Target laps	Cílový počet kol	Vueltas objetivo	Zielrunden	Tours cibles	Giri obiettivo	Voltas alvo	Docelowe okrążenia
+Test callout	Test hlášení	Probar anuncio	Ansage testen	Tester l’annonce	Prova annuncio	Testar anúncio	Testuj komunikat
+Test connection	Test připojení	Probar conexión	Verbindung testen	Tester la connexion	Prova connessione	Testar ligação	Testuj połączenie
+Test name	Test jména	Probar nombre	Namen testen	Tester le nom	Prova nome	Testar nome	Testuj imię
+Theme changes preview immediately.	Změny motivu se zobrazí okamžitě.	Los cambios de tema se muestran al instante.	Designänderungen werden sofort angezeigt.	Les changements de thème sont immédiats.	Le modifiche al tema sono subito visibili.	Alterações do tema são visíveis imediatamente.	Zmiany motywu widać natychmiast.
+Timed race	Časový závod	Carrera por tiempo	Zeitrennen	Course chronométrée	Gara a tempo	Corrida por tempo	Wyścig na czas
+Tones	Tóny	Tonos	Töne	Sons	Toni	Tons	Sygnały
+Track info / register track online	Údaje o trati / online registrace	Información / registrar pista en línea	Streckeninfo / online registrieren	Infos / inscrire la piste en ligne	Info / registra pista online	Info / registar pista online	Info / rejestracja toru online
+Track name *	Název trati *	Nombre de pista *	Streckenname *	Nom de la piste *	Nome pista *	Nome da pista *	Nazwa toru *
+Track time zone	Časové pásmo trati	Zona horaria de pista	Strecken-Zeitzone	Fuseau horaire de la piste	Fuso orario pista	Fuso horário da pista	Strefa czasowa toru
+Track records waiting for synchronization.	Rekordy čekají na synchronizaci.	Récords pendientes de sincronización.	Streckenrekorde warten auf Synchronisierung.	Records en attente de synchronisation.	Record in attesa di sincronizzazione.	Recordes a aguardar sincronização.	Rekordy oczekują na synchronizację.
+Transponder number	Číslo transpondéru	Número de transpondedor	Transpondernummer	Numéro de transpondeur	Numero transponder	Número do transponder	Numer transpondera
+Transponder not in this race	Transpondér není v tomto závodu	Transpondedor fuera de carrera	Transponder nicht in diesem Rennen	Transpondeur absent de cette course	Transponder non in questa gara	Transponder fora desta corrida	Transponder spoza wyścigu
+Unknown transponders	Neznámé transpondéry	Transpondedores desconocidos	Unbekannte Transponder	Transpondeurs inconnus	Transponder sconosciuti	Transponders desconhecidos	Nieznane transpondery
+Unassigned crossings	Nepřiřazené průjezdy	Pasos sin asignar	Nicht zugeordnete Überfahrten	Passages non attribués	Passaggi non assegnati	Passagens não atribuídas	Nieprzypisane przejazdy
+Underline driver	Podtrhnout jezdce	Subrayar piloto	Fahrer unterstreichen	Souligner le pilote	Sottolinea pilota	Sublinhar piloto	Podkreśl kierowcę
+Upload data	Nahrát data	Subir datos	Daten hochladen	Envoyer les données	Carica dati	Enviar dados	Prześlij dane
+Upload frequency	Frekvence nahrávání	Frecuencia de subida	Upload-Häufigkeit	Fréquence d’envoi	Frequenza invio	Frequência de envio	Częstotliwość przesyłania
+Upload results after each race	Nahrávat výsledky po každém závodu	Subir resultados tras cada carrera	Ergebnisse nach jedem Rennen hochladen	Envoyer les résultats après chaque course	Invia risultati dopo ogni gara	Enviar resultados após cada corrida	Prześlij wyniki po każdym wyścigu
+Uploading every	Nahrávání každých	Subida cada	Upload alle	Envoi toutes les	Invio ogni	Envio a cada	Przesyłanie co
+Use class-first registration (previous layout)	Registrovat nejprve třídu (původní rozložení)	Registrar primero la clase (diseño anterior)	Klasse zuerst registrieren (altes Layout)	Inscription par classe d’abord (ancienne vue)	Registrazione prima classe (layout precedente)	Registar classe primeiro (layout anterior)	Rejestruj najpierw klasę (poprzedni układ)
+Visible race information	Viditelné informace závodu	Información visible de carrera	Sichtbare Renninformationen	Informations de course visibles	Informazioni gara visibili	Informações visíveis da corrida	Widoczne informacje o wyścigu
+Waiting for a passing…	Čekání na průjezd…	Esperando un paso…	Warte auf Überfahrt…	En attente de passage…	In attesa di passaggio…	A aguardar passagem…	Oczekiwanie na przejazd…
+Waiting for practice crossings	Čekání na průjezdy tréninku	Esperando pasos de práctica	Warte auf Trainingsüberfahrten	En attente de passages d’entraînement	In attesa passaggi prova	A aguardar passagens de treino	Oczekiwanie na przejazdy treningowe
+Website connection status	Stav připojení webu	Estado de conexión web	Website-Verbindungsstatus	État de connexion au site	Stato connessione sito	Estado da ligação ao site	Status połączenia z witryną
+Website connection: disconnected	Web: odpojen	Conexión web: desconectada	Website: getrennt	Connexion site : déconnectée	Sito: disconnesso	Site: desligado	Witryna: rozłączono
+Zoom in	Přiblížit	Acercar	Vergrößern	Agrandir	Ingrandisci	Aumentar zoom	Powiększ
+Zoom out	Oddálit	Alejar	Verkleinern	Réduire	Riduci	Reduzir zoom	Pomniejsz
+Records use each driver's best completed laps/time, grouped by class, race format and the selected layout/date range.	Rekordy používají nejlepší dokončená kola/čas každého jezdce podle třídy, formátu a období.	Los récords usan las mejores vueltas/tiempo de cada piloto por clase, formato y fechas.	Rekorde nutzen die besten Runden/Zeit je Fahrer, Klasse, Rennformat und Zeitraum.	Les records utilisent les meilleurs tours/temps par pilote, classe, format et période.	I record usano i migliori giri/tempo per pilota, classe, formato e periodo.	Os recordes usam as melhores voltas/tempo por piloto, classe, formato e período.	Rekordy uwzględniają najlepsze okrążenia/czas kierowcy według klasy, formatu i zakresu dat.
+No completed race results recorded at this track yet.	Na této trati zatím nejsou výsledky dokončených závodů.	Aún no hay resultados de carreras finalizadas en esta pista.	Noch keine abgeschlossenen Rennergebnisse für diese Strecke.	Aucun résultat de course terminée sur cette piste.	Nessun risultato di gara completato su questa pista.	Ainda não há resultados de corridas concluídas nesta pista.	Brak wyników ukończonych wyścigów na tym torze.
+No completed races recorded at this track yet.	Na této trati zatím nejsou dokončené závody.	Aún no hay carreras finalizadas en esta pista.	Noch keine abgeschlossenen Rennen auf dieser Strecke.	Aucune course terminée sur cette piste.	Nessuna gara completata su questa pista.	Ainda não há corridas concluídas nesta pista.	Brak ukończonych wyścigów na tym torze.
+From date must be before or equal to Through date.	Datum od musí být před datem do nebo stejné.	La fecha inicial debe ser anterior o igual a la final.	Das Startdatum muss vor oder gleich dem Enddatum sein.	La date de début doit précéder ou égaler la date de fin.	La data iniziale deve precedere o coincidere con la finale.	A data inicial deve ser anterior ou igual à final.	Data początkowa musi być wcześniejsza lub równa końcowej.
+Enter a valid date (MM/DD/YYYY) or leave it blank.	Zadejte platné datum (MM/DD/YYYY) nebo nechte prázdné.	Introduce una fecha válida (MM/DD/YYYY) o déjala vacía.	Gültiges Datum (MM/DD/YYYY) eingeben oder leer lassen.	Saisissez une date valide (MM/DD/YYYY) ou laissez vide.	Inserisci una data valida (MM/DD/YYYY) o lascia vuoto.	Introduza data válida (MM/DD/YYYY) ou deixe em branco.	Wpisz poprawną datę (MM/DD/YYYY) lub pozostaw puste.
+Enter a whole number of at least 1 for the records per class.	Zadejte celé číslo nejméně 1 pro počet rekordů na třídu.	Introduce un número entero de al menos 1 por clase.	Ganze Zahl ab 1 für Rekorde je Klasse eingeben.	Saisissez un entier d’au moins 1 pour les records par classe.	Inserisci un intero di almeno 1 per i record per classe.	Introduza um inteiro de pelo menos 1 por classe.	Wprowadź liczbę całkowitą co najmniej 1 dla rekordów w klasie.
+Manage registration, updates, and saved race data.	Spravujte registrace, aktualizace a uložená data.	Gestiona inscripciones, actualizaciones y datos guardados.	Registrierung, Updates und gespeicherte Renndaten verwalten.	Gérer inscriptions, mises à jour et données enregistrées.	Gestisci iscrizioni, aggiornamenti e dati salvati.	Gerir inscrições, atualizações e dados guardados.	Zarządzaj rejestracją, aktualizacjami i zapisanymi danymi.
+Control race completion, record eligibility, and automatic race progression.	Nastavte dokončení závodu, rekordy a automatický postup.	Controla el fin de carrera, récords y avance automático.	Rennende, Rekorde und automatischen Rennfortschritt steuern.	Gérer la fin des courses, les records et la progression automatique.	Gestisci fine gara, record e avanzamento automatico.	Controlar fim de corrida, recordes e progressão automática.	Kontroluj zakończenie wyścigu, rekordy i automatyczny postęp.
+Choose the information visible to operators, spectators, and web viewers.	Vyberte informace pro obsluhu, diváky a web.	Elige la información para operadores, espectadores y web.	Informationen für Bediener, Zuschauer und Web auswählen.	Choisissez les informations pour opérateurs, spectateurs et site.	Scegli le informazioni per operatori, spettatori e web.	Escolha informações para operadores, espetadores e web.	Wybierz informacje dla operatorów, widzów i strony.
+Customize live practice statistics, announcements, and card layout.	Upravte statistiky, hlášení a karty tréninku.	Personaliza estadísticas, anuncios y tarjetas de práctica.	Trainingsstatistik, Ansagen und Kartenlayout anpassen.	Personnalisez statistiques, annonces et cartes d’entraînement.	Personalizza statistiche, annunci e schede delle prove.	Personalize estatísticas, anúncios e cartões de treino.	Dostosuj statystyki, komunikaty i układ kart treningu.
+Customize themes, dashboard colors, and driver highlights.	Upravte motivy, barvy panelu a zvýraznění jezdců.	Personaliza temas, colores y destacados de pilotos.	Designs, Dashboard-Farben und Fahrerhervorhebung anpassen.	Personnalisez les thèmes, couleurs et surbrillances.	Personalizza temi, colori e evidenziazioni piloti.	Personalize temas, cores e destaques de pilotos.	Dostosuj motywy, kolory pulpitu i wyróżnienia kierowców.
+Configure race announcements, lap callouts, voices, and sound cues.	Nastavte hlášení závodu, kol, hlasy a zvuky.	Configura anuncios, voces y señales sonoras.	Rennansagen, Rundenansagen, Stimmen und Töne konfigurieren.	Configurez annonces, voix et signaux sonores.	Configura annunci, voci e segnali sonori.	Configure anúncios, vozes e sinais sonoros.	Skonfiguruj komunikaty, głosy i sygnały dźwiękowe.
+Configure race shortcuts and custom voice announcements.	Nastavte zkratky závodu a vlastní hlasová hlášení.	Configura atajos y anuncios de voz personalizados.	Renn-Tastenkürzel und eigene Sprachansagen konfigurieren.	Configurez raccourcis et annonces vocales personnalisées.	Configura scorciatoie e annunci vocali personalizzati.	Configure atalhos e anúncios de voz personalizados.	Skonfiguruj skróty i własne komunikaty głosowe.
+Manage live website uploads and track registration.	Spravujte nahrávání na web a registraci tratí.	Gestiona subidas al sitio y registro de pistas.	Website-Uploads und Streckenregistrierung verwalten.	Gérer les envois au site et l’inscription des pistes.	Gestisci invii al sito e registrazione piste.	Gerir envios ao site e registo de pistas.	Zarządzaj przesyłaniem do witryny i rejestracją toru.
+Race dashboard columns	Sloupce panelu závodu	Columnas del panel de carrera	Renn-Dashboard-Spalten	Colonnes du tableau de course	Colonne pannello gara	Colunas do painel de corrida	Kolumny pulpitu wyścigu
+First name is required. Last name and nickname are optional.	Jméno je povinné. Příjmení a přezdívka jsou volitelné.	El nombre es obligatorio. Apellido y apodo son opcionales.	Vorname ist erforderlich. Nachname und Spitzname sind optional.	Le prénom est obligatoire. Nom et surnom sont facultatifs.	Il nome è obbligatorio. Cognome e soprannome sono facoltativi.	O nome é obrigatório. Apelido e alcunha são opcionais.	Imię jest wymagane. Nazwisko i pseudonim są opcjonalne.
+No scheduled races. Register drivers, then open the rounds / mains builder.	Žádné naplánované závody. Zaregistrujte jezdce a vytvořte rozjížďky nebo finále.	No hay carreras programadas. Registra pilotos y crea rondas o finales.	Keine geplanten Rennen. Fahrer registrieren, dann Runden und Finals erstellen.	Aucune course prévue. Inscrivez les pilotes puis créez les manches ou finales.	Nessuna gara programmata. Iscrivi i piloti e crea turni o finali.	Sem corridas agendadas. Inscreva pilotos e crie rondas ou finais.	Brak zaplanowanych wyścigów. Zarejestruj kierowców i utwórz rundy lub finały.
+Create the event first. Classes, drivers, rounds, and mains are configured on Event Setup.	Nejprve vytvořte akci. Třídy, jezdce, rozjížďky a finále nastavíte v akci.	Crea primero el evento. Configura clases, pilotos, rondas y finales en el evento.	Zuerst Event erstellen. Klassen, Fahrer, Runden und Finals in der Event-Einrichtung konfigurieren.	Créez d’abord l’événement. Configurez classes, pilotes, manches et finales.	Crea prima l’evento. Configura classi, piloti, turni e finali nell’evento.	Crie primeiro o evento. Configure classes, pilotos, rondas e finais no evento.	Najpierw utwórz wydarzenie. Skonfiguruj klasy, kierowców, rundy i finały w wydarzeniu.
+Position, car number and driver remain visible.	Pozice, číslo vozu a jezdec zůstávají viditelné.	Posición, número de coche y piloto permanecen visibles.	Position, Autonummer und Fahrer bleiben sichtbar.	Position, numéro de voiture et pilote restent visibles.	Posizione, numero auto e pilota restano visibili.	Posição, número do carro e piloto permanecem visíveis.	Pozycja, numer auta i kierowca pozostają widoczni.
+Position, car number and driver name always remain visible.	Pozice, číslo vozu a jméno jezdce jsou vždy viditelné.	Posición, número de coche y nombre del piloto siempre visibles.	Position, Autonummer und Fahrername bleiben immer sichtbar.	Position, numéro de voiture et nom du pilote restent visibles.	Posizione, numero auto e nome pilota sempre visibili.	Posição, número do carro e nome do piloto sempre visíveis.	Pozycja, numer auta i nazwisko kierowcy są zawsze widoczne.
+While Practice is active, race sessions cannot be started. Right-click an Unknown driver card to assign its transponder.	Během tréninku nelze zahájit závod. Kliknutím pravým tlačítkem na neznámého jezdce přiřadíte transpondér.	No se pueden iniciar carreras durante la práctica. Haz clic derecho en un piloto desconocido para asignar su transpondedor.	Während des Trainings können keine Rennen starten. Unbekannten Fahrer rechtsklicken, um den Transponder zuzuordnen.	Aucune course ne peut démarrer pendant l’entraînement. Clic droit sur un pilote inconnu pour lui attribuer le transpondeur.	Durante le prove non si possono avviare gare. Clic destro su un pilota sconosciuto per assegnare il transponder.	Não é possível iniciar corridas durante o treino. Clique direito num piloto desconhecido para atribuir o transponder.	Nie można rozpocząć wyścigu podczas treningu. Kliknij prawym przyciskiem nieznanego kierowcę, aby przypisać transponder.
+Use public links only. Never enter a stream key or ingest URL.	Používejte pouze veřejné odkazy. Nikdy nezadávejte streamovací klíč ani příjmovou URL.	Usa solo enlaces públicos. Nunca introduzcas claves de transmisión ni URL de ingesta.	Nur öffentliche Links verwenden. Niemals Streamschlüssel oder Ingest-URLs eingeben.	Utilisez uniquement des liens publics. N’entrez jamais de clé de diffusion ni d’URL d’ingestion.	Usa solo link pubblici. Non inserire mai chiavi stream o URL di ingest.	Use apenas ligações públicas. Nunca introduza chave de streaming nem URL de ingestão.	Używaj tylko publicznych linków. Nigdy nie wpisuj klucza transmisji ani adresu ingest.
+No events to show yet. Create a series and add race-day events.	Zatím žádné akce. Vytvořte seriál a přidejte závodní akce.	No hay eventos. Crea una serie y añade eventos de carrera.	Noch keine Events. Serie erstellen und Rennevents hinzufügen.	Aucun événement. Créez une série et ajoutez des événements.	Nessun evento. Crea una serie e aggiungi eventi di gara.	Sem eventos. Crie uma série e adicione eventos de corrida.	Brak wydarzeń. Utwórz serię i dodaj wydarzenia.
+Track page available after registration.	Stránka trati bude dostupná po registraci.	Página de pista disponible tras registrarla.	Streckenseite nach Registrierung verfügbar.	Page de piste disponible après inscription.	Pagina pista disponibile dopo la registrazione.	Página da pista disponível após registo.	Strona toru dostępna po rejestracji.
+Surface (carpet, dirt, asphalt, etc.)	Povrch (koberec, hlína, asfalt atd.)	Superficie (moqueta, tierra, asfalto, etc.)	Belag (Teppich, Erde, Asphalt usw.)	Surface (moquette, terre, asphalte, etc.)	Superficie (moquette, terra, asfalto, ecc.)	Piso (carpete, terra, asfalto, etc.)	Nawierzchnia (dywan, ziemia, asfalt itp.)
+Track type (oval, on-road, off-road, etc.)	Typ trati (ovál, silnice, terén atd.)	Tipo de pista (óvalo, on-road, off-road, etc.)	Streckentyp (Oval, Onroad, Offroad usw.)	Type de piste (ovale, piste, tout-terrain, etc.)	Tipo pista (ovale, on-road, off-road, ecc.)	Tipo de pista (oval, on-road, off-road, etc.)	Typ toru (owal, on-road, off-road itp.)
+Notes / regular racing schedule	Poznámky / pravidelný harmonogram	Notas / calendario habitual	Notizen / regelmäßiger Rennplan	Notes / calendrier régulier	Note / calendario abituale	Notas / calendário regular	Uwagi / stały harmonogram
+Website (https://...)	Web (https://...)	Sitio web (https://...)	Website (https://...)	Site web (https://...)	Sito web (https://...)	Site (https://...)	Witryna (https://...)
+Permanent track ID	Trvalé ID trati	ID permanente de pista	Permanente Strecken-ID	ID permanent de piste	ID permanente pista	ID permanente da pista	Stałe ID toru
+Permanent Facebook Page URL (optional)	Trvalá URL stránky Facebook (volitelná)	URL permanente de página de Facebook (opcional)	Dauerhafte Facebook-Seiten-URL (optional)	URL permanente de page Facebook (facultatif)	URL permanente pagina Facebook (facoltativa)	URL permanente da página Facebook (opcional)	Stały adres strony Facebook (opcjonalny)
+Permanent YouTube channel ID or channel ID URL	Trvalé ID kanálu YouTube nebo jeho URL	ID permanente de canal YouTube o URL	Dauerhafte YouTube-Kanal-ID oder ID-URL	ID permanent de chaîne YouTube ou URL	ID permanente canale YouTube o URL	ID permanente do canal YouTube ou URL	Stały identyfikator kanału YouTube lub URL
+Twitch channel URL	URL kanálu Twitch	URL del canal de Twitch	Twitch-Kanal-URL	URL de chaîne Twitch	URL canale Twitch	URL do canal Twitch	Adres kanału Twitch
+Open Facebook Live Producer	Otevřít Facebook Live Producer	Abrir Facebook Live Producer	Facebook Live Producer öffnen	Ouvrir Facebook Live Producer	Apri Facebook Live Producer	Abrir Facebook Live Producer	Otwórz Facebook Live Producer
+How to obtain the Facebook Page URL	Jak získat URL stránky Facebook	Cómo obtener URL de página de Facebook	Facebook-Seiten-URL erhalten	Obtenir l’URL de page Facebook	Come ottenere URL pagina Facebook	Como obter URL da página Facebook	Jak uzyskać adres strony Facebook
+How to obtain the Facebook video URL	Jak získat URL videa Facebook	Cómo obtener URL de vídeo de Facebook	Facebook-Video-URL erhalten	Obtenir l’URL vidéo Facebook	Come ottenere URL video Facebook	Como obter URL do vídeo Facebook	Jak uzyskać adres wideo Facebook
+How to obtain the Twitch channel URL	Jak získat URL kanálu Twitch	Cómo obtener URL del canal Twitch	Twitch-Kanal-URL erhalten	Obtenir l’URL de chaîne Twitch	Come ottenere URL canale Twitch	Como obter URL do canal Twitch	Jak uzyskać adres kanału Twitch
+How to obtain the YouTube channel ID	Jak získat ID kanálu YouTube	Cómo obtener ID del canal YouTube	YouTube-Kanal-ID erhalten	Obtenir l’ID de chaîne YouTube	Come ottenere ID canale YouTube	Como obter ID do canal YouTube	Jak uzyskać ID kanału YouTube
+How to obtain the YouTube video URL	Jak získat URL videa YouTube	Cómo obtener URL del vídeo de YouTube	YouTube-Video-URL erhalten	Obtenir l’URL vidéo YouTube	Come ottenere URL video YouTube	Como obter URL do vídeo YouTube	Jak uzyskać adres wideo YouTube
+Limit (MB)	Limit (MB)	Límite (MB)	Limit (MB)	Limite (Mo)	Limite (MB)	Limite (MB)	Limit (MB)
+Seconds (1–600)	Sekundy (1–600)	Segundos (1–600)	Sekunden (1–600)	Secondes (1–600)	Secondi (1–600)	Segundos (1–600)	Sekundy (1–600)
+Last 3 used events	Poslední 3 použité akce	Últimos 3 eventos usados	Letzte 3 verwendete Events	3 derniers événements utilisés	Ultimi 3 eventi utilizzati	Últimos 3 eventos usados	Ostatnie 3 użyte wydarzenia
+Select a rental to view its history	Vyberte zapůjčení pro zobrazení historie	Selecciona un alquiler para ver su historial	Miettransponder auswählen, um Verlauf zu sehen	Sélectionnez une location pour voir son historique	Seleziona noleggio per vedere cronologia	Selecione aluguer para ver histórico	Wybierz wynajem, aby zobaczyć historię
+Type a number or drag it here from Decoder	Zadejte číslo nebo ho přetáhněte z dekodéru	Escribe un número o arrástralo desde el decodificador	Nummer eingeben oder aus Decoder hierher ziehen	Saisissez ou glissez un numéro depuis le décodeur	Digita o trascina un numero dal decoder	Introduza ou arraste um número do descodificador	Wpisz numer lub przeciągnij z dekodera
+Leave blank to use your saved rental naming preferences	Nechte prázdné pro uložené nastavení názvů	Déjalo vacío para usar nombres guardados	Leer lassen, um gespeicherte Mietnamen zu verwenden	Laissez vide pour utiliser les noms enregistrés	Lascia vuoto per usare i nomi salvati	Deixe em branco para usar nomes guardados	Pozostaw puste, aby użyć zapisanych nazw
+Remove from inventory; preserve event records and history	Odebrat z inventáře; zachovat záznamy a historii	Quitar del inventario; conservar registros e historial	Aus Bestand entfernen; Eventdaten und Verlauf behalten	Retirer du stock ; conserver les données et l’historique	Rimuovi dall’inventario; mantieni dati e cronologia	Remover do inventário; preservar dados e histórico	Usuń z inwentarza; zachowaj dane i historię
+No event selected	Není vybrána akce	Ningún evento seleccionado	Kein Event ausgewählt	Aucun événement sélectionné	Nessun evento selezionato	Nenhum evento selecionado	Nie wybrano wydarzenia
+Select an event	Vyberte akci	Selecciona un evento	Event auswählen	Sélectionner un événement	Seleziona evento	Selecionar evento	Wybierz wydarzenie
+Race complete	Závod dokončen	Carrera finalizada	Rennen beendet	Course terminée	Gara completata	Corrida concluída	Wyścig zakończony
+Running	Probíhá	En curso	Läuft	En cours	In corso	Em curso	W toku
+Completed	Dokončeno	Completado	Abgeschlossen	Terminé	Completato	Concluído	Ukończono
+Planned	Naplánováno	Planificado	Geplant	Planifié	Pianificato	Planeado	Zaplanowano
+Paused	Pozastaveno	En pausa	Pausiert	En pause	In pausa	Em pausa	Wstrzymano
+Race time	Čas závodu	Tiempo de carrera	Rennzeit	Temps de course	Tempo gara	Tempo de corrida	Czas wyścigu
+Max	Max.	Máx.	Max.	Max.	Max.	Máx.	Maks.
+Race # / class	Závod č. / třída	Carrera n.º / clase	Rennen Nr. / Klasse	Course n° / classe	Gara n. / classe	Corrida n.º / classe	Wyścig nr / klasa
+Race Director delay	Prodleva ředitele závodu	Espera del director de carrera	Rennleitungsverzögerung	Délai de direction de course	Attesa direzione gara	Atraso da direção de corrida	Opóźnienie kierownika wyścigu
+Races	Závody	Carreras	Rennen	Courses	Gare	Corridas	Wyścigi
+Results	Výsledky	Resultados	Ergebnisse	Résultats	Risultati	Resultados	Wyniki
+Entries	Přihlášky	Inscripciones	Nennungen	Inscriptions	Iscrizioni	Inscrições	Zgłoszenia
+Show scrolling NEXT UP	Zobrazit posuvný DALŠÍ ZÁVOD	Mostrar SIGUIENTE desplazable	NÄCHSTES RENNEN scrollen	Afficher PROCHAINE COURSE défilant	Mostra PROSSIMA GARA scorrevole	Mostrar PRÓXIMA CORRIDA em movimento	Pokaż przewijany NASTĘPNY WYŚCIG
+Show Estimated Overall Position	Zobrazit odhad celkové pozice	Mostrar posición general estimada	Geschätzte Gesamtposition anzeigen	Afficher la position générale estimée	Mostra posizione generale stimata	Mostrar posição geral estimada	Pokaż szacowaną pozycję ogólną
+Test leaders	Test vedoucích	Probar líderes	Führende testen	Tester les leaders	Prova leader	Testar líderes	Testuj liderów
+Speak final seconds of the master clock	Oznamovat poslední sekundy hlavní časomíry	Anunciar segundos finales del reloj maestro	Letzte Sekunden der Hauptuhr ansagen	Annoncer les dernières secondes du chrono principal	Annuncia ultimi secondi cronometro principale	Anunciar segundos finais do relógio principal	Ogłaszaj ostatnie sekundy zegara głównego
+Test halfway	Test poloviny	Probar mitad	Halbzeit testen	Tester la mi-course	Prova metà gara	Testar metade	Testuj połowę
+Test name speed	Test rychlosti jména	Probar velocidad del nombre	Namensgeschwindigkeit testen	Tester la vitesse du nom	Prova velocità nome	Testar velocidade do nome	Testuj szybkość nazwiska
+Test 8 cars / 4-second laps	Test 8 aut / 4s kola	Probar 8 coches / vueltas de 4 s	8 Autos / 4-Sek.-Runden testen	Tester 8 voitures / tours de 4 s	Prova 8 auto / giri da 4 s	Testar 8 carros / voltas de 4 s	Testuj 8 aut / okrążenia 4 s
+Distinct first-crossing tone for each driver	Odlišný tón prvního průjezdu každého jezdce	Tono distinto del primer paso de cada piloto	Eigener Ton für erste Überfahrt je Fahrer	Son distinct au premier passage de chaque pilote	Tono distinto al primo passaggio di ogni pilota	Tom distinto na primeira passagem de cada piloto	Osobny sygnał pierwszego przejazdu każdego kierowcy
+Distinct tone when each driver finishes	Odlišný tón při dokončení jezdce	Tono distinto al finalizar cada piloto	Eigener Ton beim Zieleinlauf je Fahrer	Son distinct à l’arrivée de chaque pilote	Tono distinto all’arrivo di ogni pilota	Tom distinto ao terminar cada piloto	Osobny sygnał na mecie każdego kierowcy
+Clear start file	Vymazat soubor startu	Borrar archivo de salida	Startdatei entfernen	Effacer fichier de départ	Cancella file partenza	Limpar ficheiro de partida	Wyczyść plik startu
+Clear min lap file	Vymazat soubor min. kola	Borrar archivo vuelta mínima	Mindestrunden-Datei entfernen	Effacer fichier tour min.	Cancella file giro min.	Limpar ficheiro volta mín.	Wyczyść plik min. okr.
+Clear end file	Vymazat soubor konce	Borrar archivo final	Enddatei entfernen	Effacer fichier de fin	Cancella file fine	Limpar ficheiro final	Wyczyść plik końca
+Clear pass file	Vymazat soubor průjezdu	Borrar archivo de paso	Überfahrtdatei entfernen	Effacer fichier passage	Cancella file passaggio	Limpar ficheiro passagem	Wyczyść plik przejazdu
+Start race (default S)	Zahájit závod (výchozí S)	Iniciar carrera (S por defecto)	Rennen starten (Standard S)	Démarrer course (S par défaut)	Avvia gara (predefinito S)	Iniciar corrida (S predefinido)	Rozpocznij wyścig (domyślnie S)
+False start (default F)	Chybný start (výchozí F)	Salida falsa (F por defecto)	Fehlstart (Standard F)	Faux départ (F par défaut)	Falsa partenza (predefinito F)	Falsa partida (F predefinido)	Falstart (domyślnie F)
+Crossing color	Barva průjezdu	Color de paso	Überfahrtfarbe	Couleur de passage	Colore passaggio	Cor de passagem	Kolor przejazdu
+Finished-driver color	Barva dokončeného jezdce	Color de piloto finalizado	Farbe der Fahrer im Ziel	Couleur du pilote arrivé	Colore pilota arrivato	Cor de piloto finalizado	Kolor kierowcy na mecie
+Driver check-in outline	Obrys registrace jezdce	Borde de registro piloto	Fahrer-Check-in-Rahmen	Contour lors de l’enregistrement	Contorno check-in pilota	Contorno de inscrição pilota	Obramowanie zgłoszenia kierowcy
+Driver crossing notice (dashboard + pop-out)	Upozornění na průjezd (panel + okno)	Aviso de paso (panel + ventana)	Überfahrthinweis (Dashboard + Pop-out)	Avis de passage (tableau + fenêtre)	Avviso passaggio (pannello + finestra)	Aviso de passagem (painel + janela)	Powiadomienie o przejeździe (pulpit + okno)
+Session fastest-lap driver highlight	Zvýraznění jezdce s nejrychlejším kolem	Resaltar piloto de vuelta rápida	Schnellste Runde hervorheben	Surbrillance du meilleur tour	Evidenzia pilota giro veloce	Destacar piloto volta rápida	Wyróżnij kierowcę z najszybszym okrążeniem
+New personal-best lap highlight	Zvýraznění osobního rekordu kola	Resaltar mejor vuelta personal	Persönliche Bestzeit hervorheben	Surbrillance du record personnel	Evidenzia record personale	Destacar recorde pessoal	Wyróżnij rekord osobisty okrążenia
+New completed-race PB text (under driver name)	Text nového rekordu závodu (pod jménem)	Texto récord personal de carrera (bajo nombre)	Neuer Renn-PB-Text (unter Fahrername)	Texte record personnel (sous le nom)	Testo record gara (sotto nome)	Texto recorde de corrida (sob nome)	Tekst rekordu wyścigu (pod nazwiskiem)
+Live position moved UP	Živá pozice se zlepšila	Posición en directo subió	Live-Position verbessert	Position en direct améliorée	Posizione in diretta migliorata	Posição em direto subiu	Pozycja na żywo wzrosła
+Live position moved DOWN	Živá pozice se zhoršila	Posición en directo bajó	Live-Position verschlechtert	Position en direct reculée	Posizione in diretta peggiorata	Posição em direto desceu	Pozycja na żywo spadła
+Live position stayed SAME	Živá pozice beze změny	Posición en directo sin cambios	Live-Position unverändert	Position en direct inchangée	Posizione in diretta invariata	Posição em direto igual	Pozycja na żywo bez zmian
+Drivers (1–5):	Jezdci (1–5):	Pilotos (1–5):	Fahrer (1–5):	Pilotes (1–5) :	Piloti (1–5):	Pilotos (1–5):	Kierowcy (1–5):
+Lap-number speed (−10 to +10)	Rychlost čísel kol (−10 až +10)	Velocidad de vueltas (−10 a +10)	Rundenansagetempo (−10 bis +10)	Vitesse des numéros de tours (−10 à +10)	Velocità numeri giri (−10 a +10)	Velocidade dos números de voltas (−10 a +10)	Szybkość numerów okrążeń (−10 do +10)
+Name speed (−10 to +10)	Rychlost jmen (−10 až +10)	Velocidad de nombres (−10 a +10)	Namensansagetempo (−10 bis +10)	Vitesse des noms (−10 à +10)	Velocità nomi (−10 a +10)	Velocidade dos nomes (−10 a +10)	Szybkość nazwisk (−10 do +10)
+Test lap:	Test kola:	Vuelta de prueba:	Testrunde:	Tour de test :	Giro di prova:	Volta de teste:	Okrążenie testowe:
+When lap calls arrive faster than the voice can speak	Když hlášení kol přicházejí rychleji než řeč	Cuando los avisos llegan más rápido que la voz	Wenn Rundenansagen schneller eintreffen als gesprochen	Quand les annonces arrivent plus vite que la voix	Quando gli annunci arrivano più velocemente della voce	Quando os anúncios chegam mais depressa que a voz	Gdy komunikaty nadchodzą szybciej niż mowa
+Maximum age of a waiting lap call (milliseconds)	Maximální stáří čekajícího hlášení (ms)	Antigüedad máxima del aviso pendiente (ms)	Maximales Alter wartender Ansagen (ms)	Âge maximal d’une annonce en attente (ms)	Età massima annuncio in attesa (ms)	Idade máxima de anúncio pendente (ms)	Maksymalny wiek oczekującego komunikatu (ms)
+Idle timeout (times average lap)	Limit nečinnosti (násobek průměrného kola)	Tiempo de inactividad (veces vuelta media)	Leerlaufzeit (Vielfaches der Ø-Runde)	Délai d’inactivité (fois tour moyen)	Timeout inattività (multiplo giro medio)	Tempo de inatividade (vezes volta média)	Limit bezczynności (wielokrotność śr. okr.)
+Extra seconds	Sekundy navíc	Segundos extra	Zusätzliche Sekunden	Secondes supplémentaires	Secondi extra	Segundos extra	Dodatkowe sekundy
+Unfinished drivers: final lap grace period	Nedokončení jezdci: čas na poslední kolo	Pilotos sin terminar: tiempo para última vuelta	Fahrer vor Ziel: Nachlaufzeit	Pilotes non arrivés : délai dernier tour	Piloti non arrivati: tempo ultimo giro	Pilotos não finalizados: prazo última volta	Kierowcy przed metą: czas ostatniego okrążenia
+Phonetic nickname / name — say it like (optional)	Fonetická přezdívka / jméno (volitelné)	Apodo/nombre fonético (opcional)	Phonetischer Spitzname/Name (optional)	Surnom/nom phonétique (facultatif)	Soprannome/nome fonetico (facoltativo)	Alcunha/nome fonético (opcional)	Fonetyczny pseudonim/nazwisko (opcjonalnie)
+Transponder for this race (optional)	Transpondér pro tento závod (volitelný)	Transpondedor para esta carrera (opcional)	Transponder für dieses Rennen (optional)	Transpondeur pour cette course (facultatif)	Transponder per questa gara (facoltativo)	Transponder para esta corrida (opcional)	Transponder dla tego wyścigu (opcjonalnie)
+Hold Ctrl and click to select multiple classes.	Přidržte Ctrl a klikněte pro výběr více tříd.	Mantén Ctrl y haz clic para seleccionar varias clases.	Strg halten und klicken, um mehrere Klassen zu wählen.	Maintenez Ctrl et cliquez pour sélectionner plusieurs classes.	Tieni Ctrl e fai clic per selezionare più classi.	Mantenha Ctrl e clique para selecionar várias classes.	Przytrzymaj Ctrl i kliknij, aby wybrać wiele klas.
+Hold Ctrl and click to select multiple drivers.	Přidržte Ctrl a klikněte pro výběr více jezdců.	Mantén Ctrl y haz clic para seleccionar varios pilotos.	Strg halten und klicken, um mehrere Fahrer zu wählen.	Maintenez Ctrl et cliquez pour sélectionner plusieurs pilotes.	Tieni Ctrl e fai clic per selezionare più piloti.	Mantenha Ctrl e clique para selecionar vários pilotos.	Przytrzymaj Ctrl i kliknij, aby wybrać wielu kierowców.
+Select a racer for weekly breakdown	Vyberte závodníka pro týdenní přehled	Selecciona corredor para desglose semanal	Fahrer für Wochenübersicht auswählen	Sélectionner un coureur pour le détail hebdomadaire	Seleziona concorrente per dettaglio settimanale	Selecionar competidor para detalhe semanal	Wybierz zawodnika dla zestawienia tygodniowego
+Weeks / drops	Týdny / škrty	Semanas / descartes	Wochen / Streichergebnisse	Semaines / résultats retranchés	Settimane / scarti	Semanas / descartes	Tygodnie / odrzucenia
+Events allowed (0 = unlimited)	Povolené akce (0 = neomezeně)	Eventos permitidos (0 = ilimitados)	Zulässige Events (0 = unbegrenzt)	Événements autorisés (0 = illimité)	Eventi consentiti (0 = illimitati)	Eventos permitidos (0 = ilimitados)	Dozwolone wydarzenia (0 = bez limitu)
+Win bonus	Bonus za vítězství	Bono de victoria	Siegbonus	Bonus de victoire	Bonus vittoria	Bónus de vitória	Bonus za zwycięstwo
+Points per completed lap	Body za dokončené kolo	Puntos por vuelta completada	Punkte pro absolvierte Runde	Points par tour terminé	Punti per giro completato	Pontos por volta concluída	Punkty za ukończone okrążenie
+Minimum laps to earn stage points	Minimální kola pro body fáze	Vueltas mínimas para puntos de fase	Mindestrunden für Phasenpunkte	Tours minimum pour points de phase	Giri minimi per punti fase	Voltas mínimas para pontos da fase	Minimalne okrążenia do punktów etapu
+Participation points (once per event)	Body za účast (jednou za akci)	Puntos de participación (una vez por evento)	Teilnahmepunkte (einmal pro Event)	Points de participation (une fois par événement)	Punti partecipazione (una volta per evento)	Pontos de participação (uma vez por evento)	Punkty uczestnictwa (raz na wydarzenie)
+Tie-break after total points	Rozhodnutí při shodě bodů	Desempate tras puntos totales	Gleichstand nach Gesamtpunkten	Départage après total des points	Spareggio dopo punti totali	Desempate após total de pontos	Rozstrzygnięcie remisu po punktach
+Qualifying position awards	Body za kvalifikační pozici	Premios por posición clasificatoria	Punkte für Qualifikationsposition	Points de position qualificative	Punti posizione qualifica	Pontos por posição qualificativa	Punkty za pozycję kwalifikacyjną
+Points for positions beyond that list	Body za pozice mimo seznam	Puntos para posiciones fuera de la lista	Punkte für weitere Positionen	Points pour positions hors liste	Punti per posizioni oltre la lista	Pontos para posições fora da lista	Punkty za miejsca poza listą
+Position points (1st, 2nd, 3rd…; comma-separated)	Body za pozice (1., 2., 3.…; čárky)	Puntos por posición (1.º, 2.º, 3.º…; comas)	Positionspunkte (1., 2., 3.…; Kommas)	Points par position (1er, 2e, 3e… ; virgules)	Punti posizione (1°, 2°, 3°…; virgole)	Pontos por posição (1.º, 2.º, 3.º…; vírgulas)	Punkty za miejsca (1., 2., 3.…; przecinki)
+Fastest lap bonus (once per event/class)	Bonus za nejrychlejší kolo (jednou za akci/třídu)	Bono vuelta rápida (una vez por evento/clase)	Bonus schnellste Runde (einmal pro Event/Klasse)	Bonus meilleur tour (une fois par événement/classe)	Bonus giro veloce (una volta per evento/classe)	Bónus volta rápida (uma vez por evento/classe)	Bonus za najszybsze okr. (raz na wydarzenie/klasę)
+TQ bonus (once per event/class)	Bonus TQ (jednou za akci/třídu)	Bono TQ (una vez por evento/clase)	TQ-Bonus (einmal pro Event/Klasse)	Bonus TQ (une fois par événement/classe)	Bonus TQ (una volta per evento/classe)	Bónus TQ (uma vez por evento/classe)	Bonus TQ (raz na wydarzenie/klasę)
+Remove selected adjustment	Odebrat vybranou úpravu	Quitar ajuste seleccionado	Ausgewählte Anpassung entfernen	Retirer l’ajustement sélectionné	Rimuovi modifica selezionata	Remover ajuste selecionado	Usuń zaznaczoną korektę
+Class rating / safety history	Historie hodnocení / bezpečnosti třídy	Historial valoración / seguridad de clase	Klassenwertung / Sicherheitsverlauf	Historique classement / sécurité classe	Cronologia valutazione/sicurezza classe	Histórico classificação/segurança classe	Historia ocen / bezpieczeństwa klasy
+Safety rank	Pořadí bezpečnosti	Posición de seguridad	Sicherheitsrang	Rang sécurité	Posizione sicurezza	Classificação segurança	Ranking bezpieczeństwa
+Safety status	Stav bezpečnosti	Estado de seguridad	Sicherheitsstatus	État sécurité	Stato sicurezza	Estado de segurança	Status bezpieczeństwa
+Penalty / accident	Penalizace / nehoda	Penalización / accidente	Strafe / Unfall	Pénalité / accident	Penalità / incidente	Penalização / acidente	Kara / wypadek
+Exclude this race from Safety	Vyloučit závod z bezpečnosti	Excluir carrera de seguridad	Rennen von Sicherheit ausschließen	Exclure la course de la sécurité	Escludi gara da sicurezza	Excluir corrida da segurança	Wyklucz wyścig z bezpieczeństwa
+Corrections are available after this race is complete.	Opravy jsou dostupné po dokončení závodu.	Las correcciones están disponibles al finalizar la carrera.	Korrekturen sind nach Rennabschluss möglich.	Les corrections sont possibles après la course.	Le correzioni sono disponibili dopo la gara.	As correções ficam disponíveis após a corrida.	Korekty są dostępne po zakończeniu wyścigu.
+Drag this row up or down to reorder the heat	Přetáhněte řádek nahoru nebo dolů	Arrastra esta fila para reordenar la manga	Zeile hoch/runter ziehen, um Vorlauf umzusortieren	Glissez la ligne pour réordonner la manche	Trascina la riga per riordinare la batteria	Arraste a linha para reordenar a manga	Przeciągnij wiersz, aby zmienić kolejność biegu
+Separate combined races	Oddělit spojené závody	Separar carreras combinadas	Kombinierte Rennen trennen	Séparer les courses combinées	Separa gare combinate	Separar corridas combinadas	Rozdziel połączone wyścigi
+Add race for another class…	Přidat závod jiné třídy…	Añadir carrera de otra clase…	Rennen für andere Klasse hinzufügen…	Ajouter une course d’une autre classe…	Aggiungi gara per altra classe…	Adicionar corrida de outra classe…	Dodaj wyścig innej klasy…
+Add heat / lower main for this class	Přidat rozjížďku / nižší finále třídy	Añadir manga / final inferior de esta clase	Vorlauf / unteres Finale für Klasse hinzufügen	Ajouter une série / finale inférieure pour cette classe	Aggiungi batteria / finale inferiore per classe	Adicionar manga / final inferior da classe	Dodaj bieg / niższy finał dla klasy
+Remove this heat / main…	Odebrat rozjížďku / finále…	Quitar manga / final…	Diesen Vorlauf / Finale entfernen…	Retirer cette série / finale…	Rimuovi batteria / finale…	Remover manga / final…	Usuń bieg / finał…
+Set how many runs this main has and how many finishes count.	Nastavte počet jízd finále a započítaných výsledků.	Define mangas de la final y resultados que cuentan.	Anzahl Finalläufe und gewerteter Ergebnisse festlegen.	Définissez le nombre de manches et de résultats comptés.	Imposta manche finale e risultati conteggiati.	Defina mangas da final e resultados que contam.	Ustaw liczbę biegów finału i liczonych wyników.

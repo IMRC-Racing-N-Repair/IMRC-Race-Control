@@ -4,6 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/IMRCRaceControl.App/Localization/UiLanguage.cs" Link="UiLanguage.cs" />
+    <EmbeddedResource Include="../../src/IMRCRaceControl.App/Localization/UiText.tsv" LogicalName="IMRCRaceControl.Localization.UiText" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/OverallPositionScope.cs" Link="OverallPositionScope.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/QualifyingPaceGap.cs" Link="QualifyingPaceGap.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/SpectatorHeaderDetails.cs" Link="SpectatorHeaderDetails.cs" />

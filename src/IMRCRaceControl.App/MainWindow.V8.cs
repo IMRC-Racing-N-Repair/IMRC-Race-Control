@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using IMRCRaceControl.Core;
 using IMRCRaceControl.Dialogs;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Localization;
 using IMRCRaceControl.Services;
 
 namespace IMRCRaceControl;
@@ -31,6 +32,8 @@ public partial class MainWindow
         if (saved != true)
             return;
 
+        var languageChanged = _settings.UiLanguageCode != dialog.SelectedUiLanguage;
+        _settings.UiLanguageCode = dialog.SelectedUiLanguage;
         _settings.AutoAdvanceRaceEnabled = dialog.AutoAdvanceRaceEnabled;
         _settings.AutoAdvanceRaceSeconds = dialog.AutoAdvanceRaceSeconds;
         var recordPolicyChanged = _settings.AllowMainsTrackRecords != dialog.AllowMainsTrackRecords;
@@ -109,7 +112,11 @@ public partial class MainWindow
         ApplyPracticeStatPreferences();
         ApplyPracticeLayoutPreferences();
         await CaptureAndSaveSettingsAsync(true);
-        FooterStatusText.Text = $"Settings saved • {_settings.Theme.ToDisplay()} • dashboard and race audio updated.";
+        FooterStatusText.Text = languageChanged
+            ? UiLanguage.T("Language changes apply after restarting Race Control.")
+            : $"Settings saved • {_settings.Theme.ToDisplay()} • dashboard and race audio updated.";
+        if (languageChanged) MessageBox.Show(this, UiLanguage.T("Language changes apply after restarting Race Control."),
+            UiLanguage.T("Language"), MessageBoxButton.OK, MessageBoxImage.Information);
         if (dialog.RequestedApplicationAction == SettingsDialog.ApplicationAction.CheckUpdates)
             await CheckApplicationUpdatesAsync(manual: true);
         else if (dialog.RequestedApplicationAction == SettingsDialog.ApplicationAction.ManageData)
@@ -216,11 +223,11 @@ public partial class MainWindow
             });
         }
 
-        RaceStateText.Text = "READY";
+        RaceStateText.Text = Localization.UiLanguage.T("READY");
         RaceClockText.Text = clock;
         FastestSessionText.Text = "Fastest: —";
         LastPassingText.Text = "Waiting for a passing…";
-        HeaderRaceStateText.Text = "READY";
+        HeaderRaceStateText.Text = Localization.UiLanguage.T("READY");
         _lastRenderedRaceState = RaceState.Ready;
     }
 

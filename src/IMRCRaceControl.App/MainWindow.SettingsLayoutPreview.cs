@@ -5,12 +5,61 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using IMRCRaceControl.Dialogs;
+using IMRCRaceControl.Localization;
 using IMRCRaceControl.Services;
 
 namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
+    // Instantiate the shipping settings XAML under every supported locale.
+    // Test selected stable IDs separately from visible text and save no user data.
+    internal static void CheckLocalizedSettingsPreview(string output)
+    {
+        var original = UiLanguage.CurrentCode;
+        try
+        {
+            foreach (var language in UiLanguage.Options)
+            {
+                UiLanguage.SetLanguage(language.Code);
+                var preferences=SettingsService.CreateDefaults();
+                preferences.UiLanguageCode=language.Code;
+                var dialog=new SettingsDialog(preferences) { ShowInTaskbar=false,Width=1120,Height=760 };
+                try
+                {
+                    dialog.Show();
+                    dialog.Dispatcher.Invoke(()=>{},DispatcherPriority.Loaded);
+                    dialog.UpdateLayout();
+                    var combo=(ComboBox)dialog.FindName("UiLanguageCombo");
+                    if(combo.Items.Count!=UiLanguage.Options.Count || !Equals(combo.SelectedValue,language.Code))
+                        throw new InvalidDataException("Language selection not initialized: "+language.Code);
+                    if(dialog.Title!=UiLanguage.T("Race Control Settings"))
+                        throw new InvalidDataException("Localized Settings title missing: "+language.Code);
+                    var tabs=(TabControl)dialog.FindName("SettingsNavigationTabs");
+                    if(!Equals(((TabItem)tabs.Items[0]).Header,"Application") ||
+                       dialog.DashboardColumnOptions.Any(option=>!Models.DashboardColumnCatalog.OptionalColumns.Contains(option.Id)))
+                        throw new InvalidDataException("Localization changed a stable UI identifier: "+language.Code);
+                    var heading=((TabItem)tabs.Items[0]).Template.FindName("SettingsGroupLabel",(TabItem)tabs.Items[0]) as TextBlock;
+                    if(heading?.Text!=UiLanguage.T("GENERAL"))
+                        throw new InvalidDataException("Localized Settings navigation missing: "+language.Code);
+                    // Confirm the new card actually fits and displays the language selection.
+                    if(combo.ActualWidth<180 || !combo.IsVisible)
+                        throw new InvalidDataException("Language dropdown not usable: "+language.Code);
+                    if(language.Code is "cs" or "es" or "de")
+                    {
+                        var image=new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth),(int)Math.Ceiling(dialog.ActualHeight),96,96,PixelFormats.Pbgra32);
+                        image.Render(dialog);
+                        var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
+                        using var file=File.Create(Path.Combine(output,"Settings-Language-"+language.Code+".png"));png.Save(file);
+                    }
+                }
+                finally { dialog.Close(); }
+            }
+            File.WriteAllText(Path.Combine(output,"Settings-Language-Checks.txt"),"PASS: 8 languages; localized Settings title and navigation, native language dropdown, stable column and tab IDs.");
+        }
+        finally { UiLanguage.SetLanguage(original); }
+    }
+
     // Capture the actual shipping WPF Settings dialog, not an HTML approximation.
     private static void CheckSettingsLayoutPreview(string output)
     {
@@ -30,7 +79,7 @@ public partial class MainWindow
             var headings = entries.Where(t => t.Tag is string).Select(t => (string)t.Tag).ToArray();
             if (!headings.SequenceEqual(groups))
                 throw new InvalidDataException("Settings navigation is missing its four groups.");
-            var expected = new Dictionary<string, int> { ["Application"] = 3, ["Race Director"] = 3, ["Race Info Display"] = 2, ["Practice"] = 4, ["Keybinds"] = 2 };
+            var expected = new Dictionary<string, int> { ["Application"] = 4, ["Race Director"] = 3, ["Race Info Display"] = 2, ["Practice"] = 4, ["Keybinds"] = 2 };
             foreach (var size in new[] { (Width: 1120d, Height: 760d), (Width: 980d, Height: 620d) })
             {
                 dialog.Width = size.Width;

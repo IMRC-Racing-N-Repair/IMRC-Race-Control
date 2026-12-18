@@ -56,6 +56,7 @@ public sealed class SettingsService
 
     public static void Normalize(AppSettings settings)
     {
+        settings.UiLanguageCode = Localization.UiLanguage.Normalize(settings.UiLanguageCode);
         if (!double.IsFinite(settings.EventRoundsHeightShare) || settings.EventRoundsHeightShare <= 0 || settings.EventRoundsHeightShare >= 1)
             settings.EventRoundsHeightShare = 0.25;
         settings.RentalTransponders ??= new();

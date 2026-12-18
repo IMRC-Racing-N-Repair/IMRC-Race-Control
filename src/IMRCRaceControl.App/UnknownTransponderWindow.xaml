@@ -1,7 +1,7 @@
 <Window x:Class="IMRCRaceControl.UnknownTransponderWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Unknown Transponders"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
+        Title="{loc:Tr Text=Unknown%20Transponders}"
         Width="900" Height="520"
         MinWidth="760" MinHeight="420"
         WindowStartupLocation="CenterOwner"
@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock Text="TRANSPONDER NOT IN THIS RACE"
+            <TextBlock Text="{loc:Tr Text=TRANSPONDER%20NOT%20IN%20THIS%20RACE}"
                        FontSize="18"
                        FontWeight="Bold"/>
             <TextBlock Text="Tags not assigned in this race appear here, even if registered to another class. Drag a TX onto its correct racer to save the assignment and replay the stored crossings. Other classes keep their assignments."
@@ -41,8 +41,8 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel>
-                        <Button Content="COPY NUMBER" Click="CopyNumber_Click" DockPanel.Dock="Right"/>
-                        <TextBlock Text="UNASSIGNED CROSSINGS" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        <Button Content="COPY NUMBER" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="CopyNumber_Click" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{loc:Tr Text=UNASSIGNED%20CROSSINGS}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                     </DockPanel>
                     <DataGrid x:Name="UnknownGrid"
                               Grid.Row="1"
@@ -88,7 +88,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel>
-                        <TextBlock Text="CURRENT RACE RACERS"
+                        <TextBlock Text="{loc:Tr Text=CURRENT%20RACE%20RACERS}"
                                    FontWeight="Bold"
                                    FontSize="14"/>
                         <TextBlock Text="Drop the transponder onto a racer."
@@ -113,7 +113,7 @@
                     </DataGrid>
 
                     <Button Grid.Row="2"
-                            Content="ASSIGN SELECTED → SELECTED RACER"
+                            Content="ASSIGN SELECTED → SELECTED RACER" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                             Click="AssignSelected_Click"
                             Background="{DynamicResource GoodBrush}"
                             Foreground="#101318"
@@ -130,11 +130,11 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Button Content="CLEAR SELECTED"
+            <Button Content="CLEAR SELECTED" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                     Click="ClearSelected_Click"
                     MinWidth="110"/>
             <Button Grid.Column="1"
-                    Content="CLEAR ALL"
+                    Content="CLEAR ALL" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                     Click="ClearAll_Click"
                     MinWidth="90"
                     Background="{DynamicResource AccentDarkBrush}"/>
@@ -147,7 +147,7 @@
                        Margin="10,0"/>
 
             <Button Grid.Column="3"
-                    Content="CLOSE"
+                    Content="CLOSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                     Click="Close_Click"
                     MinWidth="90"/>
         </Grid>

@@ -953,6 +953,7 @@ Equal(2,savedOrder.LineupOrder,"Manual lineup order persists");
 checks += CombinedRaceChecks.Run();
 checks += LiveTimeImportChecks.Run();
 checks += TrackRecordsChecks.Run();
+checks += LocalizationChecks.Run();
 checks += LapFinishChecks.Run();
 checks += EligibilityPrintChecks.Run();
 checks += await SeriesChecks.Run(args.Contains("--isolated-database"));

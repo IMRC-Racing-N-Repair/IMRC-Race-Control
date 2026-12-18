@@ -32,7 +32,7 @@ public partial class ClassEditorDialog : Window
 
         if (cls is null)
         {
-            DialogTitleText.Text = "CREATE CLASS";
+            DialogTitleText.Text = Localization.UiLanguage.T("CREATE CLASS");
             SelectComboByText(RaceFormatCombo, global::IMRCRaceControl.Models.RaceFormat.Timed.ToDisplay());
             SelectComboByText(QualStyleCombo, StartStyle.IndividualCrossing.ToDisplay());
             SelectComboByText(RaceStyleCombo, StartStyle.Tone.ToDisplay());

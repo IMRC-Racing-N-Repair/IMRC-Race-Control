@@ -100,7 +100,7 @@ public partial class MainWindow
     {
         if (selected is null)
         {
-            ClassDetailNameText.Text = "Select a class";
+            ClassDetailNameText.Text = Localization.UiLanguage.T("Select a class");
             ClassDetailMinutesText.Text = "—";
             ClassDetailMinLapText.Text = "—";
             ClassDetailHeatText.Text = "—";
@@ -122,7 +122,7 @@ public partial class MainWindow
         if (driver is null)
         {
             DriverProfileUuidText.Text = "";
-            DriverProfileTitleText.Text = "Select a driver";
+            DriverProfileTitleText.Text = Localization.UiLanguage.T("Select a driver");
             DriverProfileFirstNameText.Text = "—";
             DriverProfileLastNameText.Text = "—";
             DriverProfileNicknameText.Text = "—";

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Localization;
 using IMRCRaceControl.Services;
 
 namespace IMRCRaceControl.Dialogs;
@@ -66,6 +67,7 @@ public partial class SettingsDialog : Window
     public ObservableCollection<DashboardColumnOption> DashboardColumnOptions { get; } = new();
     public ObservableCollection<PracticeStatOption> PracticeStatOptions { get; } = new();
 
+    public string SelectedUiLanguage { get; private set; } = "en";
     public AppTheme SelectedTheme { get; private set; }
     public TonePattern StartTone { get; private set; }
     public ToneLength StartLength { get; private set; }
@@ -124,6 +126,9 @@ public partial class SettingsDialog : Window
         DataContext = this;
 
         _sourceSettings = settings;
+        SelectedUiLanguage = UiLanguage.Normalize(settings.UiLanguageCode);
+        UiLanguageCombo.ItemsSource = UiLanguage.Options;
+        UiLanguageCombo.SelectedValue = SelectedUiLanguage;
         AutoAdvanceRaceCheck.IsChecked = settings.AutoAdvanceRaceEnabled;
         AllowMainsTrackRecordsCheck.IsChecked = settings.AllowMainsTrackRecords;
         RaceFinishGraceSlider.Value = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
@@ -140,7 +145,7 @@ public partial class SettingsDialog : Window
         SpectatorNextCheck.IsChecked = settings.SpectatorShowNextUp;
         var spectatorColumns = settings.SpectatorVisibleColumns ?? settings.DashboardVisibleColumns;
         foreach (var id in DashboardColumnCatalog.OptionalColumns.Where(c => c != "MANUAL"))
-            SpectatorColumnChecks.Children.Add(new CheckBox { Content = id == "GAP BEHIND" ? "GAP AHEAD" : id, Tag = id, Width = 170, Margin = new Thickness(0,4,0,4), IsChecked = spectatorColumns.Contains(id) });
+            SpectatorColumnChecks.Children.Add(new CheckBox { Content = UiLanguage.T(id == "GAP BEHIND" ? "GAP AHEAD" : id), Tag = id, Width = 170, Margin = new Thickness(0,4,0,4), IsChecked = spectatorColumns.Contains(id) });
         _originalTheme = settings.Theme;
         SelectedTheme = settings.Theme;
         StartTone = settings.StartTone;
@@ -207,7 +212,7 @@ public partial class SettingsDialog : Window
             DashboardColumnOptions.Add(new DashboardColumnOption
             {
                 Id = id,
-                Label = id == "GAP BEHIND" ? "GAP AHEAD" : id,
+                Label = UiLanguage.T(id == "GAP BEHIND" ? "GAP AHEAD" : id),
                 IsVisible = visible.Contains(id)
             });
         }
@@ -220,7 +225,7 @@ public partial class SettingsDialog : Window
             PracticeStatOptions.Add(new PracticeStatOption
             {
                 Id = id,
-                Label = id,
+                Label = UiLanguage.T(id),
                 IsVisible = visiblePracticeStats.Contains(id)
             });
         }
@@ -269,7 +274,7 @@ public partial class SettingsDialog : Window
 
     private static void SetupCombo<T>(ComboBox combo, IReadOnlyList<Choice<T>> items, T selected)
     {
-        combo.ItemsSource = items;
+        combo.ItemsSource = items.Select(x => new Choice<T>(x.Value, UiLanguage.T(x.Label))).ToArray();
         combo.DisplayMemberPath = nameof(Choice<T>.Label);
         combo.SelectedValuePath = nameof(Choice<T>.Value);
         combo.SelectedValue = selected;
@@ -619,6 +624,7 @@ public partial class SettingsDialog : Window
         _sourceSettings.RaceFalseStartShortcut = falseKey;
         _sourceSettings.PracticeIdleLapMultiplier = idleMultiple;
 
+        SelectedUiLanguage = UiLanguage.Normalize(UiLanguageCombo.SelectedValue as string);
         _saved = true;
         ThemeService.Apply(SelectedTheme);
 

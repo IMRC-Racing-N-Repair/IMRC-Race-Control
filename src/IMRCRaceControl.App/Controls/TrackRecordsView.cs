@@ -16,7 +16,7 @@ public sealed partial class TrackRecordsView : UserControl
     private readonly ComboBox _layouts = new() { DisplayMemberPath=nameof(TrackRecordPeriod.Name), MinWidth=155, MaxWidth=280 };
     private readonly UsDatePicker _fromDate = new() { Width=125 };
     private readonly UsDatePicker _throughDate = new() { Width=125 };
-    private readonly Button _manageLayouts = new() { Content="MANAGE LAYOUTS", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8), Visibility=Visibility.Collapsed };
+    private readonly Button _manageLayouts = new() { Content=Localization.UiLanguage.T("MANAGE LAYOUTS"), VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8), Visibility=Visibility.Collapsed };
     private Action? _editLayouts;
     private int? _cachedOnlineCount;
     private DateTime? _cachedFrom, _cachedThrough, _defaultFrom, _defaultThrough;
@@ -26,12 +26,12 @@ public sealed partial class TrackRecordsView : UserControl
     private readonly ScrollViewer _recordScroll = new() { VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,12) };
-    private readonly Button _print = new() { Content="PRINT / PDF" };
+    private readonly Button _print = new() { Content=Localization.UiLanguage.T("PRINT / PDF") };
     private Func<(TrackProfile Track, IReadOnlyList<TrackProfile> ImportedTracks, List<RaceDayEventDefinition> Events, List<ClassDefinition> Classes)>? _source;
     private Func<bool> _includeMains = () => false;
     private Func<bool> _onlineTrackConfigured = () => false;
-    private readonly Button _showOnlineTrack = new() { Content="SHOW ONLINE TRACK", Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
-    private readonly Button _assignHistory = new() { Content="ASSIGN HISTORICAL EVENTS", Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
+    private readonly Button _showOnlineTrack = new() { Content=Localization.UiLanguage.T("SHOW ONLINE TRACK"), Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
+    private readonly Button _assignHistory = new() { Content=Localization.UiLanguage.T("ASSIGN HISTORICAL EVENTS"), Visibility=Visibility.Collapsed, VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
     private Action? _assignHistoricalEvents;
     private RaceReport? _report;
     private bool _refreshing;
@@ -79,7 +79,7 @@ public sealed partial class TrackRecordsView : UserControl
         var prior=(_layouts.SelectedItem as TrackRecordPeriod)?.Id;
         var periods=TrackRecords.LayoutPeriods(track).ToList();
         if(periods.Count==1) periods.Clear();
-        periods.Insert(0,new("all-layouts","All dates / layouts",null,null));
+        periods.Insert(0,new("all-layouts",Localization.UiLanguage.T("All dates / layouts"),null,null));
         _refreshing=true;
         _layouts.ItemsSource=periods;
         _layouts.SelectedItem=periods.FirstOrDefault(p=>p.Id==(resetFilter ? "all-layouts" : prior)) ?? periods[0];
@@ -105,20 +105,20 @@ public sealed partial class TrackRecordsView : UserControl
     {
         var root = new DockPanel { Margin=new Thickness(18) }; Content=root;
         var top = new StackPanel(); DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
-        top.Children.Add(new TextBlock { Text="TRACK RECORDS", FontSize=24, FontWeight=FontWeights.Bold });
-        top.Children.Add(new TextBlock { Text="Records use each driver's best completed laps/time, grouped by class, race format and the selected layout/date range.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
+        top.Children.Add(new TextBlock { Text=Localization.UiLanguage.T("TRACK RECORDS"), FontSize=24, FontWeight=FontWeights.Bold });
+        top.Children.Add(new TextBlock { Text=Localization.UiLanguage.T("Records use each driver's best completed laps/time, grouped by class, race format and the selected layout/date range."), TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,6,0,12) });
         var filters = new WrapPanel(); top.Children.Add(filters);
         void Field(string title,FrameworkElement control)
         {
             var field=new StackPanel { Margin=new Thickness(0,0,12,8) };
-            field.Children.Add(new TextBlock { Text=title, Margin=new Thickness(0,0,0,4) }); field.Children.Add(control); filters.Children.Add(field);
+            field.Children.Add(new TextBlock { Text=Localization.UiLanguage.T(title), Margin=new Thickness(0,0,0,4) }); field.Children.Add(control); filters.Children.Add(field);
         }
         Field("Track / venue",_tracks); Field("Layout date filter",_layouts); Field("From date",_fromDate); Field("Through date",_throughDate);
         Field("Class",_classes); Field("Top per class",_count);
-        var clearDates=new Button { Content="RESET DATES",VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,8) };
+        var clearDates=new Button { Content=Localization.UiLanguage.T("RESET DATES"),VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,8) };
         clearDates.Click+=(_,_)=>{_refreshing=true;_fromDate.SelectedDate=_defaultFrom;_throughDate.SelectedDate=_defaultThrough;_refreshing=false;RefreshClasses();};
         filters.Children.Add(clearDates);
-        var refresh=new Button { Content="REFRESH", VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
+        var refresh=new Button { Content=Localization.UiLanguage.T("REFRESH"), VerticalAlignment=VerticalAlignment.Bottom, Margin=new Thickness(0,0,8,8) };
         filters.Children.Add(refresh); filters.Children.Add(_showOnlineTrack); filters.Children.Add(_assignHistory); filters.Children.Add(_manageLayouts); _print.VerticalAlignment=VerticalAlignment.Bottom; _print.Margin=new Thickness(0,0,0,8); filters.Children.Add(_print);
         top.Children.Add(_status);
         _recordScroll.Content=_records;
@@ -188,7 +188,7 @@ public sealed partial class TrackRecordsView : UserControl
         var track = _tracks.SelectedItem as TrackProfile ?? data.Track;
         var selected = (_classes.SelectedItem as Choice)?.Id;
         _refreshing = true;
-        var choices = new List<Choice> { new(null,"All classes") };
+        var choices = new List<Choice> { new(null,Localization.UiLanguage.T("All classes")) };
         choices.AddRange(data.Classes.Select(c=>new Choice(c.Id,c.Name))
             .Concat(data.Events.Where(e=>SameTrack(e.Track?.Id,track.Id)).SelectMany(e=>e.Sessions)
                 .Where(s=>!string.IsNullOrWhiteSpace(s.ClassId)).Select(s=>new Choice(s.ClassId,s.ClassName)))
@@ -202,10 +202,10 @@ public sealed partial class TrackRecordsView : UserControl
         if(_refreshing || _source is null) return;
         _records.Children.Clear(); _report=null; _print.IsEnabled=false;
         if (!_fromDate.IsInputValid || !_throughDate.IsInputValid)
-        { _status.Text="Enter a valid date (MM/DD/YYYY) or leave it blank."; return; }
-        if(!int.TryParse(_count.Text,out var count) || count<1) { _status.Text="Enter a whole number of at least 1 for the records per class."; return; }
+        { _status.Text=Localization.UiLanguage.T("Enter a valid date (MM/DD/YYYY) or leave it blank."); return; }
+        if(!int.TryParse(_count.Text,out var count) || count<1) { _status.Text=Localization.UiLanguage.T("Enter a whole number of at least 1 for the records per class."); return; }
         if (_fromDate.SelectedDate is DateTime fromDate && _throughDate.SelectedDate is DateTime throughDate && fromDate.Date>throughDate.Date)
-        { _status.Text="From date must be before or equal to Through date."; return; }
+        { _status.Text=Localization.UiLanguage.T("From date must be before or equal to Through date."); return; }
         var data=_source();
         var track = _tracks.SelectedItem as TrackProfile ?? data.Track;
         var selectedClassId = (_classes.SelectedItem as Choice)?.Id;
@@ -231,12 +231,12 @@ public sealed partial class TrackRecordsView : UserControl
             "\n" + TrackRecords.DescribeHistory(track.Id,data.Events,_includeMains(),from,through) +
             (candidates.Count > 0 && _assignHistoricalEvents is not null
                 ? $"\nUse ASSIGN HISTORICAL EVENTS to link only results that actually belong to {data.Track.Name}." : "");
-        if(classes.Count==0) _records.Children.Add(new TextBlock { Text="No completed races recorded at this track yet.", TextWrapping=TextWrapping.Wrap });
+        if(classes.Count==0) _records.Children.Add(new TextBlock { Text=Localization.UiLanguage.T("No completed races recorded at this track yet."), TextWrapping=TextWrapping.Wrap });
         foreach(var c in classes)
         {
             var heading=new TextBlock { Text=c.Name.ToUpperInvariant()+(string.IsNullOrEmpty(c.Format) ? "" : " • "+c.Format), FontSize=18, FontWeight=FontWeights.Bold, Margin=new Thickness(10,4,0,4) };
             _records.Children.Add(new Border { Child=heading, BorderThickness=new Thickness(5,0,0,0), BorderBrush=(Brush)new BrushConverter().ConvertFromString(c.Color)!, Margin=new Thickness(0,12,0,8) });
-            if(c.Records.Count==0) { _records.Children.Add(new TextBlock { Text="No completed race results recorded at this track yet.", Margin=new Thickness(10,0,0,16) }); continue; }
+            if(c.Records.Count==0) { _records.Children.Add(new TextBlock { Text=Localization.UiLanguage.T("No completed race results recorded at this track yet."), Margin=new Thickness(10,0,0,16) }); continue; }
             // Show only the podium on-screen. The full selected top-N remains in
             // _report for printing/PDF, so historical records are never discarded.
             var grid=new DataGrid { ItemsSource=c.Records.Take(3).ToList(), AutoGenerateColumns=false, IsReadOnly=true, CanUserAddRows=false, CanUserSortColumns=false, CanUserReorderColumns=false, HeadersVisibility=DataGridHeadersVisibility.Column, GridLinesVisibility=DataGridGridLinesVisibility.Horizontal, Margin=new Thickness(0,0,0,16) };

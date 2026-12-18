@@ -82,6 +82,7 @@ public partial class App : Application
                 }
             }
             SettingsService.Normalize(settings);
+            Localization.UiLanguage.SetLanguage(settings.UiLanguageCode);
             if (databaseSettings is null) await database.SaveApplicationStateAsync(settings);
             string? startupWarning = null;
 

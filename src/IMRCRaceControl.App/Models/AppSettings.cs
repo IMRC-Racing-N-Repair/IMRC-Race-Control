@@ -2,6 +2,9 @@ namespace IMRCRaceControl.Models;
 
 public sealed class AppSettings
 {
+    // UI language only; legacy databases default to English.
+    private string _uiLanguageCode = "en";
+    public string UiLanguageCode { get => _uiLanguageCode; set => _uiLanguageCode = Localization.UiLanguage.Normalize(value); }
     public bool EventRegistrationDriverFirst { get; set; } = true;
     public RentalTransponderState RentalTransponders { get; set; } = new();
     public OnlinePublishingSettings OnlinePublishing { get; set; } = new();

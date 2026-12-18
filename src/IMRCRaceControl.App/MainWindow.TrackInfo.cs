@@ -135,7 +135,7 @@ public partial class MainWindow
         DockPanel.SetDock(actions,Dock.Bottom); root.Children.Add(actions);
         var selectAll = new Button { Content="SELECT ALL SHOWN", Margin=new Thickness(0,0,8,0) };
         var assign = new Button { Content="ASSIGN SELECTED", IsEnabled=false, Margin=new Thickness(0,0,8,0) };
-        var cancel = new Button { Content="CANCEL", IsCancel=true };
+        var cancel = new Button { Content=Localization.UiLanguage.T("CANCEL"), IsCancel=true };
         actions.Children.Add(selectAll); actions.Children.Add(assign); actions.Children.Add(cancel);
         var grid = new DataGrid { AutoGenerateColumns=false, IsReadOnly=true, CanUserAddRows=false, CanUserDeleteRows=false,
             SelectionMode=DataGridSelectionMode.Extended, SelectionUnit=DataGridSelectionUnit.FullRow, ItemsSource=candidates };
@@ -261,8 +261,8 @@ public partial class MainWindow
         var add=new Button {Content="ADD / UPDATE",Margin=new Thickness(0,0,6,0)};
         var remove=new Button {Content="REMOVE BOUNDARY",IsEnabled=false,Margin=new Thickness(0,0,6,0)};
         var fresh=new Button {Content="NEW",Margin=new Thickness(0,0,6,0)};
-        var save=new Button {Content="SAVE",IsDefault=true,Margin=new Thickness(0,0,6,0)};
-        var cancel=new Button {Content="CANCEL",IsCancel=true};
+        var save=new Button {Content=Localization.UiLanguage.T("SAVE"),IsDefault=true,Margin=new Thickness(0,0,6,0)};
+        var cancel=new Button {Content=Localization.UiLanguage.T("CANCEL"),IsCancel=true};
         buttons.Children.Add(add);buttons.Children.Add(remove);buttons.Children.Add(fresh);buttons.Children.Add(save);buttons.Children.Add(cancel);
         root.Children.Add(grid);
         string? editingId=null;

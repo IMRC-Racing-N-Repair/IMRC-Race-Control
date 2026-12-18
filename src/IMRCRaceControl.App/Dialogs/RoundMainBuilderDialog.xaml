@@ -1,7 +1,7 @@
 <Window x:Class="IMRCRaceControl.Dialogs.RoundMainBuilderDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Rounds / Mains Lineups"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
+        Title="{loc:Tr Text=Rounds%20%2F%20Mains%20Lineups}"
         Width="1220"
         Height="800"
         MinWidth="980"
@@ -18,14 +18,14 @@
 
         <StackPanel>
             <DockPanel>
-                <Button x:Name="NewRoundButton" DockPanel.Dock="Right" Content="NEW ROUND / MAINS" Click="NewRound_Click" Background="{DynamicResource AccentBrush}" Foreground="White" Padding="18,8"/>
+                <Button x:Name="NewRoundButton" DockPanel.Dock="Right" Content="NEW ROUND / MAINS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="NewRound_Click" Background="{DynamicResource AccentBrush}" Foreground="White" Padding="18,8"/>
                 
                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <StackPanel><TextBlock Text="Show round / mains"/><ComboBox x:Name="SavedRoundFilter" DisplayMemberPath="Label" SelectionChanged="SavedLineupFilter_Changed"/></StackPanel>
-                    <StackPanel Grid.Column="1" Margin="8,0,8,0"><TextBlock Text="Class"/><ComboBox x:Name="SavedClassFilter" DisplayMemberPath="Label" SelectionChanged="SavedLineupFilter_Changed"/></StackPanel>
+                    <StackPanel><TextBlock Text="{loc:Tr Text=Show%20round%20%2F%20mains}"/><ComboBox x:Name="SavedRoundFilter" DisplayMemberPath="Label" SelectionChanged="SavedLineupFilter_Changed"/></StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,8,0"><TextBlock Text="{loc:Tr Text=Class}"/><ComboBox x:Name="SavedClassFilter" DisplayMemberPath="Label" SelectionChanged="SavedLineupFilter_Changed"/></StackPanel>
                 </Grid>
             </DockPanel>
-            <TextBlock Text="ROUNDS / MAINS LINEUPS" FontSize="23" FontWeight="Bold"/>
+            <TextBlock Text="{loc:Tr Text=ROUNDS%20%2F%20MAINS%20LINEUPS}" FontSize="23" FontWeight="Bold"/>
             <TextBlock Text="Click a race to see its drivers. Hold and drag its MOVE handle or use HEAT UP / HEAT DOWN to reorder. Completed races remain locked."
                        Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6"/>
         </StackPanel>
@@ -55,17 +55,17 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                        <TextBlock Text="Build" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Build}" Foreground="{DynamicResource MutedBrush}"/>
                         <ComboBox x:Name="ModeCombo" SelectionChanged="ModeCombo_SelectionChanged"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                        <TextBlock Text="Class" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Class}" Foreground="{DynamicResource MutedBrush}"/>
                         <ComboBox x:Name="ClassCombo" SelectionChanged="BuilderOption_SelectionChanged"/>
                     </StackPanel>
 
                     <StackPanel x:Name="RoundPanel" Grid.Column="2" Margin="0,0,8,0">
-                        <TextBlock Text="Round" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Round}" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBox x:Name="RoundText"
                                  Text="1"
                                  IsReadOnly="True"
@@ -74,7 +74,7 @@
                     </StackPanel>
 
                     <StackPanel x:Name="SortPanel" Grid.Column="3" Margin="0,0,8,0">
-                        <TextBlock Text="Sort" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Sort}" Foreground="{DynamicResource MutedBrush}"/>
                         <ComboBox x:Name="SortCombo" SelectionChanged="BuilderOption_SelectionChanged"/>
                     </StackPanel>
                 </Grid>
@@ -87,7 +87,7 @@
 
                     <Button x:Name="GenerateButton"
                             Grid.Column="0"
-                            Content="GENERATE ROUND"
+                            Content="GENERATE ROUND" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                             Click="Generate_Click"
                             Background="{DynamicResource AccentDarkBrush}"
                             MinWidth="145"
@@ -95,7 +95,7 @@
 
                     <TextBlock x:Name="BuilderStatusText"
                                Grid.Column="1"
-                               Text="Ready."
+                               Text="{loc:Tr Text=Ready.}"
                                Foreground="{DynamicResource MutedBrush}"
                                TextWrapping="Wrap"
                                VerticalAlignment="Center"
@@ -114,7 +114,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="LINEUP" FontWeight="Bold"/>
+                        <TextBlock Text="{loc:Tr Text=LINEUP}" FontWeight="Bold"/>
                         <TextBlock Grid.Column="1"
                                    Text="Changes here are saved only when you press SAVE. Completed races are locked; select an unrun race to edit its drivers."
                                    Foreground="{DynamicResource MutedBrush}"
@@ -143,7 +143,7 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="ROUND / MAINS LINEUP" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="{loc:Tr Text=ROUND%20%2F%20MAINS%20LINEUP}" FontWeight="Bold" FontSize="15"/>
 
                             <DataGrid x:Name="HeatGrid" SelectionMode="Single" SelectionUnit="FullRow" IsSynchronizedWithCurrentItem="False" CanUserSortColumns="False" PreviewMouseRightButtonDown="HeatGrid_RightClick" ContextMenuOpening="HeatGrid_ContextMenuOpening" AllowDrop="True"
                                       PreviewMouseLeftButtonDown="RaceDragStart" PreviewMouseLeftButtonUp="RaceDragEnd" PreviewMouseMove="RaceDragMove"
@@ -162,11 +162,11 @@
                                 </DataTemplate></GroupStyle.HeaderTemplate><GroupStyle.Panel><ItemsPanelTemplate><DataGridRowsPresenter/></ItemsPanelTemplate></GroupStyle.Panel></GroupStyle></DataGrid.GroupStyle>
                                 <DataGrid.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem x:Name="AddClassRaceMenuItem" Header="Add race for another class…" Click="AddClassRace_Click"/>
-                                        <MenuItem x:Name="SeparateRaceMenuItem" Style="{x:Null}" Header="Separate combined races" Click="SeparateCombined_Click"/>
+                                        <MenuItem x:Name="AddClassRaceMenuItem" Header="Add race for another class…" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddClassRace_Click"/>
+                                        <MenuItem x:Name="SeparateRaceMenuItem" Style="{x:Null}" Header="Separate combined races" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Click="SeparateCombined_Click"/>
                                         <Separator x:Name="RaceActionsSeparator"/>
-                                        <MenuItem x:Name="AddRowHeatMenuItem" Header="Add heat / lower main for this class" Click="AddHeat_Click"/>
-                                        <MenuItem x:Name="RemoveRowHeatMenuItem" Header="Remove this heat / main…" Click="RemoveHeat_Click"/>
+                                        <MenuItem x:Name="AddRowHeatMenuItem" Header="Add heat / lower main for this class" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddHeat_Click"/>
+                                        <MenuItem x:Name="RemoveRowHeatMenuItem" Header="Remove this heat / main…" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Click="RemoveHeat_Click"/>
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                                 <DataGrid.Columns>
@@ -177,7 +177,7 @@
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource AccentBrush}"
                                                            Cursor="SizeAll"
-                                                           ToolTip="Drag this row up or down to reorder the heat"/>
+                                                           ToolTip="{loc:Tr Text=Drag%20this%20row%20up%20or%20down%20to%20reorder%20the%20heat}"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -210,23 +210,23 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="SelectedMainSeriesText" Text="SELECT A MAIN" FontWeight="Bold"/>
-                                        <TextBlock Text="Set how many runs this main has and how many finishes count."
+                                        <TextBlock x:Name="SelectedMainSeriesText" Text="{loc:Tr Text=SELECT%20A%20MAIN}" FontWeight="Bold"/>
+                                        <TextBlock Text="{loc:Tr Text=Set%20how%20many%20runs%20this%20main%20has%20and%20how%20many%20finishes%20count.}"
                                                    Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="RUNS" Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
+                                        <TextBlock Text="{loc:Tr Text=RUNS}" Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
                                         <TextBox x:Name="SelectedMainRunsText" Text="1" TextAlignment="Center"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="3">
-                                        <TextBlock Text="COUNT BEST" Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
+                                        <TextBlock Text="{loc:Tr Text=COUNT%20BEST}" Foreground="{DynamicResource MutedBrush}" FontSize="10"/>
                                         <TextBox x:Name="SelectedMainCountBestText" Text="1" TextAlignment="Center"/>
                                     </StackPanel>
 
                                     <Button Grid.Column="5"
-                                            Content="APPLY"
+                                            Content="APPLY" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                             MinWidth="72"
                                             VerticalAlignment="Bottom"
                                             Click="ApplySelectedMainSeries_Click"
@@ -235,12 +235,12 @@
                             </Border>
 
                             <StackPanel Grid.Row="3"><WrapPanel Margin="0,6,0,0">
-                                <Button x:Name="HeatUpButton" Content="HEAT UP" Click="HeatUp_Click"/>
-                                <Button x:Name="HeatDownButton" Content="HEAT DOWN" Click="HeatDown_Click"/>
-                                <Button x:Name="AddHeatButton" Content="+ EMPTY HEAT" Click="AddHeat_Click"/>
-                                <Button x:Name="RemoveHeatButton" Content="REMOVE HEAT" Click="RemoveHeat_Click"
+                                <Button x:Name="HeatUpButton" Content="HEAT UP" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="HeatUp_Click"/>
+                                <Button x:Name="HeatDownButton" Content="HEAT DOWN" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="HeatDown_Click"/>
+                                <Button x:Name="AddHeatButton" Content="+ EMPTY HEAT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddHeat_Click"/>
+                                <Button x:Name="RemoveHeatButton" Content="REMOVE HEAT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="RemoveHeat_Click"
                                         Background="{DynamicResource AccentDarkBrush}"/>
-                                <Button x:Name="AutoSortMainsButton" Content="AUTO SORT MAINS" Visibility="Collapsed"
+                                <Button x:Name="AutoSortMainsButton" Content="AUTO SORT MAINS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Visibility="Collapsed"
                                         Click="AutoSortMains_Click" Background="{DynamicResource AccentDarkBrush}"/>
                             </WrapPanel>
                                 <TextBlock Text="Right-click blank space to add a class race. Hold Shift and click races to combine. Release Shift to confirm." Foreground="{DynamicResource MutedBrush}" Margin="3,4,0,0" TextWrapping="Wrap"/>
@@ -262,7 +262,7 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel>
-                                <TextBlock x:Name="SelectedHeatTitle" Text="SELECT A RACE" FontWeight="Bold" FontSize="15"/>
+                                <TextBlock x:Name="SelectedHeatTitle" Text="{loc:Tr Text=SELECT%20A%20RACE}" FontWeight="Bold" FontSize="15"/>
                                 <TextBlock Text="Drag a driver name onto another race in the same class and round, or use the buttons below. Driver order sets car numbers."
                                            Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding SelectedItem.EditStatus, ElementName=HeatGrid}" Foreground="{DynamicResource MutedBrush}"/>
@@ -284,10 +284,10 @@
 
                             <StackPanel x:Name="RosterEditActions" Grid.Row="2" Margin="0,6,0,0">
                                 <WrapPanel>
-                                    <Button Content="+ ADD DRIVER" Click="AddDriver_Click"/>
-                                    <Button Content="REMOVE DRIVER" Click="RemoveDriver_Click"/>
-                                    <Button Content="DRIVER UP" Click="DriverUp_Click"/>
-                                    <Button Content="DRIVER DOWN" Click="DriverDown_Click"/>
+                                    <Button Content="+ ADD DRIVER" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddDriver_Click"/>
+                                    <Button Content="REMOVE DRIVER" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="RemoveDriver_Click"/>
+                                    <Button Content="DRIVER UP" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="DriverUp_Click"/>
+                                    <Button Content="DRIVER DOWN" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="DriverDown_Click"/>
                                 </WrapPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -295,7 +295,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <ComboBox x:Name="TargetHeatCombo" DisplayMemberPath="SessionDisplay" Margin="0,3"/>
-                                    <Button Grid.Column="1" Content="MOVE DRIVER" Click="MoveDriver_Click"/>
+                                    <Button Grid.Column="1" Content="MOVE DRIVER" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="MoveDriver_Click"/>
                                 </Grid>
                             </StackPanel>
                         </Grid>
@@ -330,10 +330,10 @@
                                    Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Content="LOAD / EDIT SELECTED"
+                    <Button Grid.Column="1" Content="LOAD / EDIT SELECTED" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                             Click="LoadSavedSession_Click" MinWidth="145"/>
 
-                    <Button Grid.Column="2" Content="DELETE SELECTED"
+                    <Button Grid.Column="2" Content="DELETE SELECTED" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                             Click="DeleteSavedSession_Click" MinWidth="125"
                             Background="{DynamicResource AccentDarkBrush}"/>
                 </Grid>
@@ -376,8 +376,8 @@
                        TextWrapping="Wrap"
                        VerticalAlignment="Center"/>
 
-            <Button Grid.Column="1" Content="CLOSE" Click="Cancel_Click" MinWidth="90"/>
-            <Button x:Name="SaveButton" Grid.Column="2" Content="SAVE / REBUILD"
+            <Button Grid.Column="1" Content="CLOSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="Cancel_Click" MinWidth="90"/>
+            <Button x:Name="SaveButton" Grid.Column="2" Content="SAVE / REBUILD" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                     Click="Save_Click" Background="{DynamicResource GoodBrush}"
                     Foreground="#101318" MinWidth="125"/>
         </Grid>

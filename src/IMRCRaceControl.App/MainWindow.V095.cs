@@ -104,7 +104,7 @@ public partial class MainWindow
             ResetProjectionMovementTracking();
             ReplaceRoundProjectionRows([]);
             if (RoundProjectionInfoText is not null)
-                RoundProjectionInfoText.Text = "Load a qualifying heat.";
+                RoundProjectionInfoText.Text = Localization.UiLanguage.T("Load a qualifying heat.");
             return;
         }
 

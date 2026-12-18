@@ -1,7 +1,7 @@
 <Window x:Class="IMRCRaceControl.Dialogs.RaceDriverPickerDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Add Racer To Race"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
+        Title="{loc:Tr Text=Add%20Racer%20To%20Race}"
         Width="500" Height="350"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -14,19 +14,19 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock Text="ADD RACER TO CURRENT RACE" FontSize="16" FontWeight="Bold"/>
+            <TextBlock Text="{loc:Tr Text=ADD%20RACER%20TO%20CURRENT%20RACE}" FontSize="16" FontWeight="Bold"/>
             <TextBlock Text="Choose a registered driver who is not already in this heat, or create a new racer."
                        Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
         </StackPanel>
 
         <StackPanel Grid.Row="1">
-            <TextBlock Text="Driver" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="{loc:Tr Text=Driver}" Foreground="{DynamicResource MutedBrush}"/>
             <ComboBox x:Name="DriverCombo" DisplayMemberPath="DisplayName" MinHeight="32"/>
 
-            <TextBlock Text="Transponder for this race (optional)" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
+            <TextBlock Text="{loc:Tr Text=Transponder%20for%20this%20race%20%28optional%29}" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
             <TextBox x:Name="TransponderText"/>
 
-            <Button Content="+ CREATE NEW RACER"
+            <Button Content="+ CREATE NEW RACER" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                     HorizontalAlignment="Left"
                     MinWidth="145"
                     Margin="0,12,0,0"
@@ -34,8 +34,8 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="CANCEL" MinWidth="90" Click="Cancel_Click"/>
-            <Button Content="ADD TO RACE" MinWidth="115" Click="Add_Click"
+            <Button Content="CANCEL" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="90" Click="Cancel_Click"/>
+            <Button Content="ADD TO RACE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="115" Click="Add_Click"
                     Background="{DynamicResource GoodBrush}" Foreground="#101318"/>
         </StackPanel>
     </Grid>

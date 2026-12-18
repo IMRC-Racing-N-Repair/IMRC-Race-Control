@@ -2,6 +2,11 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.26
+- Add Settings → Application → Language with English, Čeština, Español, Deutsch, Français, Italiano, Português, and Polski. Save and restart Race Control to apply the selection.
+- Translate common race, practice, event, series, class, driver, decoder, track records, spectator and Settings interface captions; retain English fallback for untranslated help and dynamic messages. Keep stored identifiers, race timing, numeric/date entry, uploaded data, and announcer voice unchanged.
+- Persist language choice in the existing race database, including automatic English fallback for old installations or unavailable languages.
+
 ## 0.17.25
 - Type or paste dates in MM/DD/YYYY format in track record filters, historical-event assignment, layout effective dates and practice report dates; keep calendar selection, reject invalid dates, and preserve existing date boundaries.
 - Keep source venues separate by default; optionally assign selected historical races to the configured track at import (explicit confirmation), without creating a duplicate venue; existing events can be reassigned without duplicating results. Bulk historical assignment waits for the current upload and automatically resumes publishing.

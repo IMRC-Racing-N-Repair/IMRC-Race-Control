@@ -1,38 +1,38 @@
 <UserControl x:Class="IMRCRaceControl.Controls.WebsiteConnectionPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="16" MaxWidth="850" HorizontalAlignment="Stretch">
                 <TextBlock Text="IMRC LIVE — WEBSITE CONNECTION" FontSize="20" FontWeight="Bold"/>
                 <TextBlock x:Name="OnlineStatusText" Margin="0,8,0,2" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 <WrapPanel Margin="0,4,0,2">
-                    <Button Content="PUBLISH NOW" x:Name="OnlinePublishButton"/>
-                    <Button Content="PAUSE PUBLISHING" x:Name="OnlinePauseButton"/>
+                    <Button Content="PUBLISH NOW" ContentTemplate="{StaticResource LocalizedLabelTemplate}" x:Name="OnlinePublishButton"/>
+                    <Button Content="PAUSE PUBLISHING" ContentTemplate="{StaticResource LocalizedLabelTemplate}" x:Name="OnlinePauseButton"/>
                 </WrapPanel>
                 <TextBlock Text="Upload settings are saved with APPLY UPLOAD SETTINGS. Publishing can be paused or resumed independently of the local race program." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="UPLOAD DATA" FontSize="15" FontWeight="Bold"/>
+                        <TextBlock Text="{loc:Tr Text=UPLOAD%20DATA}" FontSize="15" FontWeight="Bold"/>
                         <TextBlock x:Name="OnlineUsageText" Margin="0,5,0,4" TextWrapping="Wrap"/>
                         <ProgressBar x:Name="OnlineUsageBar" Height="7" Minimum="0" Maximum="100" Margin="0,0,0,8"/>
-                        <TextBlock Text="UPLOAD FREQUENCY" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                        <TextBlock Text="{loc:Tr Text=UPLOAD%20FREQUENCY}" FontWeight="SemiBold" Margin="0,8,0,4"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBlock Text="Uploading every" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Tr Text=Uploading%20every}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBox x:Name="OnlineIntervalText" Text="1" Width="60" Margin="0,0,8,0" VerticalContentAlignment="Center"
                                      AutomationProperties.Name="Live upload interval in seconds"
                                      ToolTip="Whole seconds (1–600). Default: 1 second."/>
-                            <TextBlock Text="seconds (1–600)" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr Text=seconds%20%281%E2%80%93600%29}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <CheckBox x:Name="OnlineCompletedOnlyCheck" Content="Upload results after each race" Margin="0,0,0,6"/>
+                        <CheckBox x:Name="OnlineCompletedOnlyCheck" Content="Upload results after each race" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,6"/>
                         <TextBlock Text="The interval applies to live practice unless paused. When checked, races upload only after completion (plus changed Series standings). When unchecked, live races also upload at the selected interval." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                        <CheckBox x:Name="OnlinePausePracticeCheck" Content="Pause practice uploads" Margin="0,0,0,6"/>
+                        <CheckBox x:Name="OnlinePausePracticeCheck" Content="Pause practice uploads" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,6"/>
                         <TextBlock Text="Pauses live practice and saved practice history only. All completed sessions are automatically backed up to IMRC Live when practice uploads resume; local scoring and race uploads continue." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <TextBlock x:Name="OnlinePracticeArchiveStatusText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <WrapPanel VerticalAlignment="Center">
-                            <TextBlock Text="Limit (MB)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{loc:Tr Text=Limit%20%28MB%29}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBox x:Name="OnlineLimitText" Text="0" Width="80" Margin="0,0,10,0" VerticalContentAlignment="Center" ToolTip="0 = unlimited. Uploads pause before the next request exceeds this budget."/>
-                            <Button x:Name="OnlineApplyButton" Content="APPLY UPLOAD SETTINGS"/>
-                            <Button x:Name="OnlineResetMeterButton" Content="RESET METER"/>
+                            <Button x:Name="OnlineApplyButton" Content="APPLY UPLOAD SETTINGS" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                            <Button x:Name="OnlineResetMeterButton" Content="RESET METER" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
                         </WrapPanel>
                         <TextBlock Text="0 = unlimited • Since last reset, saved across restarts. Counts upload payloads and retries; excludes network overhead and spectator downloads." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     </StackPanel>

@@ -134,7 +134,7 @@ public partial class MainWindow
 
             ReplaceRoundProjectionRows([]);
             if (RoundProjectionInfoText is not null)
-                RoundProjectionInfoText.Text = "Load a qualifying heat.";
+                RoundProjectionInfoText.Text = Localization.UiLanguage.T("Load a qualifying heat.");
 
             RestartRaceButton.IsEnabled = false;
             PreviousRaceButton.IsEnabled = false;

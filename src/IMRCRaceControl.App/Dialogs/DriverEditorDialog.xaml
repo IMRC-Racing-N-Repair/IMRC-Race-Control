@@ -1,7 +1,7 @@
 <Window x:Class="IMRCRaceControl.Dialogs.DriverEditorDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Driver"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
+        Title="{loc:Tr Text=Driver}"
         Width="500" Height="485"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -14,8 +14,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock x:Name="DialogTitleText" Text="ADD DRIVER" FontSize="22" FontWeight="Bold"/>
-            <TextBlock Text="First name is required. Last name and nickname are optional."
+            <TextBlock x:Name="DialogTitleText" Text="{loc:Tr Text=ADD%20DRIVER}" FontSize="22" FontWeight="Bold"/>
+            <TextBlock Text="{loc:Tr Text=First%20name%20is%20required.%20Last%20name%20and%20nickname%20are%20optional.}"
                        Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,14"/>
         </StackPanel>
 
@@ -29,25 +29,25 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="First name *" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=First%20name%20%2A}" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBox x:Name="FirstNameText"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Last name (optional)" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Last%20name%20%28optional%29}" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBox x:Name="LastNameText"/>
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="Nickname / scoring display (optional)"
+                <TextBlock Text="{loc:Tr Text=Nickname%20%2F%20scoring%20display%20%28optional%29}"
                            Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0"/>
                 <TextBox x:Name="NicknameText"/>
                 <TextBlock Text="If a nickname is entered, Race Control displays it. If blank, it displays first and last name."
                            Foreground="{DynamicResource MutedBrush}" FontSize="11"
                            TextWrapping="Wrap" Margin="0,-6,0,0"/>
-                <TextBlock Text="Phonetic nickname / name — say it like (optional)"
+                <TextBlock Text="{loc:Tr Text=Phonetic%20nickname%20%2F%20name%20%E2%80%94%20say%20it%20like%20%28optional%29}"
                            Foreground="{DynamicResource MutedBrush}" Margin="0,12,0,0"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="TEST NAME" Click="TestName_Click"/>
+                    <Button DockPanel.Dock="Right" Content="TEST NAME" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestName_Click"/>
                     <TextBox x:Name="PhoneticNameText" MaxLength="120"/>
                 </DockPanel>
                 <TextBlock Text="Example: nickname Yoshi → Yoh shee. Changes pronunciation only. TEST NAME uses your selected announcement voice. Leave blank to speak the scoring display name."
@@ -56,8 +56,8 @@
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="CANCEL" MinWidth="95" Click="Cancel_Click"/>
-            <Button Content="SAVE DRIVER" MinWidth="125" Click="Save_Click"
+            <Button Content="CANCEL" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="95" Click="Cancel_Click"/>
+            <Button Content="SAVE DRIVER" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="125" Click="Save_Click"
                     Background="{DynamicResource GoodBrush}" Foreground="#101318"/>
         </StackPanel>
     </Grid>

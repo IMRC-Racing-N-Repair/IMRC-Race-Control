@@ -1,6 +1,6 @@
 <Window x:Class="IMRCRaceControl.SpectatorDashboardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
         xmlns:controls="clr-namespace:IMRCRaceControl.Controls"
         Title="IMRC Race Control — Spectator Dashboard"
         Width="1600"
@@ -56,9 +56,9 @@
                 <Viewbox x:Name="SpectatorIdentityPanel" Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly"
                          HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
                     <StackPanel>
-                        <TextBlock x:Name="RaceHeaderText" Text="NO RACE SELECTED"
+                        <TextBlock x:Name="RaceHeaderText" Text="{loc:Tr Text=NO%20RACE%20SELECTED}"
                                    TextAlignment="Center" FontSize="56" FontWeight="Bold"/>
-                        <TextBlock x:Name="RaceSubheaderText" Text="Load a race from Race Control"
+                        <TextBlock x:Name="RaceSubheaderText" Text="{loc:Tr Text=Load%20a%20race%20from%20Race%20Control}"
                                    TextAlignment="Center" FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource MutedBrush}"/>
                     </StackPanel>
@@ -68,7 +68,7 @@
                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly"
                              HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel>
-                            <TextBlock x:Name="ClockCaptionText" Text="MASTER CLOCK" FontSize="11"
+                            <TextBlock x:Name="ClockCaptionText" Text="{loc:Tr Text=MASTER%20CLOCK}" FontSize="11"
                                        TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                                        FontWeight="SemiBold"/>
                             <TextBlock x:Name="MasterClockText" Text="0:00.0"
@@ -220,12 +220,12 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel>
-                        <TextBlock Text="ESTIMATED OVERALL POSITION"
+                        <TextBlock Text="{loc:Tr Text=ESTIMATED%20OVERALL%20POSITION}"
                                    TextAlignment="Center"
                                    FontSize="15"
                                    FontWeight="Bold"/>
                         <TextBlock x:Name="ProjectionInfoText"
-                                   Text="Load a qualifying heat."
+                                   Text="{loc:Tr Text=Load%20a%20qualifying%20heat.}"
                                    TextAlignment="Center"
                                    Foreground="{DynamicResource MutedBrush}"
                                    TextWrapping="Wrap"
@@ -355,15 +355,15 @@
                 </Style>
             </ItemsControl.ItemContainerStyle>
         </ItemsControl>
-        <TextBlock x:Name="PracticeEmptyText" Grid.Row="2" Text="Waiting for practice crossings" Visibility="Collapsed"
+        <TextBlock x:Name="PracticeEmptyText" Grid.Row="2" Text="{loc:Tr Text=Waiting%20for%20practice%20crossings}" Visibility="Collapsed"
                    FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         <controls:TrackRecordStrip x:Name="SpectatorTrackRecordStrip" Grid.Row="3"/>
     </Grid>
 <Border Grid.Row="1" Background="{DynamicResource DashboardPanelBrush}"><StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="8,3">
- <Button Content="−" Width="30" MinWidth="30" Padding="4" Click="PopoutZoomSliderOut_Click" ToolTip="Zoom out"/>
- <CheckBox x:Name="PopoutHeaderZoom" Content="Include header" VerticalAlignment="Center" Click="PopoutHeaderZoom_Click" Margin="0,0,10,0"/>
+ <Button Content="−" Width="30" MinWidth="30" Padding="4" Click="PopoutZoomSliderOut_Click" ToolTip="{loc:Tr Text=Zoom%20out}"/>
+ <CheckBox x:Name="PopoutHeaderZoom" Content="Include header" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center" Click="PopoutHeaderZoom_Click" Margin="0,0,10,0"/>
  <Slider x:Name="PopoutZoomSlider" Minimum="50" Maximum="150" TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" Value="100" Width="180" VerticalAlignment="Center" ValueChanged="PopoutZoom_ValueChanged" AutomationProperties.Name="Display zoom"/>
- <Button Content="+" Width="30" MinWidth="30" Padding="4" Click="PopoutZoomSliderIn_Click" ToolTip="Zoom in"/>
+ <Button Content="+" Width="30" MinWidth="30" Padding="4" Click="PopoutZoomSliderIn_Click" ToolTip="{loc:Tr Text=Zoom%20in}"/>
  <TextBlock Text="{Binding ElementName=PopoutZoomSlider, Path=Value, StringFormat={}{0:0}%}" Width="47" VerticalAlignment="Center" TextAlignment="Right"/>
  </StackPanel></Border>
 </Grid>

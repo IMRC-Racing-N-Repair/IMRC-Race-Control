@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="IMRCRaceControl.Dialogs.SettingsDialog" Title="Race Control Settings" Width="1120" Height="760" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" FontSize="12">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization" x:Class="IMRCRaceControl.Dialogs.SettingsDialog" Title="{loc:Tr Text=Race%20Control%20Settings}" Width="1120" Height="760" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" FontSize="12">
     <Window.Resources>
         <Style x:Key="SettingsNavigationTabStyle" TargetType="TabItem">
             <Setter Property="Width" Value="198"/>
@@ -10,7 +10,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <StackPanel Width="198">
-                            <TextBlock x:Name="SettingsGroupLabel" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="12,13,0,5"/>
+                            <TextBlock x:Name="SettingsGroupLabel" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource UiTextConverter}}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="12,13,0,5"/>
                             <Border x:Name="NavChrome" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="10,7" MinHeight="34" CornerRadius="2">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -48,8 +48,8 @@
                             <Grid Grid.Column="1" Margin="24,16,24,12">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                 <StackPanel Margin="0,0,0,14">
-                                    <TextBlock Text="SETTINGS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,5"/>
-                                    <TextBlock Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}" FontSize="26" FontWeight="Bold"/>
+                                    <TextBlock Text="{loc:Tr Text=SETTINGS}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,5"/>
+                                    <TextBlock Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource UiTextConverter}}" FontSize="26" FontWeight="Bold"/>
                                     <TextBlock Text="{Binding SelectedItem.ToolTip, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
@@ -67,8 +67,8 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="175"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,16,0">
-                                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" FontSize="15" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource UiTextConverter}}" TextWrapping="Wrap" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource UiTextConverter}}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center"/>
                             </Grid>
@@ -89,30 +89,36 @@
                 <TextBlock Text="IMRC" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                 <TextBlock Text="RACE CONTROL" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,16,0"/>
                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="16,0,0,0">
-                    <TextBlock Text="Settings" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{loc:Tr Text=Settings}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </Border>
             </StackPanel>
         </Border>
         <TabControl x:Name="SettingsNavigationTabs" Grid.Row="1" TabStripPlacement="Left" Style="{StaticResource SettingsTabsStyle}" ItemContainerStyle="{StaticResource SettingsNavigationTabStyle}">
-            <TabItem Header="Application" Tag="GENERAL" ToolTip="Manage registration, updates, and saved race data."><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem Header="Application" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="GENERAL" ToolTip="{loc:Tr Text=Manage%20registration%2C%20updates%2C%20and%20saved%20race%20data.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+                <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Language" Tag="Interface language">
+                    <StackPanel>
+                        <ComboBox x:Name="UiLanguageCombo" Width="240" HorizontalAlignment="Left" DisplayMemberPath="Name" SelectedValuePath="Code"/>
+                        <TextBlock Text="{loc:Tr Text=Choose%20the%20display%20language.%20Save%20your%20settings%20and%20restart%20Race%20Control%20to%20apply%20it.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Event registration" Tag="Choose how drivers and classes are registered.">
                     <StackPanel>
-                        <CheckBox x:Name="ClassFirstRegistrationCheck" Content="Use class-first registration (previous layout)"/>
+                        <CheckBox x:Name="ClassFirstRegistrationCheck" Content="Use class-first registration (previous layout)" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
                         <TextBlock Text="Default: select a driver, then choose their classes and transponder numbers. Both views share the same registrations." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Application updates" Tag="Check the latest published release.">
-                    <Button x:Name="CheckUpdatesButton" Content="CHECK FOR UPDATES" Click="CheckUpdates_Click" HorizontalAlignment="Left"/>
+                    <Button x:Name="CheckUpdatesButton" Content="CHECK FOR UPDATES" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="CheckUpdates_Click" HorizontalAlignment="Left"/>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Race data &amp; backups" Tag="Back up or restore your race database.">
-                    <Button x:Name="ManageDataButton" Content="DATA / BACKUPS" Click="ManageData_Click" HorizontalAlignment="Left"/>
+                    <Button x:Name="ManageDataButton" Content="DATA / BACKUPS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ManageData_Click" HorizontalAlignment="Left"/>
                 </HeaderedContentControl>
                 <TextBlock Text="Opening either tool saves your current settings and closes this window. Finish any active race or practice before using these tools." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Race Director" Tag="RACE OPERATIONS" ToolTip="Control race completion, record eligibility, and automatic race progression."><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem Header="Race Director" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="RACE OPERATIONS" ToolTip="{loc:Tr Text=Control%20race%20completion%2C%20record%20eligibility%2C%20and%20automatic%20race%20progression.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Race finish" Tag="Grace period for unfinished drivers.">
                     <StackPanel>
-                            <TextBlock Text="Unfinished drivers: final lap grace period" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Tr Text=Unfinished%20drivers%3A%20final%20lap%20grace%20period}" FontWeight="SemiBold"/>
                             <Grid Margin="0,2,0,3">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="88"/></Grid.ColumnDefinitions>
                                 <Slider x:Name="RaceFinishGraceSlider" Minimum="5" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
@@ -123,42 +129,42 @@
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Track records" Tag="Control record eligibility.">
                     <StackPanel>
-                            <CheckBox x:Name="AllowMainsTrackRecordsCheck" Content="Allow track records during mains" Margin="0,0,0,3"/>
+                            <CheckBox x:Name="AllowMainsTrackRecordsCheck" Content="Allow track records during mains" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,3"/>
                             <TextBlock Text="Off by default: qualifying only, including historical tables and prints. Mains race results are retained." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Next race" Tag="Automatically load the next race.">
                     <StackPanel>
-                            <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" Margin="0,0,0,3"/>
+                            <CheckBox x:Name="AutoAdvanceRaceCheck" Content="Automatically load the next race after completion" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,3"/>
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="88"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Delay after race completion (15–600 seconds)" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Tr Text=Delay%20after%20race%20completion%20%2815%E2%80%93600%20seconds%29}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                 <TextBox x:Name="AutoAdvanceRaceSecondsText" Grid.Column="1" HorizontalAlignment="Stretch"/>
                             </Grid>
                             <TextBlock Text="The race clock shows negative elapsed time after completion. The next race loads after the delay; the operator must still press START." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                         </StackPanel>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Race Info Display" ToolTip="Choose the information visible to operators, spectators, and web viewers."><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem Header="Race Info Display" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" ToolTip="{loc:Tr Text=Choose%20the%20information%20visible%20to%20operators%2C%20spectators%2C%20and%20web%20viewers.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Race dashboard" Tag="Position, car number and driver remain visible.">
 <ItemsControl ItemsSource="{Binding DashboardColumnOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="148" Margin="0,3,5,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Pop-out / web" Tag="Shared settings for both views. Adjust zoom on each screen; Include header lets it scale too.">
                     <StackPanel>
-                <CheckBox x:Name="SpectatorHeaderCheck" Content="Show race header"/>
-                <CheckBox x:Name="SpectatorClockCheck" Content="Show master clock"/>
-                <CheckBox x:Name="SpectatorNextCheck" Content="Show scrolling NEXT UP"/>
-                <CheckBox x:Name="WebOverallCheck" Content="Show Estimated Overall Position"/>
-                <TextBlock Text="VISIBLE RACE INFORMATION" FontWeight="Bold" Margin="0,10,0,4"/>
-                <TextBlock Text="Position, car number and driver name always remain visible." Margin="0,0,0,8"/>
+                <CheckBox x:Name="SpectatorHeaderCheck" Content="Show race header" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                <CheckBox x:Name="SpectatorClockCheck" Content="Show master clock" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                <CheckBox x:Name="SpectatorNextCheck" Content="Show scrolling NEXT UP" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                <CheckBox x:Name="WebOverallCheck" Content="Show Estimated Overall Position" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                <TextBlock Text="{loc:Tr Text=VISIBLE%20RACE%20INFORMATION}" FontWeight="Bold" Margin="0,10,0,4"/>
+                <TextBlock Text="{loc:Tr Text=Position%2C%20car%20number%20and%20driver%20name%20always%20remain%20visible.}" Margin="0,0,0,8"/>
                 <WrapPanel x:Name="SpectatorColumnChecks"/>
-                <Button Content="OPEN WEB / NETWORK ADDRESSES" Click="OpenWeb_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                <Button Content="OPEN WEB / NETWORK ADDRESSES" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="OpenWeb_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                     </StackPanel>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Practice" ToolTip="Customize live practice statistics, announcements, and card layout."><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem Header="Practice" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" ToolTip="{loc:Tr Text=Customize%20live%20practice%20statistics%2C%20announcements%2C%20and%20card%20layout.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Announcements" Tag="Linked to Audio → Laps &amp; Voice.">
-                    <CheckBox x:Name="PracticeLapSpeechMirrorCheck" Content="Announce accepted practice laps"/>
+                    <CheckBox x:Name="PracticeLapSpeechMirrorCheck" Content="Announce accepted practice laps" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Live practice information" Tag="Choose extra statistics. Laps, Best and Average remain visible.">
 <ItemsControl ItemsSource="{Binding PracticeStatOptions}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}" Width="158" Margin="0,3,4,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
@@ -167,12 +173,12 @@
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Cards per row" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr Text=Cards%20per%20row}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ComboBox x:Name="PracticeCardsPerRowCombo" Grid.Column="1"/>
                         </Grid>
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Idle timeout (times average lap)" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr Text=Idle%20timeout%20%28times%20average%20lap%29}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             <TextBox x:Name="PracticeIdleMultiplierText" Grid.Column="1"/>
                         </Grid>
                         <TextBlock Text="Clear a card after 2–60 average laps without a crossing (default 20). Extra cards arrange in additional rows." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
@@ -182,15 +188,15 @@
                     <TextBlock Text="Alternating lap rows improve readability. Up to 36 cards are displayed; additional active stints remain tracked until a slot opens. Completed stints are saved to local SQLite." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Appearance" Tag="DISPLAY &amp; SOUND" ToolTip="Customize themes, dashboard colors, and driver highlights."><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,0,0,8">
+            <TabItem Header="Appearance" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="DISPLAY &amp; SOUND" ToolTip="{loc:Tr Text=Customize%20themes%2C%20dashboard%20colors%2C%20and%20driver%20highlights.}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,0,0,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="210"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Application theme" FontWeight="Bold" FontSize="16"/>
-                                <TextBlock Text="Theme changes preview immediately." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Tr Text=Application%20theme}" FontWeight="Bold" FontSize="16"/>
+                                <TextBlock Text="{loc:Tr Text=Theme%20changes%20preview%20immediately.}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox x:Name="ThemeCombo" Grid.Column="1" SelectionChanged="ThemeCombo_SelectionChanged" Margin="10,0,0,0"/>
                         </Grid>
@@ -198,111 +204,111 @@
 
                     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9">
                     <StackPanel>
-                                <TextBlock Text="DASHBOARD COLORS" FontWeight="Bold" FontSize="16"/>
+                                <TextBlock Text="{loc:Tr Text=DASHBOARD%20COLORS}" FontWeight="Bold" FontSize="16"/>
                                 <TextBlock Text="Each theme has dashboard defaults. Change any value to create a custom dashboard palette." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,10"/>
 
-                                <TextBlock Text="Background" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Background}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardBackgroundText"/>
 
-                                <TextBlock Text="Panels" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Panels}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardPanelText"/>
 
-                                <TextBlock Text="Driver rows" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Driver%20rows}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardRowText"/>
 
-                                <CheckBox x:Name="DashboardAlternateRowsCheck" Content="Alternate every other driver row" Checked="DashboardColorPreview_Changed" Unchecked="DashboardColorPreview_Changed" Margin="0,6,0,4"/>
+                                <CheckBox x:Name="DashboardAlternateRowsCheck" Content="Alternate every other driver row" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Checked="DashboardColorPreview_Changed" Unchecked="DashboardColorPreview_Changed" Margin="0,6,0,4"/>
 
-                                <TextBlock Text="Alternate driver rows" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Alternate%20driver%20rows}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardAlternateRowText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="Dashboard text" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Dashboard%20text}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardTextText"/>
 
                                 <TextBlock Text="NEXT UP race heading (dashboard + pop-out)" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                                 <TextBox x:Name="DashboardNextRaceHeadingText" TextChanged="DashboardNextRaceHeadingColor_TextChanged" ToolTip="Enter a color name or #RRGGBB; default yellow (#FFE066)"/>
                                 <WrapPanel>
-                                    <Button Content="Yellow" Tag="#FFE066" Click="NextRaceHeadingColorPreset_Click"/>
-                                    <Button Content="Red" Tag="#FF9999" Click="NextRaceHeadingColorPreset_Click"/>
+                                    <Button Content="Yellow" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="#FFE066" Click="NextRaceHeadingColorPreset_Click"/>
+                                    <Button Content="Red" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="#FF9999" Click="NextRaceHeadingColorPreset_Click"/>
                                 </WrapPanel>
                                 <Border Background="{DynamicResource AccentDarkBrush}" CornerRadius="4" Padding="8,5" Margin="0,4,0,8">
                                     <TextBlock Text="NEXT UP · Race 2 · 2wd Sct · Q1, Heat 1/1" FontWeight="Bold" Foreground="{DynamicResource DashboardNextRaceHeadingBrush}" TextWrapping="Wrap"/>
                                 </Border>
 
                                 <TextBox x:Name="DashboardHighlightText" Visibility="Collapsed"/>
-                                <TextBlock Text="Driver crossing notice (dashboard + pop-out)" TextWrapping="Wrap"/>
-                                <ComboBox x:Name="CrossingStyleCombo"><ComboBoxItem Content="Box around driver"/><ComboBoxItem Content="Underline driver"/></ComboBox>
-                                <TextBlock Text="Crossing color"/>
+                                <TextBlock Text="{loc:Tr Text=Driver%20crossing%20notice%20%28dashboard%20%2B%20pop-out%29}" TextWrapping="Wrap"/>
+                                <ComboBox x:Name="CrossingStyleCombo"><ComboBoxItem Content="Box around driver" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/><ComboBoxItem Content="Underline driver" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/></ComboBox>
+                                <TextBlock Text="{loc:Tr Text=Crossing%20color}"/>
                                 <TextBox x:Name="DriverCrossingColorText" ToolTip="Color name or #RRGGBB; default green #35C76F"/>
-                                <TextBlock Text="Finished drivers"/>
-                                <ComboBox x:Name="FinishedStyleCombo"><ComboBoxItem Content="Color entire row"/><ComboBoxItem Content="Color text only"/><ComboBoxItem Content="No special color"/></ComboBox>
-                                <TextBlock Text="Finished-driver color"/>
+                                <TextBlock Text="{loc:Tr Text=Finished%20drivers}"/>
+                                <ComboBox x:Name="FinishedStyleCombo"><ComboBoxItem Content="Color entire row" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/><ComboBoxItem Content="Color text only" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/><ComboBoxItem Content="No special color" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/></ComboBox>
+                                <TextBlock Text="{loc:Tr Text=Finished-driver%20color}"/>
                                 <TextBox x:Name="FinishedDriverColorText" ToolTip="Color name or #RRGGBB"/>
                                 <WrapPanel>
-                                    <Button Content="Grey" Tag="#808080" Click="FinishedColorPreset_Click"/>
-                                    <Button Content="Blue" Tag="#6098C8" Click="FinishedColorPreset_Click"/>
-                                    <Button Content="Green" Tag="#65A877" Click="FinishedColorPreset_Click"/>
+                                    <Button Content="Grey" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="#808080" Click="FinishedColorPreset_Click"/>
+                                    <Button Content="Blue" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="#6098C8" Click="FinishedColorPreset_Click"/>
+                                    <Button Content="Green" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="#65A877" Click="FinishedColorPreset_Click"/>
                                 </WrapPanel>
 
-                                <TextBlock Text="Session fastest-lap driver highlight" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Session%20fastest-lap%20driver%20highlight}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardFastestLapText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="New personal-best lap highlight" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=New%20personal-best%20lap%20highlight}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardNewBestLapText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="New completed-race PB text (under driver name)" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=New%20completed-race%20PB%20text%20%28under%20driver%20name%29}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardRacePersonalBestText" TextChanged="DashboardRacePersonalBestColor_TextChanged" ToolTip="Bright green by default (#39FF65); enter a color name or #RRGGBB"/>
 
-                                <TextBlock Text="Driver check-in outline" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Driver%20check-in%20outline}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardCheckInGlowText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="Below-minimum lap outline" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Below-minimum%20lap%20outline}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardMinimumLapGlowText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="Below-minimum outline duration (seconds)" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Below-minimum%20outline%20duration%20%28seconds%29}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardMinimumLapGlowSecondsText" Text="1.0"/>
 
-                                <TextBlock Text="Live position moved UP" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
+                                <TextBlock Text="{loc:Tr Text=Live%20position%20moved%20UP}" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
                                 <TextBox x:Name="DashboardPositionUpText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="Live position moved DOWN" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Live%20position%20moved%20DOWN}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardPositionDownText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <TextBlock Text="Live position stayed SAME" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Live%20position%20stayed%20SAME}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="DashboardPositionSameText" TextChanged="DashboardColorPreview_TextChanged"/>
 
-                                <Button Content="RESET TO THEME DEFAULTS" Click="ResetDashboardColors_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <Button Content="RESET TO THEME DEFAULTS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ResetDashboardColors_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                                 <TextBlock Text="Before a race, drivers who have not checked in get a colored outline around their name. A crossing below the minimum lap time temporarily changes that outline color. No glow/shadow is drawn behind the driver text. In POS/Estimated Overall, only drivers in the current heat receive UP/DOWN/SAME name highlights using the colors above. Crossing highlight temporarily overrides the fastest-lap row. A new personal best highlights only the BEST LAP cell until that driver's next lap." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                 <TextBlock Text="Column order is changed directly on the Race Dashboard by dragging column headers. The layout is saved automatically." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                     </Border>
                         </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Audio" ToolTip="Configure race announcements, lap callouts, voices, and sound cues.">
+            <TabItem Header="Audio" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" ToolTip="{loc:Tr Text=Configure%20race%20announcements%2C%20lap%20callouts%2C%20voices%2C%20and%20sound%20cues.}">
                 <TabControl>
-                    <TabItem Header="Race announcements"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel>
+                    <TabItem Header="Race announcements" HeaderTemplate="{StaticResource LocalizedLabelTemplate}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel>
                         <StackPanel Margin="0,0,0,16">
                             <StackPanel>
-                                <TextBlock Text="RACE ANNOUNCEMENTS" FontWeight="Bold" FontSize="16"/>
-                                <TextBlock Text="LEADER NAMES" FontWeight="Bold" Margin="0,12,0,6"/>
+                                <TextBlock Text="{loc:Tr Text=RACE%20ANNOUNCEMENTS}" FontWeight="Bold" FontSize="16"/>
+                                <TextBlock Text="{loc:Tr Text=LEADER%20NAMES}" FontWeight="Bold" Margin="0,12,0,6"/>
                                 <Slider x:Name="RaceLeaderIntervalSlider" Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8"/>
                                 <TextBlock Text="{Binding Value, ElementName=RaceLeaderIntervalSlider, StringFormat='Leader interval: {0:0} seconds (0 = off)'}" Margin="0,0,0,12"/>
                                 <WrapPanel>
-                                    <TextBlock Text="Drivers (1–5):" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{loc:Tr Text=Drivers%20%281%E2%80%935%29%3A}" VerticalAlignment="Center"/>
                                     <ComboBox x:Name="RaceLeaderCountCombo" Width="75" Margin="8,0,20,0"/>
-                                    <Button Content="TEST LEADERS" Click="TestLeaders_Click"/>
+                                    <Button Content="TEST LEADERS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestLeaders_Click"/>
                                 </WrapPanel>
                                 <TextBlock Text="Announces up to the selected number of drivers in position order, using their spoken names." TextWrapping="Wrap" Margin="0,6"/>
                                 <TextBlock Text="Leader / time-callout speed (−10 slower, 0 normal, +10 faster)"/>
                                 <Slider x:Name="RaceAnnouncementRateSlider" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8"/>
                                 <TextBlock Text="{Binding Value, ElementName=RaceAnnouncementRateSlider, StringFormat='Announcement speed: {0:0}'}"/>
-                                <WrapPanel Margin="0,4"><CheckBox x:Name="RaceTwoMinutesCheck" Content="Announce 2 minutes to go" VerticalAlignment="Center"/><Button Content="TEST" Click="TestTwoMinutes_Click"/></WrapPanel>
-                                <WrapPanel Margin="0,4"><CheckBox x:Name="RaceOneMinuteCheck" Content="Announce 1 minute to go" VerticalAlignment="Center"/><Button Content="TEST" Click="TestOneMinute_Click"/></WrapPanel>
-                                <CheckBox x:Name="RaceCountdownCheck" Content="Speak final seconds of the master clock" Margin="0,4"/>
+                                <WrapPanel Margin="0,4"><CheckBox x:Name="RaceTwoMinutesCheck" Content="Announce 2 minutes to go" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestTwoMinutes_Click"/></WrapPanel>
+                                <WrapPanel Margin="0,4"><CheckBox x:Name="RaceOneMinuteCheck" Content="Announce 1 minute to go" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestOneMinute_Click"/></WrapPanel>
+                                <CheckBox x:Name="RaceCountdownCheck" Content="Speak final seconds of the master clock" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,4"/>
                                 <Slider x:Name="RaceCountdownSlider" Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8"/>
                                 <TextBlock Text="{Binding Value, ElementName=RaceCountdownSlider, StringFormat='Count down the final {0:0} seconds'}"/>
                                 <TextBlock Text="The master clock starts at race start, runs below zero, and plays its end tone once at zero. Time callouts follow this clock, including in individual-start races. Drivers still finish on their own final crossing. Countdown uses a brisk voice to keep up. Time callouts are disabled for lap-count races." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6"/>
                                 <WrapPanel Margin="0,6">
-                                    <CheckBox x:Name="RaceHalfwayCheck" Content="Announce Halfway" VerticalAlignment="Center"/>
-                                    <Button Content="TEST HALFWAY" Click="TestHalfway_Click"/>
+                                    <CheckBox x:Name="RaceHalfwayCheck" Content="Announce Halfway" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/>
+                                    <Button Content="TEST HALFWAY" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestHalfway_Click"/>
                                 </WrapPanel>
                                 <TextBlock Text="Halfway is spoken once using master race time, or half the target laps in a lap-count race." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                             </StackPanel>
@@ -310,22 +316,22 @@
 
 
                     </StackPanel></Border></ScrollViewer></TabItem>
-                    <TabItem Header="Laps &amp; Voice"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel>
+                    <TabItem Header="Laps &amp; Voice" HeaderTemplate="{StaticResource LocalizedLabelTemplate}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel>
                         <StackPanel Margin="0,0,0,16">
                             <StackPanel>
-                                <TextBlock Text="LAP CALLOUTS" FontWeight="Bold" FontSize="16"/>
-                                <CheckBox x:Name="LapSpeechEnabledCheck" Content="Announce accepted race laps" Margin="0,8,0,6"/>
-                                <CheckBox x:Name="PracticeLapSpeechEnabledCheck" Content="Announce accepted practice laps" Margin="0,0,0,6"/>
+                                <TextBlock Text="{loc:Tr Text=LAP%20CALLOUTS}" FontWeight="Bold" FontSize="16"/>
+                                <CheckBox x:Name="LapSpeechEnabledCheck" Content="Announce accepted race laps" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,8,0,6"/>
+                                <CheckBox x:Name="PracticeLapSpeechEnabledCheck" Content="Announce accepted practice laps" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,6"/>
                                 <CheckBox x:Name="LapSpeechTenthsCheck" Content="Say only the tenths digit (5.0 → zero; 5.1 → one)" Margin="0,0,0,6"/>
-                                <CheckBox x:Name="LapSpeechNameCheck" Content="Announce driver names at check-in" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="LapSpeechNameCheck" Content="Announce driver names at check-in" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,8"/>
                                 <TextBlock Text="Normal: 4.339 → four three; 15.444 → fifteen four (continuous speech, no pause). Keeps the tenths digit, advancing only within 0.01 second of the next tenth (4.297 → four three)." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBlock Text="Check-in names are spoken once on race check-in or the first crossing of each practice stint, using the phonetic nickname/name in Drivers → Edit Driver. Lap callouts contain numbers only. Scored times are unchanged." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,8"/>
-                                <TextBlock Text="Announcement voice" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr Text=Announcement%20voice}" FontWeight="SemiBold"/>
                                 <ComboBox x:Name="LapSpeechVoiceCombo" HorizontalAlignment="Stretch"/>
                                 <TextBlock Text="Choose a regional English accent or a specific installed Windows voice. The same voice is used for lap numbers, names and race announcements." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,4"/>
                                 <WrapPanel Margin="0,0,0,4">
-                                    <Button Content="ADD WINDOWS VOICES" Click="InstallAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
-                                    <Button Content="REFRESH VOICES" Click="RefreshAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
+                                    <Button Content="ADD WINDOWS VOICES" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="InstallAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
+                                    <Button Content="REFRESH VOICES" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="RefreshAnnouncerVoices_Click" Padding="8,3" MinHeight="25"/>
                                 </WrapPanel>
                                 <TextBlock Text="In Windows Speech settings, add English (United Kingdom) or English (Australia), then refresh. Only compatible installed speech voices can be used; unavailable choices fall back to the default." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <Grid>
@@ -335,31 +341,31 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="Lap-number speed (−10 to +10)" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{loc:Tr Text=Lap-number%20speed%20%28%E2%88%9210%20to%20%2B10%29}" FontWeight="SemiBold"/>
                                         <Slider x:Name="LapSpeechRateSlider" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="2" Margin="0,8"/>
                                         <TextBlock Text="{Binding Value, ElementName=LapSpeechRateSlider, StringFormat='Current lap speed: {0:0} (old maximum: 6)'}" Foreground="{DynamicResource MutedBrush}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Name speed (−10 to +10)" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{loc:Tr Text=Name%20speed%20%28%E2%88%9210%20to%20%2B10%29}" FontWeight="SemiBold"/>
                                         <Slider x:Name="NameSpeechRateSlider" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="0" Margin="0,8"/>
                                         <TextBlock Text="{Binding Value, ElementName=NameSpeechRateSlider, StringFormat='Current name speed: {0:0} (normal: 0)'}" Foreground="{DynamicResource MutedBrush}"/>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Text="Speech volume" Margin="0,8,0,0"/>
+                                <TextBlock Text="{loc:Tr Text=Speech%20volume}" Margin="0,8,0,0"/>
                                 <Slider x:Name="LapSpeechVolumeSlider" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="100" Margin="0,8"/>
-                                <TextBlock Text="When lap calls arrive faster than the voice can speak" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                                <TextBlock Text="{loc:Tr Text=When%20lap%20calls%20arrive%20faster%20than%20the%20voice%20can%20speak}" FontWeight="SemiBold" Margin="0,8,0,0"/>
                                 <ComboBox x:Name="LapSpeechBusyCombo"/>
-                                <TextBlock Text="Maximum age of a waiting lap call (milliseconds)"/>
+                                <TextBlock Text="{loc:Tr Text=Maximum%20age%20of%20a%20waiting%20lap%20call%20%28milliseconds%29}"/>
                                 <Slider x:Name="LapSpeechAgeSlider" Minimum="250" Maximum="1000" TickFrequency="250" IsSnapToTickEnabled="True" Value="500" Margin="0,8"/>
                                 <TextBlock Text="{Binding Value, ElementName=LapSpeechAgeSlider, StringFormat='Discard waiting calls older than {0:0} ms'}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBlock Text="Eight cars on four-second laps = two calls per second. Calls never speak over each other. Busy-track modes skip old calls; all laps are still scored. Ending a race or stopping practice clears speech immediately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
                                 <WrapPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Test lap:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{loc:Tr Text=Test%20lap%3A}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBox x:Name="LapSpeechTestText" Text="4.339" Width="95"/>
-                                    <Button Content="TEST CALLOUT" Click="TestLapSpeech_Click"/>
-                                    <Button Content="TEST NAME SPEED" Click="TestNameSpeed_Click"/>
+                                    <Button Content="TEST CALLOUT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestLapSpeech_Click"/>
+                                    <Button Content="TEST NAME SPEED" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestNameSpeed_Click"/>
                                 </WrapPanel>
-                                <Button x:Name="BusyTrackTestButton" Content="TEST 8 CARS / 4-SECOND LAPS" Click="BusyTrackTest_Click" HorizontalAlignment="Left" Margin="0,6,0,6"/>
+                                <Button x:Name="BusyTrackTestButton" Content="TEST 8 CARS / 4-SECOND LAPS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BusyTrackTest_Click" HorizontalAlignment="Left" Margin="0,6,0,6"/>
                                 <TextBlock x:Name="LapSpeechTestResult" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBlock Text="Uses your Windows voice and audio output. Spoken laps replace the passing beep. Start and finish tones and minimum-lap warnings remain active. Busy-track callouts may be skipped to stay current." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
                             </StackPanel>
@@ -367,44 +373,44 @@
 
 
                     </StackPanel></Border></ScrollViewer></TabItem>
-                    <TabItem Header="Tones"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel MaxWidth="800">
+                    <TabItem Header="Tones" HeaderTemplate="{StaticResource LocalizedLabelTemplate}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,5,0,0"><StackPanel MaxWidth="800">
                                 <WrapPanel Margin="0,6">
-                                    <CheckBox x:Name="RaceFirstCrossingCheck" Content="Distinct first-crossing tone for each driver" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="RaceFirstCrossingCheck" Content="Distinct first-crossing tone for each driver" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/>
                                     
                                 </WrapPanel>
                                 <WrapPanel Margin="0,6">
-                                    <CheckBox x:Name="RaceDriverFinishCheck" Content="Distinct tone when each driver finishes" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="RaceDriverFinishCheck" Content="Distinct tone when each driver finishes" ContentTemplate="{StaticResource LocalizedLabelTemplate}" VerticalAlignment="Center"/>
                                     
                                 </WrapPanel>
                                 <TextBlock Text="First-crossing and finish tones replace the ordinary passing beep or lap callout for those crossings. A yellow position outline marks a completed driver." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
 
-                        <TextBlock Text="RACE AUDIO CUES" FontWeight="Bold" FontSize="16"/>
+                        <TextBlock Text="{loc:Tr Text=RACE%20AUDIO%20CUES}" FontWeight="Bold" FontSize="16"/>
                         <TextBlock Text="Every cue can use a built-in sound or WAV, MP3 or WMA file. Silent mutes the cue, including its custom file. Clear the file to return to the built-in sound." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
 
                         <StackPanel Margin="0,0,0,2">
-                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="START OF RACE" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="StartToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="StartLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseStart_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" Click="TestStart_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="StartFileText" IsReadOnly="True" Margin="5,2" ToolTip="Optional custom audio file" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
+                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=START%20OF%20RACE}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="StartToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="StartLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseStart_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestStart_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="StartFileText" IsReadOnly="True" Margin="5,2" ToolTip="Optional custom audio file" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,0,2">
-                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="BELOW MINIMUM LAP" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="MinimumToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="MinimumLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseMinimum_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" Click="TestMinimum_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="MinimumFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
+                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=BELOW%20MINIMUM%20LAP}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="MinimumToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="MinimumLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseMinimum_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestMinimum_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="MinimumFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,0,2">
-                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="MASTER CLOCK ZERO" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="EndToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="EndLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseEnd_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" Click="TestEnd_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="EndFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
+                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=MASTER%20CLOCK%20ZERO}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="EndToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="EndLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseEnd_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestEnd_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="EndFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,0,2">
-                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="RACER CROSSING" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="PassingToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="PassingLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowsePassing_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" Click="TestPassing_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="PassingFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
+                            <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=RACER%20CROSSING}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="PassingToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="PassingLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowsePassing_Click" MinWidth="72" Grid.Row="1" Grid.Column="2"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestPassing_Click" MinWidth="58" Grid.Row="1" Grid.Column="3"/><TextBox x:Name="PassingFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>
                         </StackPanel>
 
 <Separator Margin="0,3"/>
-                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="FIRST CROSSING" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="FirstCrossingToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="FirstCrossingLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseFirstCrossing_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" Click="ClearFirstCrossing_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" Click="TestFirstCrossingTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="FirstCrossingFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid><Separator Margin="0,3"/>
-                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="DRIVER FINISH" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="DriverFinishToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="DriverFinishLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseDriverFinish_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" Click="ClearDriverFinish_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" Click="TestDriverFinishTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="DriverFinishFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid><Separator Margin="0,3"/>
-                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="HALFWAY TONE" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="HalfwayToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="HalfwayLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" Click="BrowseHalfway_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" Click="ClearHalfway_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" Click="TestHalfwayTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="HalfwayFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>                        <WrapPanel Margin="0,10,0,0">
-                            <Button Content="CLEAR START FILE" Click="ClearStart_Click"/>
-                            <Button Content="CLEAR MIN LAP FILE" Click="ClearMinimum_Click"/>
-                            <Button Content="CLEAR END FILE" Click="ClearEnd_Click"/>
-                            <Button Content="CLEAR PASS FILE" Click="ClearPassing_Click"/>
+                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=FIRST%20CROSSING}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="FirstCrossingToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="FirstCrossingLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseFirstCrossing_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearFirstCrossing_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestFirstCrossingTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="FirstCrossingFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid><Separator Margin="0,3"/>
+                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=DRIVER%20FINISH}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="DriverFinishToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="DriverFinishLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseDriverFinish_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearDriverFinish_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestDriverFinishTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="DriverFinishFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid><Separator Margin="0,3"/>
+                        <Grid Margin="0,3,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Tr Text=HALFWAY%20TONE}" FontWeight="SemiBold" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Margin="5,0,0,2" Grid.ColumnSpan="5"/><ComboBox x:Name="HalfwayToneCombo" Margin="5,2" Grid.Row="1" Grid.Column="0"/><ComboBox x:Name="HalfwayLengthCombo" Margin="5,2" Grid.Row="1" Grid.Column="1"/><Button Content="BROWSE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BrowseHalfway_Click" Grid.Row="1" Grid.Column="2"/><Button Content="CLEAR" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearHalfway_Click" Grid.Row="1" Grid.Column="3"/><Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TestHalfwayTone_Click" Grid.Row="1" Grid.Column="4"/><TextBox x:Name="HalfwayFileText" IsReadOnly="True" Margin="5,2" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" MinHeight="22" Padding="4,1" FontSize="10"/></Grid>                        <WrapPanel Margin="0,10,0,0">
+                            <Button Content="CLEAR START FILE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearStart_Click"/>
+                            <Button Content="CLEAR MIN LAP FILE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearMinimum_Click"/>
+                            <Button Content="CLEAR END FILE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearEnd_Click"/>
+                            <Button Content="CLEAR PASS FILE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="ClearPassing_Click"/>
                         </WrapPanel>
 
                         <TextBlock Text="Short custom cues are limited to about 0.45 seconds. Normal custom cues are capped at 3 seconds; Long at 5 seconds so a long downloaded audio file cannot take over race audio." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -412,15 +418,15 @@
                     </StackPanel></Border></ScrollViewer></TabItem>
                 </TabControl>
             </TabItem>
-            <TabItem Header="Keybinds" ToolTip="Configure race shortcuts and custom voice announcements."><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem Header="Keybinds" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" ToolTip="{loc:Tr Text=Configure%20race%20shortcuts%20and%20custom%20voice%20announcements.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Race shortcuts" Tag="Letters A–Z; only active on the race screen when not editing text.">
                     <StackPanel>
                         <Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Start race (default S)" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr Text=Start%20race%20%28default%20S%29}" VerticalAlignment="Center"/>
                             <TextBox x:Name="RaceStartShortcutText" Grid.Column="1" MaxLength="1"/>
                         </Grid>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="False start (default F)" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr Text=False%20start%20%28default%20F%29}" VerticalAlignment="Center"/>
                             <TextBox x:Name="RaceFalseStartShortcutText" Grid.Column="1" MaxLength="1"/>
                         </Grid>
                     </StackPanel>
@@ -429,35 +435,35 @@
                     <StackPanel>
                     <DockPanel Margin="0,0,0,5" LastChildFill="True">
                         <TextBlock Text="F1" FontWeight="Bold" Width="36" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button Content="TEST" Tag="1" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="1" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBox x:Name="CustomAnnouncement1Text" AutomationProperties.Name="F1 custom announcement" TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,5" LastChildFill="True">
                         <TextBlock Text="F2" FontWeight="Bold" Width="36" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button Content="TEST" Tag="2" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="2" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBox x:Name="CustomAnnouncement2Text" AutomationProperties.Name="F2 custom announcement" TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,5" LastChildFill="True">
                         <TextBlock Text="F3" FontWeight="Bold" Width="36" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button Content="TEST" Tag="3" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="3" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBox x:Name="CustomAnnouncement3Text" AutomationProperties.Name="F3 custom announcement" TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,5" LastChildFill="True">
                         <TextBlock Text="F4" FontWeight="Bold" Width="36" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button Content="TEST" Tag="4" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="4" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBox x:Name="CustomAnnouncement4Text" AutomationProperties.Name="F4 custom announcement" TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,5" LastChildFill="True">
                         <TextBlock Text="F5" FontWeight="Bold" Width="36" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button Content="TEST" Tag="5" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Content="TEST" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="5" Click="TestCustomAnnouncement_Click" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBox x:Name="CustomAnnouncement5Text" AutomationProperties.Name="F5 custom announcement" TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     </StackPanel>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem x:Name="WebsiteConnectionTab" Header="Website Connection" Tag="CONNECTIONS" ToolTip="Manage live website uploads and track registration.">
+            <TabItem x:Name="WebsiteConnectionTab" Header="Website Connection" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="CONNECTIONS" ToolTip="{loc:Tr Text=Manage%20live%20website%20uploads%20and%20track%20registration.}">
                 <DockPanel>
-                    <Button x:Name="OnlineTrackInfoButton" DockPanel.Dock="Top" Content="TRACK INFO / REGISTER TRACK ONLINE" Click="TrackInfo_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                    <Button x:Name="OnlineTrackInfoButton" DockPanel.Dock="Top" Content="TRACK INFO / REGISTER TRACK ONLINE" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="TrackInfo_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
                     <ContentControl x:Name="WebsiteConnectionHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </DockPanel>
             </TabItem></TabControl>
@@ -470,8 +476,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Custom audio is copied into Race Control's local application data when settings are saved." Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-            <Button Grid.Column="1" Content="Cancel" Click="Cancel_Click" MinWidth="90"/>
-            <Button Grid.Column="2" Content="Save settings" Click="Save_Click" Background="{DynamicResource GoodBrush}" Foreground="#101318" MinWidth="120"/>
+            <Button Grid.Column="1" Content="Cancel" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="Cancel_Click" MinWidth="90"/>
+            <Button Grid.Column="2" Content="Save settings" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="Save_Click" Background="{DynamicResource GoodBrush}" Foreground="#101318" MinWidth="120"/>
         </Grid>
         </Border>
     </Grid>

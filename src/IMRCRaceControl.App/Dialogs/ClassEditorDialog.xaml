@@ -1,7 +1,7 @@
 <Window x:Class="IMRCRaceControl.Dialogs.ClassEditorDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Class"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
+        Title="{loc:Tr Text=Class}"
         Width="900" Height="790"
         MinWidth="820" MinHeight="720"
         WindowStartupLocation="CenterOwner"
@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock x:Name="DialogTitleText" Text="CREATE CLASS" FontSize="18" FontWeight="Bold"/>
+            <TextBlock x:Name="DialogTitleText" Text="{loc:Tr Text=CREATE%20CLASS}" FontSize="18" FontWeight="Bold"/>
             <TextBlock Text="Race timing, qualifying heat size, main size, and bump-up rules live with the class."
                        Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,12"/>
         </StackPanel>
@@ -24,9 +24,9 @@
                 <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1" CornerRadius="0" Padding="10" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="CLASS / RACE FORMAT" FontWeight="Bold" FontSize="14"/>
+                        <TextBlock Text="{loc:Tr Text=CLASS%20%2F%20RACE%20FORMAT}" FontWeight="Bold" FontSize="14"/>
 
-                        <TextBlock Text="Class name" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
+                        <TextBlock Text="{loc:Tr Text=Class%20name}" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
                         <TextBox x:Name="ClassNameText"/>
                         <TextBlock Text="Class color — registration, lineups and printouts" Margin="0,5,0,3"/>
                         <ComboBox x:Name="ClassColorCombo" MaxDropDownHeight="360">
@@ -34,13 +34,13 @@
                         </ComboBox>
 
                         <StackPanel Margin="0,5,0,5">
-                            <TextBlock Text="Mains format" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{loc:Tr Text=Mains%20format}" Foreground="{DynamicResource MutedBrush}"/>
                             <ComboBox x:Name="MainRaceFormatCombo" SelectionChanged="RaceFormatCombo_SelectionChanged">
-                                <ComboBoxItem Content="Timed race"/>
-                                <ComboBoxItem Content="Lapped race"/>
+                                <ComboBoxItem Content="Timed race" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                                <ComboBoxItem Content="Lapped race" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
                             </ComboBox>
-                            <StackPanel x:Name="MainMinutesPanel"><TextBlock Text="Mains minutes"/><TextBox x:Name="MainMinutesText" Text="5"/></StackPanel>
-                            <StackPanel x:Name="MainLapsPanel"><TextBlock Text="Mains target laps"/><TextBox x:Name="MainLapsText" Text="50"/></StackPanel>
+                            <StackPanel x:Name="MainMinutesPanel"><TextBlock Text="{loc:Tr Text=Mains%20minutes}"/><TextBox x:Name="MainMinutesText" Text="5"/></StackPanel>
+                            <StackPanel x:Name="MainLapsPanel"><TextBlock Text="{loc:Tr Text=Mains%20target%20laps}"/><TextBox x:Name="MainLapsText" Text="50"/></StackPanel>
                         </StackPanel>
                         <Grid Margin="0,5,0,0">
                             <Grid.ColumnDefinitions>
@@ -52,26 +52,26 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel>
-                                <TextBlock Text="Qualifier format" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Qualifier%20format}" Foreground="{DynamicResource MutedBrush}"/>
                                 <ComboBox x:Name="RaceFormatCombo"
                                           SelectionChanged="RaceFormatCombo_SelectionChanged">
-                                    <ComboBoxItem Content="Timed race"/>
-                                    <ComboBoxItem Content="Lapped race"/>
+                                    <ComboBoxItem Content="Timed race" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
+                                    <ComboBoxItem Content="Lapped race" ContentTemplate="{StaticResource LocalizedLabelTemplate}"/>
                                 </ComboBox>
                             </StackPanel>
 
                             <StackPanel x:Name="TimedLengthPanel" Grid.Column="2">
-                                <TextBlock Text="Qualifier minutes" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Qualifier%20minutes}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="RaceMinutesText" Text="5"/>
                             </StackPanel>
 
                             <StackPanel x:Name="LapLengthPanel" Grid.Column="2" Visibility="Collapsed">
-                                <TextBlock Text="Target laps" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Target%20laps}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="TargetLapsText" Text="50"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="4">
-                                <TextBlock Text="Minimum lap (seconds)" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Minimum%20lap%20%28seconds%29}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="MinimumLapText" Text="1.0"/>
                             </StackPanel>
                         </Grid>
@@ -83,11 +83,11 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Racers per qualifying heat" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Racers%20per%20qualifying%20heat}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="RacersPerHeatText" Text="19"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Default racers per main" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{loc:Tr Text=Default%20racers%20per%20main}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBox x:Name="RacersPerMainText" Text="19"/>
                             </StackPanel>
                         </Grid>
@@ -97,16 +97,16 @@
                 <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1" CornerRadius="0" Padding="10" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="CLOCK START STYLE" FontWeight="Bold" FontSize="14"/>
+                        <TextBlock Text="{loc:Tr Text=CLOCK%20START%20STYLE}" FontWeight="Bold" FontSize="14"/>
 
-                        <TextBlock Text="Qualification start style" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
+                        <TextBlock Text="{loc:Tr Text=Qualification%20start%20style}" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0"/>
                         <ComboBox x:Name="QualStyleCombo">
                             <ComboBoxItem>All clocks start at the tone</ComboBoxItem>
                             <ComboBoxItem>All clocks start when leader crosses line</ComboBoxItem>
                             <ComboBoxItem IsSelected="True">Each racer's clock starts when they cross line</ComboBoxItem>
                         </ComboBox>
 
-                        <TextBlock Text="Race / Main start style" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{loc:Tr Text=Race%20%2F%20Main%20start%20style}" Foreground="{DynamicResource MutedBrush}"/>
                         <ComboBox x:Name="RaceStyleCombo">
                             <ComboBoxItem IsSelected="True">All clocks start at the tone</ComboBoxItem>
                             <ComboBoxItem>All clocks start when leader crosses line</ComboBoxItem>
@@ -125,7 +125,7 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel>
-                            <TextBlock Text="MAIN RULES / BUMP UPS" FontWeight="Bold" FontSize="14"/>
+                            <TextBlock Text="{loc:Tr Text=MAIN%20RULES%20%2F%20BUMP%20UPS}" FontWeight="Bold" FontSize="14"/>
                             <TextBlock Text="Each row is one main rule. Set field size, bump-ins, and how many separate main runs are scored."
                                        Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,7"/>
                             <TextBlock Text="Example: A Main MAX 8 / BUMP-INS 2 / RUNS 3 / COUNT BEST 2 = 6 direct qualifiers, 2 bump-ups, then best 2 of 3 A-Main finishes count."
@@ -171,11 +171,11 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="+ ADD LOWER MAIN"
+                            <Button Grid.Column="0" Content="+ ADD LOWER MAIN" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                     Click="AddMainRule_Click" MinWidth="130"/>
-                            <Button Grid.Column="1" Content="REMOVE LAST MAIN"
+                            <Button Grid.Column="1" Content="REMOVE LAST MAIN" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                     Click="RemoveMainRule_Click" MinWidth="135"/>
-                            <Button Grid.Column="2" Content="APPLY DEFAULT SIZE"
+                            <Button Grid.Column="2" Content="APPLY DEFAULT SIZE" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                     Click="ApplyMainSize_Click" MinWidth="135"/>
                             <TextBlock Grid.Column="3"
                                        Text="The lowest configured main cannot receive bump-ins because there is no lower main beneath it."
@@ -190,8 +190,8 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="CANCEL" MinWidth="95" Click="Cancel_Click"/>
-            <Button Content="SAVE CLASS" MinWidth="120" Click="Save_Click"
+            <Button Content="CANCEL" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="95" Click="Cancel_Click"/>
+            <Button Content="SAVE CLASS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" MinWidth="120" Click="Save_Click"
                     Background="{DynamicResource GoodBrush}" Foreground="#101318"/>
         </StackPanel>
     </Grid>

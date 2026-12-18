@@ -21,6 +21,8 @@ public partial class RentalTransponderView
         if (phase is "all" or "dashboard")
         {
             MainWindow.CheckDashboardStartupPreview(output);
+            MainWindow.CheckLocalizedSettingsPreview(output);
+            Stage("LOCALIZED-SETTINGS-DONE");
             Stage("DASHBOARD-XAML-DONE");
         }
         if (phase is "all" or "highlights")

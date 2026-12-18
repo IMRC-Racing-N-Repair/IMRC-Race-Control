@@ -1,8 +1,13 @@
 <Application x:Class="IMRCRaceControl.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
              xmlns:controls="clr-namespace:IMRCRaceControl.Controls">
     <Application.Resources>
+        <loc:UiTextConverter x:Key="UiTextConverter"/>
+        <DataTemplate x:Key="LocalizedLabelTemplate">
+            <TextBlock Text="{Binding Converter={StaticResource UiTextConverter}}" TextWrapping="Wrap"/>
+        </DataTemplate>
         <!-- Shared by the standings and qualifying projection grids; must not be scoped to either grid. -->
         <Style x:Key="DashboardCenteredCellTextStyle" TargetType="TextBlock">
             <Setter Property="TextAlignment" Value="Center"/>
@@ -687,7 +692,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <ContentPresenter VerticalAlignment="Center"
+                                    <ContentPresenter Content="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource UiTextConverter}}" VerticalAlignment="Center"
                                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                       TextElement.Foreground="{TemplateBinding Foreground}"
                                                       RecognizesAccessKey="True"/>
