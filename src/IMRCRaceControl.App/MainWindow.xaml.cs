@@ -321,6 +321,7 @@ public partial class MainWindow : Window
             _settings.DriverClassAssignments = _driverAssignments.ToList();
             _settings.Events = Events.ToList();
             RequestLineupSnapshotIfChanged();
+            RequestTrackRecordsCheck();
             // Rebuild the historical PB index on the dedicated background writer.
             _settings.Series = SeriesDefinitions.ToList();
             _settings.LastSeriesId = _activeSeries?.Id ?? string.Empty;

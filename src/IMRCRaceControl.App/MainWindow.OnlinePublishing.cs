@@ -20,7 +20,7 @@ public partial class MainWindow
     private WebsiteConnectionPanel? _onlinePanel;
     private bool _onlineConnected, _onlineTransferring, _onlineConnecting, _onlineConnectionFailed;
     private WebsiteConnectionState? _headerWebsiteState;
-    private DateTimeOffset _nextPracticeArchiveAttempt, _nextPublicTrackLookup, _nextTrackRecordsAttempt;
+    private DateTimeOffset _nextPracticeArchiveAttempt, _nextPublicTrackLookup, _nextTrackRecordsAttempt, _trackRecordsRetryAt;
     private string PracticeArchiveScope(OnlinePublishingSettings s) => s.BaseUrl.TrimEnd('/') + "|" + s.OnlineTrackId + "|" + _settings.Track.Id;
 
     private void InitializeOnlinePublishing()
@@ -178,8 +178,7 @@ public partial class MainWindow
     private string? _lastLineupSignature;
     private void RequestLineupSnapshotIfChanged()
     {
-        if (_onlinePanel is null || !_settings.OnlinePublishing.Enabled ||
-            _settings.OnlinePublishing.CompletedRacesOnly || _closing)
+        if (_onlinePanel is null || !_settings.OnlinePublishing.Enabled || _closing)
         {
             _lastLineupSignature = null;
             return;
@@ -190,6 +189,16 @@ public partial class MainWindow
         // Pull the next normal snapshot forward; retry backoff, upload limits
         // and local scoring remain under the existing publisher's control.
         _onlineSchedule.RequestSnapshot();
+    }
+
+    // User edits/imports/deletions trigger a check after saving. The existing
+    // record fingerprint suppresses unchanged uploads. Never interrupt scoring
+    // or bypass network retry backoff for automatic requests.
+    private void RequestTrackRecordsCheck()
+    {
+        if (_onlinePanel is null || !_settings.OnlinePublishing.Enabled || _closing) return;
+        var soon = DateTimeOffset.UtcNow.AddSeconds(2);
+        if (soon < _nextTrackRecordsAttempt) _nextTrackRecordsAttempt = soon;
     }
 
     private void RequestCompletedRaceUpload()
@@ -212,6 +221,7 @@ public partial class MainWindow
             _onlineConnectionFailed = false;
             _nextPublicTrackLookup = DateTimeOffset.MinValue;
             _nextTrackRecordsAttempt = DateTimeOffset.MinValue;
+            _trackRecordsRetryAt = DateTimeOffset.MinValue;
             _nextPracticeArchiveAttempt = DateTimeOffset.MinValue;
         }
         _onlinePublisher.UploadLimitBytes = checked(Math.Max(0, settings.UploadLimitMb) * 1_000_000L);
@@ -347,7 +357,7 @@ public partial class MainWindow
         var archiveDue = settings.CanPublishPractice(_settings.Track.Id) &&
             (force || now >= _nextPracticeArchiveAttempt && !_onlineSchedule.WaitingForRetry(now));
         // Avoid enumerating the history while the timing loop is scoring a race.
-        var recordsDue = (_manualRecords || force || now >= _nextTrackRecordsAttempt) && CanSyncTrackRecords;
+        var recordsDue = (_manualRecords || force || now >= _nextTrackRecordsAttempt && now >= _trackRecordsRetryAt) && CanSyncTrackRecords;
         if ((!snapshotDue && !archiveDue && !recordsDue) || !force && WebsiteLimitBlocked()) return;
         _onlineBusy = true;
         try
@@ -435,6 +445,7 @@ public partial class MainWindow
             var description = $"{count} record(s) in {records.Count} class/format group(s); history for {history.Select(g=>g.Date).Distinct().Count()} race date(s) for {_settings.Track.Name}.";
             var changed = await publisher.UploadTrackRecordsAsync(settings.BaseUrl, settings.OnlineTrackId, key,
                 _settings.Track.Id, records, _onlineCancel.Token, force: resend, history: history);
+            _trackRecordsRetryAt = DateTimeOffset.MinValue;
             if (count == 0)
             {
                  var trackId = _settings.Track.Id;
@@ -457,7 +468,8 @@ public partial class MainWindow
                     ? "Track record history exceeds the upload size limit. Local records remain saved; website records are unchanged."
                     : "Track records pending (connection or local data error). Retrying in two minutes.";
             // Optional records endpoint must never interrupt race or practice publishing.
-            _nextTrackRecordsAttempt = DateTimeOffset.UtcNow.AddMinutes(2);
+            _trackRecordsRetryAt = DateTimeOffset.UtcNow.AddMinutes(2);
+            _nextTrackRecordsAttempt = _trackRecordsRetryAt;
         }
     }
     private void UpdatePracticeArchiveStatus()
@@ -515,7 +527,7 @@ public partial class MainWindow
         var interval = $"{settings.UploadIntervalSeconds} {(settings.UploadIntervalSeconds == 1 ? "second" : "seconds")}";
         var races = settings.CompletedRacesOnly ? "Race results after each race" : $"Races uploading every {interval}";
         var practice = settings.PracticeUploadsPaused ? "practice uploads paused" : $"practice every {interval}";
-        return $"{races} • {practice}";
+        return $"{races} • {practice} • automatic line-ups and track records";
     }
     private void ReadOnlineDataOptions(OnlinePublishingSettings target)
     {

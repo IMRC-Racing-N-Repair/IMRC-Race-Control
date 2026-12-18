@@ -24,7 +24,7 @@
                             <TextBlock Text="{loc:Tr Text=seconds%20%281%E2%80%93600%29}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <CheckBox x:Name="OnlineCompletedOnlyCheck" Content="Upload results after each race" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,6"/>
-                        <TextBlock Text="The interval applies to live practice unless paused. When checked, races upload only after completion (plus changed Series standings). When unchecked, live races also upload at the selected interval." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock Text="The interval applies to live practice unless paused. When checked, race timing uploads only after completion (plus changed Series standings). When unchecked, live races also upload at the selected interval. Track records and line-ups synchronize automatically in both modes." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <CheckBox x:Name="OnlinePausePracticeCheck" Content="Pause practice uploads" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Margin="0,0,0,6"/>
                         <TextBlock Text="Pauses live practice and saved practice history only. All completed sessions are automatically backed up to IMRC Live when practice uploads resume; local scoring and race uploads continue." FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <TextBlock x:Name="OnlinePracticeArchiveStatusText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>

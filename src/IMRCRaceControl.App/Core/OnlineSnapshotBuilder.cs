@@ -80,8 +80,11 @@ public static class OnlineSnapshotBuilder
         var classById = classes.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         foreach (var ev in events)
         {
-            var races = ScheduledSessions(ev).Where(s => !completedOnly || s.ProgressStatus == EventSessionStatus.Completed)
-                .Select(s => {
+            var schedule = ScheduledSessions(ev).Select((session, index) => (session, order: index + 1)).ToArray();
+            var hasPendingLineups = completedOnly && schedule.Any(x => x.session.ProgressStatus != EventSessionStatus.Completed);
+            var races = schedule.Where(x => !completedOnly || x.session.ProgressStatus == EventSessionStatus.Completed)
+                .Select(x => {
+                    var s = x.session;
                     var combined=CombinedRaces.Run(ev.Sessions,s);
                     int? RuntimeCar(int car) => combined.IsCombinedRace ? combined.Entrants.FirstOrDefault(e=>e.SourceSessionId==s.Id && e.SourceCarNumber==car)?.CarNumber : car;
                     var engine = !completedOnly && showLive && ev.Id == currentEventId && combined.Id == loadedSessionId &&
@@ -100,7 +103,7 @@ public static class OnlineSnapshotBuilder
                         ? s.Entrants.OrderBy(e => timing.FirstOrDefault(r => r.CarNumber == (engine ? RuntimeCar(e.CarNumber) : e.CarNumber))?.Position ?? int.MaxValue)
                         : s.Entrants.OrderBy(e => e.CarNumber);
                     return new {
-                        id = s.Id, number = s.RaceNumber, round = s.RoundLabel, classId = s.ClassId, className = s.ClassName,
+                        id = s.Id, scheduleOrder = hasPendingLineups ? (int?)x.order : null, number = s.RaceNumber, round = s.RoundLabel, classId = s.ClassId, className = s.ClassName,
                         combinedRaceId=s.CombinedRaceId, combinedRaceName=combined.IsCombinedRace ? combined.Name : "", classColor=classes.FirstOrDefault(c=>c.Id==s.ClassId)?.PrintColor ?? "#808080",
                         heat = s.SessionType == SessionType.Race ? s.HeatMainDisplay + "-Main" : "Heat " + s.Heat,
                         status, raceFormat = settings.FormatName, durationSeconds = settings.DurationSeconds, targetLaps = settings.LapTarget,
@@ -121,6 +124,22 @@ public static class OnlineSnapshotBuilder
                         }).ToArray()
                     };
                 }).ToArray();
+            // Results-only still publishes upcoming line-ups, but only as a
+            // compact schedule. Do not duplicate completed race rosters or send
+            // live standings, lap times, transponder IDs or timing heartbeats.
+            var scheduledLineups = hasPendingLineups ? schedule.Where(x => x.session.ProgressStatus != EventSessionStatus.Completed)
+                .Select(x => {
+                    var s = x.session;
+                    var configured = CombinedRaces.Run(ev.Sessions, s);
+                    var timing = RaceTimingSettings.ForSession(configured, classById.GetValueOrDefault(configured.ClassId));
+                    return new { id = s.Id, scheduleOrder = x.order, number = s.RaceNumber, round = s.RoundLabel,
+                        classId = s.ClassId, className = s.ClassName,
+                        heat = s.SessionType == SessionType.Race ? s.HeatMainDisplay + "-Main" : "Heat " + s.Heat,
+                        status = s.ProgressStatus == EventSessionStatus.Skipped ? "skipped" : "planned",
+                        raceFormat = timing.FormatName, durationSeconds = timing.DurationSeconds, targetLaps = timing.LapTarget,
+                        drivers = s.Entrants.OrderBy(e => e.CarNumber).Select(e => new { name = e.DisplayName, carNumber = e.CarNumber }).ToArray()
+                    };
+                }).ToArray() : null;
             // Registration is independent of generated heats. Do not substitute a driver's
             // current profile TX for the registration saved with this event.
             var savedEntrants = ev.Sessions.Where(s => s.SessionType != SessionType.Practice)
@@ -143,7 +162,7 @@ public static class OnlineSnapshotBuilder
                 ? null : entries;
             var value = JsonSerializer.SerializeToElement(new { id = ev.Id, name = ev.Name,
                 date = ev.EventDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                status = ev.Status == EventStatus.Completed ? "completed" : ev.Id == currentEventId ? "active" : "upcoming", entries = registration, races }, EventJson);
+                status = ev.Status == EventStatus.Completed ? "completed" : ev.Id == currentEventId ? "active" : "upcoming", entries = registration, races, scheduledLineups }, EventJson);
             documents.Add(new("event", ev.Id, value, !completedOnly && ev.Id == currentEventId));
         }
         var excludedSeries = 0;

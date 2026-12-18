@@ -17,6 +17,9 @@ internal static class OnlineDataChecks
         var completed=Capture(true);
         Check(completed.Documents.Single().Value.GetProperty("races").GetArrayLength()==1,"only completed races in payload");
         Check(completed.Documents.Single().Value.GetProperty("races")[0].GetProperty("id").GetString()=="done","correct saved race selected");
+        var schedule = completed.Documents.Single().Value.GetProperty("scheduledLineups");
+        Check(schedule.GetArrayLength()==2 && schedule[1].GetProperty("id").GetString()=="planned","results-only includes upcoming line-ups");
+        Check(schedule.EnumerateArray().All(r=>r.GetProperty("status").GetString()=="planned"),"running race does not expose live status in results-only");
         Check(!completed.Documents.Single().Heartbeat,"active event stops periodic uploads");
         var folder=Path.Combine(Path.GetTempPath(),"imrc-budget-"+Guid.NewGuid().ToString("N"));
         try
@@ -28,7 +31,7 @@ internal static class OnlineDataChecks
                 await pub.CaptureAsync(completed,track.Id,completedOnly:true);
                 await pub.FlushAsync("https://example.com","track","key");
                 Check(handler.Bodies.All(b=>!b.Contains("\"status\":\"live\"")),"queued live snapshot purged on mode switch");
-                Check(handler.Bodies.All(b=>!b.Contains("\"id\":\"planned\"")),"planned races not uploaded");
+                Check(handler.Bodies.Any(b=>b.Contains("\"id\":\"planned\"") && b.Contains("\"scheduledLineups\"")),"planned roster uploaded as compact schedule");
                 used=handler.Bodies.Sum(b=>(long)Encoding.UTF8.GetByteCount(b));
                 Check(pub.UploadedBytes==used,"meter counts exact UTF8 payload bytes");
                 await pub.CaptureAsync(completed,track.Id,completedOnly:true);
@@ -158,6 +161,35 @@ internal static class OnlineDataChecks
                 await pub.CaptureAsync(Lineup(),track.Id);
                 await pub.FlushAsync("https://example.com","track","key");
                 Check(handler.Bodies.Any(b=>b.Contains("Replacement driver")),"reconnect restores current event snapshot");
+            }
+            OnlineCapture ScheduleOnly()=>OnlineSnapshotBuilder.Capture(track,[lineupEvent],[],[],[],lineupEvent.Id,null,RaceState.Ready,[],[],false,true);
+            using(var pub=new OnlinePublisher(folder,"schedule-only",handler=new Handler()))
+            {
+                await pub.CaptureAsync(ScheduleOnly(),track.Id,completedOnly:true);
+                await pub.FlushAsync("https://example.com","track","key");
+                var data=ScheduleOnly().Documents.Single().Value;
+                Check(data.GetProperty("races").GetArrayLength()==0,"results-only schedule does not create incomplete results");
+                var roster=data.GetProperty("scheduledLineups")[0].GetProperty("drivers")[0];
+                Check(roster.EnumerateObject().Count()==2 && roster.GetProperty("name").GetString()=="Replacement driver","schedule contains name and car only");
+                handler.Bodies.Clear();
+                await pub.CaptureAsync(ScheduleOnly(),track.Id,completedOnly:true);
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Count==0,"unchanged schedule-only snapshot sends nothing");
+                lineupEvent.Sessions[0].Entrants[0].DriverName="Corrected driver";
+                handler.Status=HttpStatusCode.ServiceUnavailable;
+                await pub.CaptureAsync(ScheduleOnly(),track.Id,completedOnly:true);
+                try { await pub.FlushAsync("https://example.com","track","key"); } catch(HttpRequestException) { }
+                Check(pub.PendingCount>0,"schedule-only corrections retry");
+                handler.Bodies.Clear();handler.Status=HttpStatusCode.OK;
+                await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Any(b=>b.Contains("Corrected driver")),"schedule-only recovery sends correction");
+                lineupEvent.Sessions[0].ProgressStatus=EventSessionStatus.Completed;
+                data=ScheduleOnly().Documents.Single().Value;
+                Check(data.GetProperty("races").GetArrayLength()==1&&!data.TryGetProperty("scheduledLineups",out _),"completed race becomes result without duplicate schedule");
+                lineupEvent.Sessions.Clear();
+                await pub.CaptureAsync(ScheduleOnly(),track.Id,completedOnly:true);
+                handler.Bodies.Clear();await pub.FlushAsync("https://example.com","track","key");
+                Check(handler.Bodies.Any(b=>b.Contains("\"races\":[]")&&!b.Contains("Corrected driver")),"deleted schedule is removed");
             }
             var settings=JsonSerializer.Deserialize<OnlinePublishingSettings>(JsonSerializer.Serialize(new OnlinePublishingSettings { CompletedRacesOnly=true,UploadLimitMb=25,UploadIntervalSeconds=600 }))!;
             Check(settings.CompletedRacesOnly && settings.UploadLimitMb==25 && settings.UploadIntervalSeconds==600,"mode, limit and cadence persisted");
