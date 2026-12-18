@@ -29,10 +29,10 @@ public partial class MainWindow
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
         node["columns"] = JsonSerializer.SerializeToNode(SpectatorColumns);
-        if (RaceDirectorElapsedSeconds(DateTimeOffset.Now) is int seconds)
+        if (SpectatorBetweenRaceCountdown)
         {
-            node["clock"] = $"-{seconds}";
-            node["clockCaption"] = "MASTER CLOCK";
+            node["clock"] = RaceDirectorDisplayClock();
+            node["clockCaption"] = "NEXT RACE IN";
         }
         if (!SpectatorRecordEligible) node["trackRecord"] = "";
         node["showOverall"] = ShowSpectatorOverall;

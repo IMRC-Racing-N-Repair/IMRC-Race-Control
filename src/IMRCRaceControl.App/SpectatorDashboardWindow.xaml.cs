@@ -92,7 +92,7 @@ public partial class SpectatorDashboardWindow : Window
         SpectatorTopLabels.Visibility = showIdentity && !string.IsNullOrEmpty(details.Round) ? Visibility.Visible : Visibility.Collapsed;
         SpectatorRaceNumberText.Visibility = showIdentity && !string.IsNullOrEmpty(details.RaceNumber) ? Visibility.Visible : Visibility.Collapsed;
         if (practice) return;
-        ClockCaptionText.Text = _raceControl.SpectatorShowsLapProgress ? "LAP PROGRESS" : "MASTER CLOCK";
+        ClockCaptionText.Text = _raceControl.SpectatorBetweenRaceCountdown ? Localization.UiLanguage.T("NEXT RACE IN") : _raceControl.SpectatorShowsLapProgress ? "LAP PROGRESS" : "MASTER CLOCK";
         MasterClockText.Text = _raceControl.SpectatorMasterClock;
         ProjectionInfoText.Text = _raceControl.SpectatorProjectionText;
     }
