@@ -124,6 +124,7 @@ public partial class MainWindow
         }
 
         _lapSpeech.Stop();
+        CancelPreRace();
         _practiceRentalAssignments.Clear();
         _practiceActive = true;
         PracticeToggleButton.Content = "STOP PRACTICE";

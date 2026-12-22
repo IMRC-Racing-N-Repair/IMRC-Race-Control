@@ -1,0 +1,86 @@
+using System.Text.Json;
+using IMRCRaceControl.Core;
+using IMRCRaceControl.Models;
+
+internal static class SeedingChecks
+{
+    public static int Run()
+    {
+        int count = 0;
+        void Check(bool ok,string message)
+        {
+            if (!ok) throw new Exception("Seeding: " + message);
+            count++;
+        }
+        var rules = new SeedingSettings { Enabled=true,Format=RaceFormat.Laps,TargetLaps=12,Capacity=2 };
+        var cls = new ClassDefinition { Id="stock",Name="Stock",Seeding=rules };
+        Check(!JsonSerializer.Deserialize<ClassDefinition>("{}")!.Seeding.Enabled,"legacy defaults");
+        Check(JsonSerializer.Deserialize<ClassDefinition>(JsonSerializer.Serialize(cls))!.Seeding == rules,"settings persist");
+        Check(cls.FormatFor(SessionType.Seeding)==RaceFormat.Laps && cls.LapsFor(SessionType.Seeding)==12 &&
+            cls.FormatFor(SessionType.Qualifying)==RaceFormat.Timed && cls.MinutesFor(SessionType.Seeding)==3,"independent format");
+        EventSessionDefinition Heat(string driver,int round,params int[] seconds)
+        {
+            var heat = SavedRoundEditor.CreatePlaceholder(cls,new(SessionType.Seeding,round),[]);
+            heat.ProgressStatus=EventSessionStatus.Completed;
+            heat.Entrants.Add(new SessionEntrant { CarNumber=1,DriverId=driver,DriverName=driver });
+            var elapsed = TimeSpan.Zero;
+            for (int i=0;i<seconds.Length;i++)
+            {
+                var time = TimeSpan.FromSeconds(seconds[i]);
+                elapsed += time;
+                heat.Laps.Add(new LapRecord(i+1,1,driver,i+1,time,elapsed,DateTimeOffset.UnixEpoch+elapsed,"test",false));
+            }
+            heat.Results.Add(new StandingRow { CarNumber=1,DriverName=driver,Laps=seconds.Length });
+            return heat;
+        }
+        var a=Heat("A",1,8,20,10,12,9);
+        var b=Heat("B",1,10,10,10,10,10);
+        var a2=Heat("A",2,9,9,9);
+        var pending=Heat("C",1,1,1,1);
+        pending.ProgressStatus=EventSessionStatus.Running;
+        var other=Heat("D",1,2,2,2);
+        other.ClassId="other";
+        var q=new EventSessionDefinition { ClassId=cls.Id,SessionType=SessionType.Qualifying };
+        List<EventSessionDefinition> all=[q,a,b,pending,other];
+        foreach (var (metric,expected) in new[] { (SeedMetric.FastestLap,8L), (SeedMetric.Consecutive2,21L),
+            (SeedMetric.Consecutive3,31L), (SeedMetric.Consecutive5,59L), (SeedMetric.LapsTime,59L), (SeedMetric.Average3,9L) })
+        {
+            var scores=SeedingResults.Rank(all,cls.Id,rules with { Metric=metric });
+            Check(scores.Count==2 && scores.Single(s=>s.DriverId=="A").Ticks==TimeSpan.TicksPerSecond*expected,metric.ToString());
+        }
+        var varied=Heat("E",1,10,40,9,11,12,8);
+        long TimeFor(SeedMetric metric,int n=4) =>
+            SeedingResults.Rank([varied],cls.Id,rules with {Metric=metric,AverageLaps=n}).Single().Ticks;
+        Check(TimeFor(SeedMetric.Average5)==TimeSpan.FromSeconds(10).Ticks,"fastest five skip the slow lap");
+        Check(TimeFor(SeedMetric.Consecutive5)==TimeSpan.FromSeconds(80).Ticks,"five consecutive include slow lap");
+        Check(TimeFor(SeedMetric.AverageBest)==TimeSpan.FromSeconds(9.5).Ticks,"custom best four");
+        Check(TimeFor(SeedMetric.AverageAll)==TimeSpan.FromSeconds(15).Ticks,"whole run average");
+        var custom=rules with { Metric=SeedMetric.AverageBest, AverageLaps=7 };
+        Check(SeedingResults.Rank([varied],cls.Id,custom).Count==0,"insufficient valid laps");
+        Check(JsonSerializer.Deserialize<SeedingSettings>(JsonSerializer.Serialize(custom))!.RankingLabel()=="Average of best 7 laps","custom count persists");
+        var broken=Heat("X",1,2,3,4,5);
+        broken.Laps.RemoveAt(1);
+        Check(SeedingResults.Rank([broken],cls.Id,rules).Count==0,"no gap bridging");
+        Check(SeedingResults.Rank([a2,a],cls.Id,rules with { Metric=SeedMetric.LapsTime })[0].Laps==5,"laps before elapsed");
+        all.Add(a2);
+        var ranked=SeedingResults.Rank(all,cls.Id,rules);
+        Check(ranked[0].DriverId=="A" && ranked[0].Rounds=="S2","best run across rounds");
+        var both=SeedingResults.Rank(all,cls.Id,rules with { CountBest=2 });
+        Check(both[0].Ticks==TimeSpan.TicksPerSecond*29 && both[0].Runs==2 && both[1].Runs==1,"best N and partial results");
+        var drivers=SeedingResults.Order([pending.Entrants[0],b.Entrants[0],a.Entrants[0]],ranked);
+        var heats=OverallQualifyingSeed.SplitHeats(drivers,2,OverallQualifyingSeed.IsRanked(QualificationOrder.SeedingResults));
+        Check(heats.Count==2 && heats[^1][0].DriverId=="A" && heats[0][1].DriverId=="C","fastest heat last, unscored included");
+        Check(OverallQualifyingSeed.BestRuns(all,cls.Id).Count==0,"exclude from qualifying");
+        var ev=new RaceDayEventDefinition { Sessions=all };
+        Check(SeriesScoring.QualifyingOrder(ev,cls.Id).Count==0 && SeriesScoring.MainOrder(ev,cls.Id).Count==0,"no series placements");
+        Check(RaceSchedule.AvailableRounds(all).Select(r=>r.Label).SequenceEqual(["S1","S2","Q1"]),"separate rounds");
+        Check(RaceReports.EventStandings(ev,cls.Id,new(SessionType.Seeding)).Sections[0].Rows[0][1]=="A","overall results report");
+        Check(RaceReports.EventStandings(ev,cls.Id,new(SessionType.Seeding,1)).Sections[0].Rows[0][1]=="B","single round report");
+        q.QualificationOrder=QualificationOrder.SeedingResults;
+        q.Entrants.Add(new SessionEntrant { DriverId="B",SeedingPosition=1,SeedRank=17 });
+        var copy=JsonSerializer.Deserialize<EventSessionDefinition>(JsonSerializer.Serialize(q))!;
+        Check(copy.Entrants[0].SeedingPosition==1 && copy.Entrants[0].SeedRank==17,"Q1 override independent from manual rank");
+        Check(RaceReports.Lineups(ev,cls.Id,new(SessionType.Qualifying,1)).Sections.Single().Rows[0][3]=="1","print edited seed");
+        return count;
+    }
+}

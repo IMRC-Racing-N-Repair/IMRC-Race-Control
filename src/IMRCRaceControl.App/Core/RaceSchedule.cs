@@ -4,7 +4,7 @@ namespace IMRCRaceControl.Core;
 
 public sealed record DashboardRoundChoice(SessionType Type, int Number)
 {
-    public string Label => $"{(Type == SessionType.Qualifying ? "Q" : Type == SessionType.Race ? "M" : "P")}{Number}";
+    public string Label => $"{(Type == SessionType.Seeding ? "S" : Type == SessionType.Qualifying ? "Q" : Type == SessionType.Race ? "M" : "P")}{Number}";
     public static DashboardRoundChoice From(EventSessionDefinition session) =>
         new(session.SessionType, session.SessionType == SessionType.Race ? session.MainLeg : session.Round);
     public bool Matches(EventSessionDefinition session) => From(session) == this;
@@ -27,7 +27,7 @@ public static class RaceSchedule
     public static List<DashboardRoundChoice> AvailableRounds(IEnumerable<EventSessionDefinition> sessions) =>
         sessions.Where(s => s.ProgressStatus != EventSessionStatus.Skipped)
             .Select(DashboardRoundChoice.From).Distinct()
-            .OrderBy(r => r.Type == SessionType.Qualifying ? 0 : r.Type == SessionType.Race ? 1 : 2)
+            .OrderBy(r => r.Type.StageOrder())
             .ThenBy(r => r.Number).ToList();
 
     public static List<EventSessionDefinition> InRound(IEnumerable<EventSessionDefinition> sessions, DashboardRoundChoice? round) =>

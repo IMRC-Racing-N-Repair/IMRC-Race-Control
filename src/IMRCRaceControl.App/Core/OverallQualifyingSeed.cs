@@ -3,12 +3,14 @@ using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl.Core;
 
-/// <summary>One best completed qualifying run per driver, ranked by laps then elapsed time.</summary>
+/// <summary>Best qualifying runs from distinct rounds, ranked by total laps then elapsed time.</summary>
 public static class OverallQualifyingSeed
 {
     public sealed record Run(string DriverId, string Name, int Laps, double Elapsed, double BestLap, int Round)
     {
-        public string LapsTime => $"{Laps} / {(Elapsed == double.MaxValue ? "—" : RaceEngine.FormatElapsed(TimeSpan.FromSeconds(Elapsed)))}";
+        public string Rounds { get; init; } = $"Q{Round}";
+        public string TotalTime => Elapsed == double.MaxValue ? "—" : RaceEngine.FormatElapsed(TimeSpan.FromSeconds(Elapsed));
+        public string LapsTime => $"{Laps} / {TotalTime}";
     }
 
     public static List<SessionEntrant> SortEntrants(IEnumerable<EventSessionDefinition> sessions,
@@ -28,7 +30,9 @@ public static class OverallQualifyingSeed
     public static List<Run> BestRuns(IEnumerable<EventSessionDefinition> sessions, string classId,
         int? beforeRound = null, int? onlyRound = null)
     {
-        return sessions
+        var source = sessions.ToList();
+        var count = onlyRound.HasValue ? 1 : CountBest(source,classId);
+        var runs = source
             .Where(s => s.SessionType == SessionType.Qualifying &&
                         string.Equals(s.ClassId, classId, StringComparison.OrdinalIgnoreCase) &&
                         s.ProgressStatus == EventSessionStatus.Completed &&
@@ -48,10 +52,28 @@ public static class OverallQualifyingSeed
                         laps.Count == 0 ? ParseSeconds(result?.BestLap) : laps.Min(l => l.LapTime.TotalSeconds),
                         session.Round);
                 }))
-            .Where(p => p.Laps > 0)
-            .GroupBy(p => p.DriverId, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.OrderByDescending(p => p.Laps)
-                .ThenBy(p => p.Elapsed).ThenBy(p => p.BestLap).ThenBy(p => p.Round).First())
+            .Where(p => p.Laps > 0);
+        return Rank(runs,count);
+    }
+
+    public static int CountBest(IEnumerable<EventSessionDefinition> sessions,string classId) =>
+        Math.Clamp(sessions.FirstOrDefault(s => s.SessionType == SessionType.Qualifying &&
+            string.Equals(s.ClassId,classId,StringComparison.OrdinalIgnoreCase))?.QualifyingCountBest ?? 1,1,99);
+
+    public static List<Run> Rank(IEnumerable<Run> runs,int count)
+    {
+        count = Math.Clamp(count,1,99);
+        return runs.GroupBy(p => p.DriverId, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var best = g.OrderByDescending(p => p.Laps).ThenBy(p => p.Elapsed)
+                    .ThenBy(p => p.BestLap).ThenBy(p => p.Round).DistinctBy(p => p.Round).Take(count).ToList();
+                if (best.Count == 1) return best[0];
+                var elapsed = best.Any(r => r.Elapsed == double.MaxValue) ? double.MaxValue :
+                    best.Sum(r => Math.Round(r.Elapsed, 6, MidpointRounding.AwayFromZero));
+                return best[0] with { Laps = best.Sum(r => r.Laps), Elapsed = elapsed == double.MaxValue ? elapsed : Math.Round(elapsed,6),
+                    BestLap = best.Min(r => r.BestLap), Rounds = string.Join("+",best.OrderBy(r => r.Round).Select(r => $"Q{r.Round}")) };
+            })
             .OrderByDescending(p => p.Laps).ThenBy(p => p.Elapsed)
             .ThenBy(p => p.BestLap).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.DriverId, StringComparer.OrdinalIgnoreCase).ToList();
@@ -71,7 +93,7 @@ public static class OverallQualifyingSeed
     }
 
     public static bool IsRanked(QualificationOrder order) =>
-        order is QualificationOrder.Ranked or QualificationOrder.PreviousRound or QualificationOrder.OverallRoundResults;
+        order is QualificationOrder.SeedingResults or QualificationOrder.Ranked or QualificationOrder.PreviousRound or QualificationOrder.OverallRoundResults;
 
     // Slowest group runs first, but the fastest driver in every group is car 1.
     // Random/manual modes preserve their original order.

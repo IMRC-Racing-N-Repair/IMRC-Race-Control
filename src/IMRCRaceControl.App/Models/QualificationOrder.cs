@@ -6,13 +6,15 @@ public enum QualificationOrder
     Ranked,
     PreviousRound,
     Manual,
-    OverallRoundResults
+    OverallRoundResults,
+    SeedingResults
 }
 
 public static class QualificationOrderExtensions
 {
     public static string ToDisplay(this QualificationOrder order) => order switch
     {
+        QualificationOrder.SeedingResults => "Seeding Results",
         QualificationOrder.Random => "Random",
         QualificationOrder.Ranked => "Ranked",
         QualificationOrder.OverallRoundResults => "Overall Results",
@@ -26,6 +28,8 @@ public static class QualificationOrderExtensions
 
     public static QualificationOrder FromDisplay(string value)
     {
+        if (string.Equals(value, "Seeding Results", StringComparison.OrdinalIgnoreCase))
+            return QualificationOrder.SeedingResults;
         if (string.Equals(value, "Overall Results", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(value, "Overall Round Results", StringComparison.OrdinalIgnoreCase))
             return QualificationOrder.OverallRoundResults;

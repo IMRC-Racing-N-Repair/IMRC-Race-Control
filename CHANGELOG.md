@@ -2,6 +2,11 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.27
+- Choose how many qualifying rounds to combine per class. Rank each driver by total laps and time from their best distinct rounds for overall standings, TQ and main lineups.
+- Add adjustable pre-race messages, driver roll calls, a warm-up cue and final countdown. Start from the dashboard or use this sequence between heats, with optional automatic start after check-in.
+- Add optional seeding by class, nine ranking methods including consecutive laps and adjustable fastest-lap averages and editable Q1 lineups based on completed seeding rounds.
+
 ## 0.17.26
 - Race Director: show an actual M:SS inter-race countdown (configured 0:15–10:00), add compact +5/+15 second controls active only during the countdown, and preload the next race at 15 seconds remaining. Optional auto-start at zero retains normal race validation/check-in safeguards; off by default. Add configurable inter-race announcements (initial time and default 120/60/30/15/10/5-second milestones), using the saved voice/rate/volume, cancelling obsolete prompts on extension or race changes.
 - Publish race line-ups in the actual Race Control queue order, including driver changes, moved races and removed heats. Schedule edits request the next automatic website snapshot; unchanged active event snapshots are deduplicated after the first successful upload while live timing heartbeats continue. Results-only mode now sends compact line-ups automatically, without live lap timing. Track records also check for changes immediately after saved edits/imports, retries respect backoff, and unchanged records send no data.

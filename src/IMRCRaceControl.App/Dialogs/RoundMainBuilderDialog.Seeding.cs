@@ -25,13 +25,23 @@ public partial class RoundMainBuilderDialog
             var overall = qualifying ? plan.QualificationOrder == QualificationOrder.OverallRoundResults
                 : plan.MainSortOrder == MainSortOrder.OverallRoundResults;
             var previous = qualifying && plan.QualificationOrder == QualificationOrder.PreviousRound;
-            if (overall || previous)
+            if (qualifying && plan.QualificationOrder == QualificationOrder.SeedingResults)
+            {
+                header = "Q1 SEED";
+                format = e => e.SeedingPosition?.ToString() ?? "—";
+            }
+            else if (plan.SessionType == SessionType.Seeding)
+            {
+                header = "RANK";
+                if (plan.QualificationOrder != QualificationOrder.Ranked) format = _ => "—";
+            }
+            else if (overall || previous)
             {
                 var results = OverallQualifyingSeed.BestRuns(PreviewSessions, plan.ClassId,
                     qualifying ? plan.Round : null, previous ? plan.Round - 1 : null)
                     .ToDictionary(r => r.DriverId, StringComparer.OrdinalIgnoreCase);
                 header = previous ? $"Q{plan.Round - 1} LAPS/TIME" : "OVERALL LAPS/TIME";
-                format = e => results.TryGetValue(e.DriverId, out var run) ? $"{run.LapsTime} (Q{run.Round})" : "—";
+                format = e => results.TryGetValue(e.DriverId, out var run) ? $"{run.LapsTime} ({run.Rounds})" : "—";
             }
             else if (!qualifying && plan.MainSortOrder == MainSortOrder.QualifyingRank)
             {

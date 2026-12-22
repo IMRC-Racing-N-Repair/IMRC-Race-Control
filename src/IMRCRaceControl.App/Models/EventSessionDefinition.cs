@@ -14,7 +14,9 @@ public sealed class EventSessionDefinition
     public string ClassId { get; set; } = string.Empty;
     public string ClassName { get; set; } = string.Empty;
     public SessionType SessionType { get; set; } = SessionType.Qualifying;
+    public SeedingSettings? SeedingRules { get; set; }
     public StartStyle StartStyle { get; set; } = StartStyle.IndividualCrossing;
+    public int QualifyingCountBest { get; set; } = 1;
     public RaceFormat RaceFormat { get; set; } = global::IMRCRaceControl.Models.RaceFormat.Timed;
     public double? RaceMinutesOverride { get; set; }
     public double? MinimumLapSecondsOverride { get; set; }
@@ -61,17 +63,17 @@ public sealed class EventSessionDefinition
         : "—";
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public int ScheduleStageOrder => SessionType == SessionType.Qualifying ? 0 : SessionType == SessionType.Race ? 1 : 2;
+    public int ScheduleStageOrder => SessionType.StageOrder();
     [System.Text.Json.Serialization.JsonIgnore]
     public int ScheduleRoundOrder => SessionType == SessionType.Race ? MainLeg : Round;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string RoundGroupHeading => SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}"
+    public string RoundGroupHeading => SessionType == SessionType.Seeding ? $"SEEDING ROUND {Round}" : SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}"
         : SessionType == SessionType.Race ? $"MAIN ROUND {MainLeg}" : $"PRACTICE ROUND {Round}";
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsAlternateRoundBand => ScheduleRoundOrder % 2 == 0;
 
-    public string RoundLabel => SessionType == SessionType.Qualifying ? $"Q{Round}"
+    public string RoundLabel => SessionType == SessionType.Seeding ? $"S{Round}" : SessionType == SessionType.Qualifying ? $"Q{Round}"
         : SessionType == SessionType.Race ? $"M{MainLeg}" : $"P{Round}";
 
     public string DashboardDisplay =>

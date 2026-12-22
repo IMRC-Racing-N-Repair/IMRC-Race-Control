@@ -5,7 +5,7 @@ using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Dialogs;
 public partial class RoundMainBuilderDialog
 {
-    private sealed record SavedRoundChoice(int Round, string Label, int? MainLeg = null); // -1 all, 0 mains
+    private sealed record SavedRoundChoice(int Round, string Label, int? MainLeg = null, SessionType Stage = SessionType.Qualifying); // -1 all, 0 mains
     private bool _loadingSavedFilters;
     private bool _browsingSavedLineups;
     private string? _lineupSnapshot;
@@ -16,6 +16,8 @@ public partial class RoundMainBuilderDialog
     {
         _loadingSavedFilters = true;
         var rounds = new List<SavedRoundChoice> { new(-1,"ALL ROUNDS / MAINS") };
+        rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.Seeding).Select(s=>s.Round).Distinct().Order()
+            .Select(n=>new SavedRoundChoice(n,$"Seeding round {n}",Stage:SessionType.Seeding)));
         rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.Qualifying).Select(s=>s.Round).Distinct().Order().Select(n=>new SavedRoundChoice(n,$"Qualifying round {n}")));
         if (PreviewSessions.Any(s=>s.SessionType==SessionType.Race)) rounds.Add(new(0,"Mains"));
         rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.Race).Select(s=>s.MainLeg).Distinct().Order().Select(n=>new SavedRoundChoice(0,$"Mains round {n}",n)));
@@ -28,7 +30,7 @@ public partial class RoundMainBuilderDialog
     private void SyncSavedFilters(SavedSessionRow row)
     {
         _loadingSavedFilters = true;
-        SavedRoundFilter.SelectedItem = ((IEnumerable<SavedRoundChoice>)SavedRoundFilter.ItemsSource).FirstOrDefault(r=>r.Round==(row.SessionType==SessionType.Race ? 0 : row.Round));
+        SavedRoundFilter.SelectedItem = ((IEnumerable<SavedRoundChoice>)SavedRoundFilter.ItemsSource).FirstOrDefault(r=>r.Round==(row.SessionType==SessionType.Race ? 0 : row.Round) && (r.Round==0 || r.Stage==row.SessionType));
         SavedClassFilter.SelectedItem = ((IEnumerable<ClassChoice>)SavedClassFilter.ItemsSource).FirstOrDefault(c=>c.ClassId==row.ClassId);
         _priorSavedRound = SavedRoundFilter.SelectedItem as SavedRoundChoice;
         _priorSavedClass = SavedClassFilter.SelectedItem as ClassChoice;
@@ -47,8 +49,8 @@ public partial class RoundMainBuilderDialog
     {
         var round=SavedRoundFilter.SelectedItem as SavedRoundChoice;
         var cls=SavedClassFilter.SelectedItem as ClassChoice;
-        var sessions=PreviewSessions.Where(s=>s.SessionType is SessionType.Qualifying or SessionType.Race)
-            .Where(s=>round is null || round.Round==-1 || round.Round==0 && s.SessionType==SessionType.Race || round.Round>0 && s.SessionType==SessionType.Qualifying && s.Round==round.Round)
+        var sessions=PreviewSessions.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
+            .Where(s=>round is null || round.Round==-1 || round.Round==0 && s.SessionType==SessionType.Race || round.Round>0 && s.SessionType==round.Stage && s.Round==round.Round)
             .Where(s=>round?.MainLeg is null || s.MainLeg==round.MainLeg)
             .Where(s=>cls is null || cls.AllClasses || s.ClassId==cls.ClassId).OrderBy(s=>s.QueueOrder).ToList();
         _overviewEditing = true;

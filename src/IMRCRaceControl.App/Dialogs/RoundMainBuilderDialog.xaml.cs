@@ -10,6 +10,7 @@ public partial class RoundMainBuilderDialog : Window
 {
     private enum BuildMode
     {
+        Seeding,
         QualifyingRound,
         Mains
     }
@@ -44,8 +45,8 @@ public partial class RoundMainBuilderDialog : Window
         public string SortDisplay { get; init; } = string.Empty;
         public string DriverSummary { get; init; } = string.Empty;
 
-        public string TypeDisplay => SessionType == SessionType.Qualifying ? "QUAL" : "MAIN";
-        public string RoundDisplay => SessionType == SessionType.Qualifying ? $"Q{Round}" : "—";
+        public string TypeDisplay => SessionType == SessionType.Seeding ? "SEED" : SessionType == SessionType.Qualifying ? "QUAL" : "MAIN";
+        public string RoundDisplay => SessionType == SessionType.Seeding ? $"S{Round}" : SessionType == SessionType.Qualifying ? $"Q{Round}" : "—";
     }
 
     public sealed class HeatPlan
@@ -61,7 +62,8 @@ public partial class RoundMainBuilderDialog : Window
         public bool IsLocked { get; init; }
         public string EditStatus => IsLocked ? "READ ONLY — Restart this race on the dashboard to change its lineup." : "EDITABLE";
         public string StatusDisplay { get; init; } = "PLANNED";
-        public string RoundGroup => SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}" : "MAINS";
+        public string RoundCode => $"{(SessionType == SessionType.Seeding ? "S" : "Q")}{Round}";
+        public string RoundGroup => SessionType == SessionType.Seeding ? $"SEEDING ROUND {Round}" : SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}" : "MAINS";
         public int Order { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public int RaceNumber { get; set; }
@@ -78,7 +80,7 @@ public partial class RoundMainBuilderDialog : Window
         public SessionType SessionType { get; init; }
         public int Round { get; init; }
         public StartStyle StartStyle { get; init; }
-        public QualificationOrder QualificationOrder { get; init; }
+        public QualificationOrder QualificationOrder { get; set; }
         public MainSortOrder MainSortOrder { get; init; } = global::IMRCRaceControl.Models.MainSortOrder.QualifyingRank;
         public RaceFormat RaceFormat { get; init; } = RaceFormat.Timed;
         public int TargetLaps { get; init; } = 50;
@@ -153,6 +155,7 @@ public partial class RoundMainBuilderDialog : Window
             ModeCombo.ItemsSource = new[]
             {
                 new Choice<BuildMode>(BuildMode.QualifyingRound, "Qualifying round"),
+                new Choice<BuildMode>(BuildMode.Seeding, "Seeding round"),
                 new Choice<BuildMode>(BuildMode.Mains, "Mains")
             };
             ModeCombo.DisplayMemberPath = nameof(Choice<BuildMode>.Label);
@@ -226,6 +229,14 @@ public partial class RoundMainBuilderDialog : Window
     private BuildMode CurrentMode =>
         ModeCombo.SelectedValue is BuildMode mode ? mode : BuildMode.QualifyingRound;
 
+    private static SessionType Stage(BuildMode mode) => mode switch
+    {
+        BuildMode.Seeding => SessionType.Seeding,
+        BuildMode.Mains => SessionType.Race,
+        _ => SessionType.Qualifying
+    };
+    private SessionType CurrentStage => Stage(CurrentMode);
+
     private QualificationOrder CurrentQualSort =>
         SortCombo.SelectedValue is QualificationOrder sort ? sort : QualificationOrderExtensions.DefaultForRound(CurrentRound());
 
@@ -272,6 +283,8 @@ public partial class RoundMainBuilderDialog : Window
                 .Select(id => _classes.FirstOrDefault(c => c.Id == id))
                 .Where(c => c is not null)
                 .Cast<ClassDefinition>()
+                .Where(c => CurrentMode != BuildMode.Seeding || c.Seeding.Enabled && CurrentRound() <= c.Seeding.Rounds && BuildEntrants(c.Id).Count > 0 &&
+                    !PreviewSessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Seeding && s.Round == CurrentRound()))
                 .ToList();
 
         var cls = _classes.FirstOrDefault(c => c.Id == selected.ClassId);
@@ -332,7 +345,7 @@ public partial class RoundMainBuilderDialog : Window
         _editingExistingScope = false;
 
         if (ReferenceEquals(sender, ClassCombo) &&
-            CurrentMode == BuildMode.QualifyingRound)
+            CurrentMode != BuildMode.Mains)
         {
             ApplyAutomaticNextRound();
         }
@@ -422,8 +435,8 @@ public partial class RoundMainBuilderDialog : Window
         _loadingOptions = true;
         try
         {
-            var targetMode = saved.SessionType == SessionType.Qualifying
-                ? BuildMode.QualifyingRound
+            var targetMode = saved.SessionType == SessionType.Seeding ? BuildMode.Seeding
+                : saved.SessionType == SessionType.Qualifying ? BuildMode.QualifyingRound
                 : BuildMode.Mains;
             ModeCombo.SelectedValue = targetMode;
             ConfigureSortOptions(targetMode);
@@ -432,7 +445,7 @@ public partial class RoundMainBuilderDialog : Window
                 ClassCombo.SelectedItem = classChoice;
 
             var source = PreviewSessions.FirstOrDefault(s => s.Id == saved.SessionId);
-            if (saved.SessionType == SessionType.Qualifying)
+            if (saved.SessionType != SessionType.Race)
             {
                 RoundText.Text = saved.Round.ToString();
                 if (source is not null)
@@ -658,7 +671,7 @@ public partial class RoundMainBuilderDialog : Window
 
     private void ApplyAutomaticNextRound()
     {
-        if (CurrentMode != BuildMode.QualifyingRound)
+        if (CurrentMode == BuildMode.Mains)
             return;
 
         var classIds = SelectedClasses()
@@ -666,7 +679,7 @@ public partial class RoundMainBuilderDialog : Window
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var highestSavedRound = PreviewSessions
-            .Where(s => s.SessionType == SessionType.Qualifying &&
+            .Where(s => s.SessionType == CurrentStage &&
                         classIds.Contains(s.ClassId))
             .Select(s => s.Round)
             .DefaultIfEmpty(0)
@@ -682,14 +695,19 @@ public partial class RoundMainBuilderDialog : Window
 
     private void UpdateNextRoundGuidance()
     {
-        if (CurrentMode != BuildMode.QualifyingRound)
+        if (CurrentMode == BuildMode.Mains)
             return;
 
         var round = CurrentRound();
+        if (CurrentMode == BuildMode.Seeding)
+        {
+            BuilderStatusText.Text = "Seeding rounds use the format and ranking method in each class.";
+            return;
+        }
         if (round <= 1)
         {
             BuilderStatusText.Text =
-                "Q1 defaults to Random. Later rounds default to Overall Results.";
+                "Q1 can use completed seeding results. Later rounds default to Overall Results.";
             return;
         }
 
@@ -723,7 +741,7 @@ public partial class RoundMainBuilderDialog : Window
 
         foreach (var session in PreviewSessions
                      .OrderBy(s => s.QueueOrder > 0 ? s.QueueOrder : int.MaxValue)
-                     .ThenBy(s => s.SessionType == SessionType.Qualifying ? 0 : 1)
+                     .ThenBy(s => s.ScheduleStageOrder)
                      .ThenBy(s => s.Round)
                      .ThenBy(s => EventClassOrder(s.ClassId))
                      .ThenBy(s => s.SessionType == SessionType.Race ? -s.Heat : s.Heat)
@@ -741,7 +759,7 @@ public partial class RoundMainBuilderDialog : Window
                 RaceNumber = session.RaceNumber,
                 Status = session.StatusDisplay,
                 RacerCount = session.RacerCount,
-                SortDisplay = session.SessionType == SessionType.Qualifying
+                SortDisplay = session.SessionType != SessionType.Race
                     ? (session.QualificationOrder == QualificationOrder.PreviousRound
                         ? "Previous Results"
                         : session.QualificationOrderDisplay)
@@ -755,11 +773,11 @@ public partial class RoundMainBuilderDialog : Window
 
     private string BuildCompactSessionDisplay(EventSessionDefinition session)
     {
-        if (session.SessionType == SessionType.Qualifying)
+        if (session.SessionType != SessionType.Race)
         {
             var heats = PreviewSessions
                 .Where(s =>
-                    s.SessionType == SessionType.Qualifying &&
+                    s.SessionType == session.SessionType &&
                     string.Equals(s.ClassId, session.ClassId, StringComparison.OrdinalIgnoreCase) &&
                     s.Round == session.Round)
                 .OrderBy(s => s.Heat)
@@ -767,12 +785,12 @@ public partial class RoundMainBuilderDialog : Window
                 .ToList();
 
             if (heats.Count <= 1)
-                return "Qual";
+                return session.RoundLabel;
 
             var heatIndex = heats.FindIndex(s =>
                 string.Equals(s.Id, session.Id, StringComparison.OrdinalIgnoreCase));
 
-            return $"Qual • Heat {Math.Max(1, heatIndex + 1)}/{heats.Count}";
+            return $"{session.RoundLabel} • Heat {Math.Max(1, heatIndex + 1)}/{heats.Count}";
         }
 
         var mainLabel = MainLetter(Math.Max(0, session.Heat - 1));
@@ -831,7 +849,7 @@ public partial class RoundMainBuilderDialog : Window
         }
 
         var round = CurrentRound();
-        if (CurrentMode == BuildMode.QualifyingRound && (round < 1 || round > 99))
+        if (CurrentMode != BuildMode.Mains && (round < 1 || round > 99))
         {
             BuilderStatusText.Text = "Round must be from 1 to 99.";
             return;
@@ -852,7 +870,7 @@ public partial class RoundMainBuilderDialog : Window
             else
             {
                 BuilderStatusText.Text =
-                    $"Previewing Q{round}: {HeatPlans.Count} heat(s). Existing saved/ran races remain listed below.";
+                    $"Previewing {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Existing saved/ran races remain listed below.";
             }
 
             return;
@@ -864,8 +882,8 @@ public partial class RoundMainBuilderDialog : Window
 
         var existing = PreviewSessions
             .Where(s => classIds.Contains(s.ClassId) &&
-                        ((CurrentMode == BuildMode.QualifyingRound &&
-                          s.SessionType == SessionType.Qualifying &&
+                        ((CurrentMode != BuildMode.Mains &&
+                          s.SessionType == CurrentStage &&
                           s.Round == round) ||
                          (CurrentMode == BuildMode.Mains &&
                           s.SessionType == SessionType.Race)))
@@ -895,8 +913,8 @@ public partial class RoundMainBuilderDialog : Window
 
         SaveButton.IsEnabled = true;
         BuilderStatusText.Text =
-            CurrentMode == BuildMode.QualifyingRound
-                ? $"Editing saved Q{round}. Add/remove racers or adjust lineups, then SAVE CHANGES. Completed heats stay locked."
+            CurrentMode != BuildMode.Mains
+                ? $"Editing saved {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}. Add/remove racers or adjust lineups, then SAVE CHANGES. Completed heats stay locked."
                 : $"Editing {existing.Count} saved main race(s). SAVE CHANGES updates this class; completed mains stay locked.";
     }
 
@@ -962,7 +980,7 @@ public partial class RoundMainBuilderDialog : Window
                 throw new InvalidOperationException("Add and select at least one event class.");
 
             var round = CurrentRound();
-            if (CurrentMode == BuildMode.QualifyingRound && (round < 1 || round > 99))
+            if (CurrentMode != BuildMode.Mains && (round < 1 || round > 99))
                 throw new InvalidOperationException("Round must be from 1 to 99.");
 
             if (!force && HeatPlans.Count > 0)
@@ -975,17 +993,20 @@ public partial class RoundMainBuilderDialog : Window
                 if (entrants.Count == 0)
                     continue;
 
-                if (CurrentMode == BuildMode.QualifyingRound)
+                var order = CurrentQualSort;
+                if (CurrentMode != BuildMode.Mains)
                 {
-                    entrants = SortQualifying(cls.Id, entrants, round, CurrentQualSort);
+                    if (order == QualificationOrder.SeedingResults && !_reviewedSeeds.ContainsKey(cls.Id))
+                        order = QualificationOrder.Random;
+                    entrants = SortQualifying(cls.Id, entrants, round, order);
                 }
                 else
                     entrants = SortForMains(cls.Id, entrants, CurrentMainSort);
 
-                if (CurrentMode == BuildMode.QualifyingRound)
+                if (CurrentMode != BuildMode.Mains)
                 {
-                    foreach (var heat in OverallQualifyingSeed.SplitHeats(entrants, cls.MaxRacersPerHeat,
-                                 OverallQualifyingSeed.IsRanked(CurrentQualSort)))
+                    foreach (var heat in OverallQualifyingSeed.SplitHeats(entrants, CurrentMode == BuildMode.Seeding ? cls.Seeding.Capacity : cls.MaxRacersPerHeat,
+                                 OverallQualifyingSeed.IsRanked(order)))
                     {
                         var group = heat.Select(CloneEntrant).ToList();
                         Renumber(group);
@@ -995,12 +1016,12 @@ public partial class RoundMainBuilderDialog : Window
                             Order = HeatPlans.Count + 1,
                             ClassId = cls.Id,
                             ClassName = cls.Name,
-                            SessionType = SessionType.Qualifying,
+                            SessionType = CurrentStage,
                             Round = round,
                             StartStyle = cls.QualStartStyle,
-                            QualificationOrder = CurrentQualSort,
-                            RaceFormat = cls.FormatFor(SessionType.Qualifying),
-                            TargetLaps = cls.LapsFor(SessionType.Qualifying)
+                            QualificationOrder = order,
+                            RaceFormat = cls.FormatFor(CurrentStage),
+                            TargetLaps = cls.LapsFor(CurrentStage)
                         };
 
                         foreach (var entrant in group)
@@ -1028,8 +1049,8 @@ public partial class RoundMainBuilderDialog : Window
             SaveButton.IsEnabled = HasPendingEdits;
             BuilderStatusText.Text = HeatPlans.Count == 0
                 ? "No drivers are checked into the selected class scope."
-                : CurrentMode == BuildMode.QualifyingRound
-                    ? $"Generated Q{round}: {HeatPlans.Count} heat(s). Earlier qualifying rounds remain saved and are shown above."
+                : CurrentMode != BuildMode.Mains
+                    ? $"Generated {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Earlier rounds remain saved."
                     : $"Generated {HeatPlans.Count} main race(s), automatically ordered from the lowest main up to A Main. Select any main below to change RUNS / COUNT BEST.";
         }
         catch (Exception ex)
@@ -1268,6 +1289,7 @@ public partial class RoundMainBuilderDialog : Window
     {
         return order switch
         {
+            QualificationOrder.SeedingResults => _reviewedSeeds[classId],
             QualificationOrder.Random => entrants.OrderBy(_ => Random.Shared.Next()).ToList(),
             QualificationOrder.Ranked => entrants
                 .OrderBy(e => e.SeedRank <= 0 ? int.MaxValue : e.SeedRank)
@@ -1352,6 +1374,8 @@ public partial class RoundMainBuilderDialog : Window
 
     private List<string> GetCurrentQualifyingRankOrder(string classId)
     {
+        if (OverallQualifyingSeed.CountBest(PreviewSessions,classId) > 1)
+            return OverallQualifyingSeed.BestRunOrder(PreviewSessions,classId);
         var completed = PreviewSessions
             .Where(s =>
                 s.SessionType == SessionType.Qualifying &&
@@ -1487,6 +1511,8 @@ public partial class RoundMainBuilderDialog : Window
         var reorderEnabled=selected is {IsLocked:false,IsCombinedHeader:false,IsCombinedChild:false};
         HeatUpButton.IsEnabled=HeatDownButton.IsEnabled=reorderEnabled;
         AddHeatButton.IsEnabled=RemoveHeatButton.IsEnabled=structureEnabled;
+        ReseedButton.Visibility = structureEnabled && selected is { SessionType: SessionType.Qualifying, Round: 1 } &&
+            _classes.Any(c => c.Id == selected.ClassId && c.Seeding.Enabled) ? Visibility.Visible : Visibility.Collapsed;
         AutoSortMainsButton.IsEnabled = structureEnabled;
         MainSeriesSettingsPanel.IsEnabled = structureEnabled;
         SaveButton.IsEnabled = HasPendingEdits || !_browsingSavedLineups && (selected is {IsLocked:false} || HeatPlans.Count==0 && _editingExistingScope);
@@ -1774,13 +1800,13 @@ public partial class RoundMainBuilderDialog : Window
             Order = HeatPlans.Count + 1,
             ClassId = cls.Id,
             ClassName = cls.Name,
-            SessionType = CurrentMode == BuildMode.QualifyingRound ? SessionType.Qualifying : SessionType.Race,
-            Round = CurrentMode == BuildMode.QualifyingRound ? CurrentRound() : 1,
-            StartStyle = CurrentMode == BuildMode.QualifyingRound ? cls.QualStartStyle : cls.RaceStartStyle,
-            QualificationOrder = CurrentMode == BuildMode.QualifyingRound ? CurrentQualSort : QualificationOrder.Ranked,
+            SessionType = CurrentStage,
+            Round = CurrentMode != BuildMode.Mains ? CurrentRound() : 1,
+            StartStyle = CurrentMode != BuildMode.Mains ? cls.QualStartStyle : cls.RaceStartStyle,
+            QualificationOrder = CurrentMode != BuildMode.Mains ? CurrentQualSort : QualificationOrder.Ranked,
             MainSortOrder = CurrentMode == BuildMode.Mains ? CurrentMainSort : MainSortOrder.QualifyingRank,
-            RaceFormat = cls.FormatFor(CurrentMode == BuildMode.QualifyingRound ? SessionType.Qualifying : SessionType.Race),
-            TargetLaps = cls.LapsFor(CurrentMode == BuildMode.QualifyingRound ? SessionType.Qualifying : SessionType.Race),
+            RaceFormat = cls.FormatFor(CurrentStage),
+            TargetLaps = cls.LapsFor(CurrentStage),
             MainOrder = CurrentMode == BuildMode.Mains
                 ? HeatPlans.Where(h => h.ClassId == cls.Id && h.SessionType == SessionType.Race)
                     .Select(h => h.MainOrder)
@@ -1912,10 +1938,10 @@ public partial class RoundMainBuilderDialog : Window
         var conflicts = ConsecutiveRaceDetector.Find(sorted);
         if (conflicts.Count == 0) return true;
         var selectedRound=SavedRoundFilter.SelectedItem as SavedRoundChoice;
-        var rounds=sorted.Where(s=>s.SessionType is SessionType.Qualifying or SessionType.Race)
+        var rounds=sorted.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
             .Select(DashboardRoundChoice.From).Distinct()
             .Where(r=>selectedRound is null || selectedRound.Round<0 ||
-                (selectedRound.Round>0 && r.Type==SessionType.Qualifying && r.Number==selectedRound.Round) ||
+                (selectedRound.Round>0 && r.Type==selectedRound.Stage && r.Number==selectedRound.Round) ||
                 (selectedRound.Round==0 && r.Type==SessionType.Race && (selectedRound.MainLeg is null || selectedRound.MainLeg==r.Number)))
             .ToList();
         var suggestions = rounds.SelectMany(round=>RaceOrderAssistant.Find(sorted,round))
@@ -2003,6 +2029,9 @@ public partial class RoundMainBuilderDialog : Window
                 ClassId = plan.ClassId,
                 ClassName = plan.ClassName,
                 SessionType = plan.SessionType,
+                QualifyingCountBest = plan.SessionType == SessionType.Qualifying
+                    ? original?.QualifyingCountBest ?? _classes.First(c => c.Id == plan.ClassId).QualifyingCountBest : 1,
+                SeedingRules = plan.SessionType == SessionType.Seeding ? original?.SeedingRules ?? _classes.First(c => c.Id == plan.ClassId).Seeding : null,
                 StartStyle = plan.StartStyle,
                 RaceFormat = plan.RaceFormat,
                 TargetLaps = plan.TargetLaps,
@@ -2047,7 +2076,7 @@ public partial class RoundMainBuilderDialog : Window
 
         // Completed heats retain their saved heat numbers and results.
         var inRound = HeatPlans
-            .Where(h => h.ClassId == plan.ClassId && h.Round == plan.Round && h.SessionType == SessionType.Qualifying)
+            .Where(h => h.ClassId == plan.ClassId && h.Round == plan.Round && h.SessionType == plan.SessionType)
             .OrderBy(h => h.Order).ToList();
         var reserved = inRound.Where(h => h.IsLocked)
             .Select(h => PreviewSessions.FirstOrDefault(s => s.Id == h.SourceSessionId)?.Heat ?? 0)
@@ -2070,10 +2099,9 @@ public partial class RoundMainBuilderDialog : Window
 
     private void RenameClassPlans(string classId)
     {
-        foreach (var roundGroup in HeatPlans.Where(h => h.ClassId == classId && h.SessionType == SessionType.Qualifying).GroupBy(h => h.Round))
+        foreach (var roundGroup in HeatPlans.Where(h => h.ClassId == classId && h.SessionType != SessionType.Race).GroupBy(h => (h.SessionType, h.Round)))
         {
         var qualifying = roundGroup
-            .Where(h => h.ClassId == classId && h.SessionType == SessionType.Qualifying)
             .OrderBy(h => h.Order)
             .ToList();
 
@@ -2083,9 +2111,9 @@ public partial class RoundMainBuilderDialog : Window
             if (plan.IsLocked) continue;
             var heatNumber = GetHeatIndex(plan);
             plan.Name = qualifying.Count == 1
-                ? $"{plan.ClassName} Q{plan.Round}"
-                : $"{plan.ClassName} Q{plan.Round} Heat {heatNumber}";
-            plan.SessionDisplay = $"Q{plan.Round} • Heat {heatNumber}/{qualifying.Count}";
+                ? $"{plan.ClassName} {plan.RoundCode}"
+                : $"{plan.ClassName} {plan.RoundCode} Heat {heatNumber}";
+            plan.SessionDisplay = $"{plan.RoundCode} • Heat {heatNumber}/{qualifying.Count}";
         }
 
         }
@@ -2162,6 +2190,7 @@ public partial class RoundMainBuilderDialog : Window
         DriverName = source.DriverName,
         Nickname = source.Nickname,
         TransponderId = source.TransponderId,
+        SeedingPosition = source.SeedingPosition,
         SeedRank = source.SeedRank
     };
 

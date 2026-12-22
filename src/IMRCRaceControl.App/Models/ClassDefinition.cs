@@ -7,14 +7,16 @@ public sealed class ClassDefinition
     private string _printColor = ClassPrintColors.Choices[0].Hex;
     public string PrintColor { get => _printColor; set => _printColor = ClassPrintColors.Safe(value); }
 
+    public int QualifyingCountBest { get; set; } = 1;
     public RaceFormat RaceFormat { get; set; } = global::IMRCRaceControl.Models.RaceFormat.Timed;
     // Null preserves the shared format used by older databases.
     public RaceFormat? MainRaceFormat { get; set; }
     public double? MainRaceMinutes { get; set; }
     public int? MainTargetLaps { get; set; }
-    public double MinutesFor(SessionType type) => type == SessionType.Race ? MainRaceMinutes ?? RaceMinutes : RaceMinutes;
-    public int LapsFor(SessionType type) => type == SessionType.Race ? MainTargetLaps ?? TargetLaps : TargetLaps;
-    public RaceFormat FormatFor(SessionType type) => type == SessionType.Race ? MainRaceFormat ?? RaceFormat : RaceFormat;
+    public SeedingSettings Seeding { get; set; } = new();
+    public double MinutesFor(SessionType type) => type == SessionType.Seeding ? Seeding.Minutes : type == SessionType.Race ? MainRaceMinutes ?? RaceMinutes : RaceMinutes;
+    public int LapsFor(SessionType type) => type == SessionType.Seeding ? Seeding.TargetLaps : type == SessionType.Race ? MainTargetLaps ?? TargetLaps : TargetLaps;
+    public RaceFormat FormatFor(SessionType type) => type == SessionType.Seeding ? Seeding.Format : type == SessionType.Race ? MainRaceFormat ?? RaceFormat : RaceFormat;
     public string MainRaceFormatDisplay => FormatFor(SessionType.Race).ToDisplay();
     public double RaceMinutes { get; set; } = 5;
     public int TargetLaps { get; set; } = 50;

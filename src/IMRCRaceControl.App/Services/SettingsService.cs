@@ -593,6 +593,7 @@ public sealed class SettingsService
         settings.EndToneFile ??= string.Empty;
         settings.PassingToneFile ??= string.Empty;
 
+        if (settings.PreRace is null || settings.PreRace.Error() != null) settings.PreRace = new();
         settings.AutoAdvanceRaceSeconds = Math.Clamp(settings.AutoAdvanceRaceSeconds, 15, 600);
         settings.RaceFinishGraceSeconds = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
         settings.DashboardVisibleColumns ??= [];
@@ -715,7 +716,7 @@ public sealed class SettingsService
                 .ToDictionary(x => x.id, x => x.index, StringComparer.OrdinalIgnoreCase);
 
             var orderedSessions = ev.Sessions
-                .OrderBy(s => s.SessionType == SessionType.Qualifying ? 0 : s.SessionType == SessionType.Race ? 1 : 2)
+                .OrderBy(s => s.SessionType.StageOrder())
                 .ThenBy(s => s.SessionType == SessionType.Race ? -s.Heat : s.Round)
                 .ThenBy(s => classOrder.TryGetValue(s.ClassId, out var index) ? index : int.MaxValue)
                 .ThenBy(s => s.SessionType == SessionType.Race ? s.MainLeg : s.Heat)

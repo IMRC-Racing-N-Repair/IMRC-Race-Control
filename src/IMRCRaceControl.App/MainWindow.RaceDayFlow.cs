@@ -89,7 +89,7 @@ public partial class MainWindow
         }
 
         var ordered = sessions
-            .OrderBy(s => s.SessionType == SessionType.Qualifying ? 0 : s.SessionType == SessionType.Race ? 1 : 2)
+            .OrderBy(s => s.SessionType.StageOrder())
             .ThenBy(s => s.SessionType == SessionType.Race ? -s.Heat : s.Round)
             .ThenBy(s => classOrder.TryGetValue(s.ClassId, out var index) ? index : int.MaxValue)
             .ThenBy(s => s.SessionType == SessionType.Race ? s.MainLeg : s.Heat)
@@ -241,8 +241,8 @@ public partial class MainWindow
 
     private static string DescribeQueueSession(EventSessionDefinition session)
     {
-        return session.SessionType == SessionType.Qualifying
-            ? $"{session.ClassName} • Q{session.Round} • Heat {session.Heat}"
+        return session.SessionType is SessionType.Seeding or SessionType.Qualifying
+            ? $"{session.ClassName} • {session.RoundLabel} • Heat {session.Heat}"
             : $"{session.ClassName} • {session.Name}";
     }
 
@@ -923,7 +923,14 @@ public partial class MainWindow
             }
 
             var aggregates = perDriver.Values.ToList();
-            aggregates.Sort(CompareDriverRanking);
+            var combined = OverallQualifyingSeed.CountBest(completedQuals,classId) > 1
+                ? OverallQualifyingSeed.BestRuns(completedQuals,classId) : null;
+            if (combined == null) aggregates.Sort(CompareDriverRanking);
+            else
+            {
+                combined = combined.Where(r => perDriver.ContainsKey(r.DriverId)).ToList();
+                aggregates = combined.Select(r => perDriver[r.DriverId]).ToList();
+            }
 
             for (var i = 0; i < aggregates.Count; i++)
             {
@@ -950,7 +957,7 @@ public partial class MainWindow
                     RoundsCompleted = rounds.Count,
                     BestRoundPosition = best.Position,
                     LatestRoundPosition = latest.Position,
-                    TotalLaps = rounds.Sum(r => r.Laps),
+                    TotalLaps = combined?[i].Laps ?? rounds.Sum(r => r.Laps),
                     BestLapSeconds = lapValues.Count == 0 ? null : lapValues.Min(),
                     BestRoundElapsedSeconds = best.ElapsedSeconds,
                     AverageRoundPosition = rounds.Average(r => r.Position)

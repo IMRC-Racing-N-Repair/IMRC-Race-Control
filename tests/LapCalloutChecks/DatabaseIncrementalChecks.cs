@@ -165,7 +165,19 @@ internal static class DatabaseIncrementalChecks
                await Row("EventSessionLaps","EventId",c.Id)!=retainedLap ||
                await Row("PracticeStints","StintId","practice")==0)
                 throw new Exception("Deleting an event did not preserve unrelated local data.");
-            return 7;
+            var stock = deleted.Classes.Single(x => x.Id == "stock");
+            stock.Seeding = new SeedingSettings { Enabled=true, CountBest=2, Metric=SeedMetric.Average3 };
+            var seed = new EventSessionDefinition { ClassId=stock.Id, SessionType=SessionType.Seeding,
+                SeedingRules=stock.Seeding, ProgressStatus=EventSessionStatus.Completed, Laps=[..c.Sessions[0].Laps] };
+            deleted.Events[0].Sessions.Add(seed);
+            deleted.Events[0].Sessions[0].Entrants.Add(new SessionEntrant { DriverId="q1", CarNumber=1, SeedRank=7, SeedingPosition=2 });
+            await db.SaveApplicationStateAsync(deleted);
+            var restored = (await db.LoadApplicationStateAsync())!;
+            if (restored.Classes.Single(x => x.Id == "stock").Seeding != stock.Seeding ||
+                restored.Events[0].Sessions.Single(s => s.SessionType == SessionType.Seeding).SeedingRules != stock.Seeding ||
+                restored.Events[0].Sessions.Single(s => s.SessionType == SessionType.Qualifying).Entrants.Single() is not { SeedRank:7, SeedingPosition:2 })
+                throw new Exception("Seeding rules and Q1 override failed to round-trip.");
+            return 8;
         }
         finally { try { Directory.Delete(root,true); } catch { } }
     }

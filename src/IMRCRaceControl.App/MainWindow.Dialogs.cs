@@ -26,6 +26,9 @@ public partial class MainWindow
             var item = existing ?? new ClassDefinition();
             item.Name = dialog.ClassName;
             item.PrintColor = dialog.PrintColor;
+            var qualifyingRuleChanged = item.QualifyingCountBest != dialog.QualifyingCountBest;
+            item.QualifyingCountBest = dialog.QualifyingCountBest;
+            item.Seeding = dialog.Seeding;
             item.RaceFormat = dialog.RaceFormat;
             item.MainRaceFormat = dialog.MainRaceFormat;
             item.MainRaceMinutes = dialog.MainRaceMinutes;
@@ -46,16 +49,25 @@ public partial class MainWindow
             {
                 foreach (var session in ev.Sessions.Where(s => s.ClassId == item.Id))
                 {
+                    if (qualifyingRuleChanged && ev.Status == EventStatus.Active && session.SessionType == SessionType.Qualifying)
+                        session.QualifyingCountBest = item.QualifyingCountBest;
                     if (session.ProgressStatus != EventSessionStatus.Planned) continue;
                     session.RaceFormat = item.FormatFor(session.SessionType);
                     session.TargetLaps = item.LapsFor(session.SessionType);
                     session.ClassName = item.Name;
-                    session.StartStyle = session.SessionType == SessionType.Qualifying
+                    if (session.SessionType == SessionType.Seeding) session.SeedingRules = item.Seeding;
+                    session.StartStyle = session.SessionType is SessionType.Seeding or SessionType.Qualifying
                         ? item.QualStartStyle
                         : item.RaceStartStyle;
                 }
             }
 
+            if (qualifyingRuleChanged && _activeEvent?.Status == EventStatus.Active)
+            {
+                RecalculateEventRankings();
+                RefreshEventRankings();
+                RefreshRoundProjection();
+            }
             ClassGrid.Items.Refresh();
             RaceClassCombo.Items.Refresh();
             RefreshAssignmentRows();

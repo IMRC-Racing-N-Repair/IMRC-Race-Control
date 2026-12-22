@@ -1229,6 +1229,7 @@ public partial class MainWindow : Window
                     ClassName = cls.Name,
                     SessionType = SessionType.Qualifying,
                     StartStyle = cls.QualStartStyle,
+                    QualifyingCountBest = cls.QualifyingCountBest,
                     RaceFormat = cls.RaceFormat,
                     TargetLaps = cls.TargetLaps,
                     QualificationOrder = order,
@@ -1758,6 +1759,7 @@ public partial class MainWindow : Window
 
     private void LoadSessionIntoRaceControl(EventSessionDefinition session, bool saveSettings = true, bool preserveRaceDirector = false)
     {
+        CancelPreRace();
         if (!preserveRaceDirector) CancelRaceDirectorCountdown();
         if (_activeEvent is not null) session = CombinedRaces.Run(_activeEvent.Sessions, session);
         _lapSpeech.Stop();
@@ -1970,7 +1972,7 @@ public partial class MainWindow : Window
 
     private static StartStyle GetConfiguredStartStyle(ClassDefinition cls, SessionType type) => type switch
     {
-        SessionType.Qualifying => cls.QualStartStyle,
+        SessionType.Seeding or SessionType.Qualifying => cls.QualStartStyle,
         SessionType.Race => cls.RaceStartStyle,
         _ => StartStyle.Tone
     };
@@ -2058,6 +2060,13 @@ public partial class MainWindow : Window
     private async void StartRaceButton_Click(object sender, RoutedEventArgs e)
     {
         if (_directorNextLoaded && _betweenRaceCountdown is not null) CancelRaceDirectorCountdown();
+        if (_preRace != null)
+        {
+            HoldPreRace();
+            if (MessageBox.Show(this,"End the pre-race sequence and start now?", "Start early",
+                MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        }
+        CancelPreRace();
         if (_practiceActive)
         {
             MessageBox.Show(this,
@@ -2110,7 +2119,7 @@ public partial class MainWindow : Window
             var raceFormat = _loadedSession?.RaceFormat ?? cls.FormatFor(GetSelectedSessionType());
             var targetLaps = _loadedSession?.TargetLaps > 0
                 ? _loadedSession.TargetLaps
-                : cls.TargetLaps;
+                : cls.LapsFor(GetSelectedSessionType());
 
             var minutes = cls.MinutesFor(GetSelectedSessionType());
             if (raceFormat == RaceFormat.Timed &&
@@ -2263,6 +2272,7 @@ public partial class MainWindow : Window
 
         if (_recallMode)
         {
+            CancelPreRace();
             CancelRaceDirectorCountdown();
             _recallMode = false;
             _lapSpeech.Stop();
@@ -2290,6 +2300,7 @@ public partial class MainWindow : Window
                 return;
         }
 
+        CancelPreRace();
         CancelRaceDirectorCountdown();
         _lapSpeech.Stop();
         _raceEngine.Reset();
@@ -2383,7 +2394,7 @@ public partial class MainWindow : Window
 
         RaceClockText.Text = state switch
         {
-            _ when _betweenRaceCountdown is not null && IsDirectorContext => RaceDirectorDisplayClock(),
+            _ when SpectatorBetweenRaceCountdown => RaceDirectorDisplayClock(),
             RaceState.Complete => "0:00",
             RaceState.Ready or RaceState.FalseStart when SelectedPreStartLaps().IsLaps => $"Laps 0/{SelectedPreStartLaps().Target}",
             RaceState.Ready or RaceState.FalseStart => RaceEngine.FormatClock(TimeSpan.FromMinutes(ParseRaceMinutesOrDefault())),
@@ -3172,6 +3183,7 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Closed(object? sender, EventArgs e)
     {
+        CancelPreRace();
         CancelRaceDirectorCountdown();
         _closing = true;
         _localBoard?.Dispose();

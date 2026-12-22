@@ -10,6 +10,8 @@ public partial class ClassEditorDialog : Window
     public string PrintColor => (ClassColorCombo.SelectedItem as ClassPrintColor)?.Hex ?? ClassPrintColors.Choices[0].Hex;
     public string ClassName => ClassNameText.Text.Trim();
     public RaceFormat RaceFormat { get; private set; } = global::IMRCRaceControl.Models.RaceFormat.Timed;
+    public int QualifyingCountBest { get; private set; } = 1;
+    public SeedingSettings Seeding { get; private set; } = new();
     public RaceFormat MainRaceFormat { get; private set; }
     public double MainRaceMinutes { get; private set; }
     public int MainTargetLaps { get; private set; }
@@ -80,6 +82,20 @@ public partial class ClassEditorDialog : Window
             }
         }
 
+        CombineQualifiers.IsChecked = cls?.QualifyingCountBest > 1;
+        QualCount.Text = Math.Max(2,cls?.QualifyingCountBest ?? 2).ToString();
+        Seeding = cls?.Seeding ?? new();
+        SeedEnabled.IsChecked = Seeding.Enabled;
+        SeedDefault.IsChecked = Seeding.DefaultForQ1;
+        SeedFormat.SelectedIndex = (int)Seeding.Format;
+        SeedRanking.ItemsSource = Enum.GetValues<SeedMetric>().Select(SeedingSettings.Label).ToList();
+        SeedAverageLaps.Text = Seeding.AverageLaps.ToString();
+        SeedRanking.SelectedIndex = (int)Seeding.Metric;
+        SeedMinutes.Text = Seeding.Minutes.ToString("0.###");
+        SeedLaps.Text = Seeding.TargetLaps.ToString();
+        SeedCapacity.Text = Seeding.Capacity.ToString();
+        SeedRounds.Text = Seeding.Rounds.ToString();
+        SeedBest.Text = Seeding.CountBest.ToString();
         SelectComboByText(MainRaceFormatCombo, (cls?.FormatFor(SessionType.Race) ?? global::IMRCRaceControl.Models.RaceFormat.Timed).ToDisplay());
         MainMinutesText.Text = (cls?.MinutesFor(SessionType.Race) ?? 5).ToString("0.###");
         MainLapsText.Text = (cls?.LapsFor(SessionType.Race) ?? 50).ToString();
@@ -89,12 +105,29 @@ public partial class ClassEditorDialog : Window
         Loaded += (_, _) => ClassNameText.Focus();
     }
 
+    private void SeedRanking_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var metric = (SeedMetric)SeedRanking.SelectedIndex;
+        SeedAveragePanel.Visibility = metric == SeedMetric.AverageBest ? Visibility.Visible : Visibility.Collapsed;
+        SeedRankHelp.Text = metric switch
+        {
+            SeedMetric.Average3 or SeedMetric.Average5 or SeedMetric.AverageBest =>
+                "Average the fastest laps in one run. They can be separated by slower laps.",
+            SeedMetric.AverageAll => "Average every valid lap in the run, including slower laps.",
+            SeedMetric.FastestLap => "Use the quickest single valid lap.",
+            SeedMetric.LapsTime => "Most laps wins. Lower elapsed time breaks ties.",
+            _ => "Use the quickest continuous sequence of laps in one run, ranked by total time."
+        };
+    }
+
     private void RaceFormatCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
         UpdateRaceFormatVisibility();
 
     private void UpdateRaceFormatVisibility()
     {
         if (TimedLengthPanel is null || LapLengthPanel is null || MainMinutesPanel is null || MainLapsPanel is null) return;
+        SeedTimePanel.Visibility = SeedFormat.SelectedIndex == 1 ? Visibility.Collapsed : Visibility.Visible;
+        SeedLapPanel.Visibility = SeedFormat.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         var qualLaps = SelectedText(RaceFormatCombo) == global::IMRCRaceControl.Models.RaceFormat.Laps.ToDisplay();
         var mainLaps = SelectedText(MainRaceFormatCombo) == global::IMRCRaceControl.Models.RaceFormat.Laps.ToDisplay();
         TimedLengthPanel.Visibility = qualLaps ? Visibility.Collapsed : Visibility.Visible;
@@ -294,6 +327,44 @@ public partial class ClassEditorDialog : Window
         var validLaps = int.TryParse(MainLapsText.Text, out var mainLaps) && mainLaps >= 1 && mainLaps <= 10000;
         if ((mainTimed && !validMinutes) || (!mainTimed && !validLaps))
         { MessageBox.Show(this, "Enter valid mains minutes (up to 1440) or target laps (1–10000)."); return; }
+        int count = 1;
+        if (CombineQualifiers.IsChecked == true && (!int.TryParse(QualCount.Text,out count) || count is < 2 or > 99))
+        {
+            MessageBox.Show(this,"Choose 2–99 qualifying rounds to combine.");
+            return;
+        }
+        QualifyingCountBest = count;
+        Seeding = Seeding with { Enabled = SeedEnabled.IsChecked == true };
+        if (Seeding.Enabled)
+        {
+            var metric = (SeedMetric)SeedRanking.SelectedIndex;
+            var timed = SeedFormat.SelectedIndex == 0;
+            if (!int.TryParse(SeedRounds.Text, out var rounds) || rounds is < 1 or > 99 ||
+                !int.TryParse(SeedBest.Text, out var best) || best < 1 || best > rounds ||
+                !int.TryParse(SeedCapacity.Text, out var capacity) || capacity is < 1 or > 30)
+            {
+                MessageBox.Show(this, "Choose 1–99 seeding rounds, count at least one and no more than the total, and enter 1–30 drivers per heat.");
+                return;
+            }
+            int averageLaps = Seeding.AverageLaps;
+            if (metric == SeedMetric.AverageBest &&
+                (!int.TryParse(SeedAverageLaps.Text,out averageLaps) || averageLaps is < 2 or > 10000))
+            {
+                MessageBox.Show(this,"Choose 2–10000 fastest laps to average.");
+                return;
+            }
+            var min = SeedingSettings.RequiredLaps(metric,averageLaps);
+            var timeOk = double.TryParse(SeedMinutes.Text, out var duration) && duration is > 0 and <= 1440;
+            var lapsOk = int.TryParse(SeedLaps.Text, out var laps) && laps >= min && laps <= 10000;
+            if (timed ? !timeOk : !lapsOk)
+            {
+                MessageBox.Show(this, timed ? "Enter a positive seeding duration up to 1440 minutes." : $"Enter {min}–10000 laps for the selected ranking method.");
+                return;
+            }
+            Seeding = Seeding with { Format = (RaceFormat)SeedFormat.SelectedIndex, Metric = metric, AverageLaps = averageLaps,
+                Minutes = timeOk ? duration : Seeding.Minutes, TargetLaps = lapsOk ? laps : Seeding.TargetLaps,
+                Capacity = capacity, Rounds = rounds, CountBest = best, DefaultForQ1 = SeedDefault.IsChecked == true };
+        }
         MainRaceMinutes = validMinutes ? mainMinutes : 5;
         MainTargetLaps = validLaps ? mainLaps : 50;
         RaceMinutes = minutes;

@@ -108,6 +108,30 @@ public partial class MainWindow
             return;
         }
 
+        if (_loadedSession.SessionType == SessionType.Seeding)
+        {
+            ResetProjectionMovementTracking();
+            var seeds = new List<RoundProjectionRow>();
+            var members = Core.CombinedRaces.Members(_activeEvent.Sessions,_loadedSession);
+            foreach (var member in members.DistinctBy(m => m.ClassId))
+            {
+                var cls = Classes.FirstOrDefault(c => c.Id == member.ClassId);
+                var rules = member.SeedingRules ?? cls?.Seeding ?? new();
+                var scores = Core.SeedingResults.Rank(_activeEvent.Sessions,member.ClassId,rules);
+                seeds.AddRange(scores.Select((score,index) => new RoundProjectionRow
+                {
+                    Key = $"{member.ClassId}|{score.DriverId}", DriverId = score.DriverId, SessionId = member.Id,
+                    DriverName = score.Name, ClassName = member.ClassName, ClassColor = cls?.PrintColor ?? "#808080",
+                    ProjectedPosition = index+1, PaceFinish = score.Display,
+                    IsCurrentHeat = member.Entrants.Any(e => e.DriverId == score.DriverId)
+                }));
+            }
+            ReplaceRoundProjectionRows(seeds);
+            RoundProjectionInfoText.Text = "Seeding • completed heats only" + (members.Count == 1 && members[0].SeedingRules is { } settings
+                ? $" • {settings.RankingLabel()}" : "");
+            return;
+        }
+
         if (_loadedSession.SessionType != SessionType.Qualifying && !_loadedSession.IsCombinedRace)
         {
             ResetProjectionMovementTracking();
@@ -277,15 +301,33 @@ public partial class MainWindow
         var currentHeatIdentities = candidates.Where(c => c.IsCurrentHeat)
             .Select(c => $"{c.ClassId}|{c.DriverId}")
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var roundNumbers = roundSessions.ToDictionary(s => s.Id,s => s.Round);
+        var counts = roundSessions.GroupBy(s => s.ClassId).ToDictionary(g => g.Key,
+            g => OverallQualifyingSeed.CountBest(g,g.Key));
+        ProjectionCandidate Combine(IEnumerable<ProjectionCandidate> group)
+        {
+            var entries = group.ToList();
+            var first = entries[0];
+            int count = counts[first.ClassId];
+            if (count == 1) return first;
+            var runs = entries.Where(c => c.ComparisonLaps > 0)
+                .Select(c => new OverallQualifyingSeed.Run(c.DriverId,c.DriverName,c.ComparisonLaps,
+                    c.ComparisonTime?.TotalSeconds ?? double.MaxValue,c.BestLap?.TotalSeconds ?? double.MaxValue,
+                    roundNumbers[c.SessionId]));
+            var total = OverallQualifyingSeed.Rank(runs,count).FirstOrDefault();
+            if (total == null) return first with { HasPerformance = false };
+            return first with { ComparisonLaps = total.Laps, PaceFinish = total.LapsTime,
+                ComparisonTime = total.Elapsed == double.MaxValue ? null : TimeSpan.FromSeconds(total.Elapsed),
+                BestLap = total.BestLap == double.MaxValue ? null : TimeSpan.FromSeconds(total.BestLap) };
+        }
         var bestPerDriver = candidates
             .GroupBy(c => $"{c.ClassId}|{c.DriverId}", StringComparer.OrdinalIgnoreCase)
-            .Select(group => group
+            .Select(group => !group.Any(c=>c.HasPerformance) ? group.OrderByDescending(c=>c.IsCurrentHeat).First() : Combine(group
                 .Where(c => c.HasPerformance)
                 .OrderByDescending(c => c.ComparisonLaps)
                 .ThenBy(c => c.ComparisonTime ?? TimeSpan.MaxValue)
                 .ThenBy(c => c.BestLap ?? TimeSpan.MaxValue)
-                .FirstOrDefault()
-                ?? group.OrderByDescending(c => c.IsCurrentHeat).First())
+                ))
             .ToList();
 
         var ranked = bestPerDriver
@@ -312,6 +354,8 @@ public partial class MainWindow
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var previousTqByClass = candidates
             .Where(c => previousQualifyingSessionIds.Contains(c.SessionId) && c.HasPerformance)
+            .GroupBy(c => (c.ClassId,c.DriverId))
+            .Select(g => Combine(g.OrderByDescending(c => c.ComparisonLaps).ThenBy(c => c.ComparisonTime ?? TimeSpan.MaxValue)))
             .GroupBy(c => c.ClassId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key,
                 g => g.OrderByDescending(c => c.ComparisonLaps)
@@ -390,8 +434,8 @@ public partial class MainWindow
         RoundProjectionInfoText.Text = loaded.IsCombinedRace
             ? $"{loaded.RoundLabel} • ALL COMBINED CLASSES • Positions within each class • " +
               (loaded.SessionType == SessionType.Qualifying ? "Pace live, laps/time when finished" : "Laps/time")
-            : roundSessions.Count > 1
-            ? $"{_loadedSession.ClassName} • Best of Q1–Q{_loadedSession.Round} • PACE while live, prior qualifying runs retained"
+            : counts.GetValueOrDefault(loaded.ClassId) > 1
+            ? $"{loaded.ClassName} • Best {counts[loaded.ClassId]} qualifying rounds combined • Projected laps/time"
             : $"{_loadedSession.ClassName} • Best of Q1–Q{_loadedSession.Round} • PACE while live, prior qualifying runs retained";
     }
 
@@ -641,7 +685,7 @@ public partial class MainWindow
         _loadedSession?.Name ?? "Load a race from Race Control";
 
     internal string SpectatorEventText => _finishedSpectatorFrame?.Event ?? _activeEvent?.Name ?? "IMRC Race Control";
-    internal bool SpectatorBetweenRaceCountdown => _betweenRaceCountdown is not null && IsDirectorContext && _settings.AutoAdvanceRaceEnabled;
+    internal bool SpectatorBetweenRaceCountdown => _preRace != null || _betweenRaceCountdown is not null && IsDirectorContext && _settings.AutoAdvanceRaceEnabled;
     internal string SpectatorMasterClock => SpectatorBetweenRaceCountdown ? RaceDirectorDisplayClock() : _finishedSpectatorFrame?.Clock ?? RaceClockText?.Text ?? "0:00.0";
     internal bool SpectatorShowsLapProgress => !SpectatorBetweenRaceCountdown && (_loadedSession?.RaceFormat == RaceFormat.Laps || _raceEngine.IsLappedRace);
     internal string SpectatorRaceState => _finishedSpectatorFrame?.State ?? RaceStateText?.Text ?? "READY";

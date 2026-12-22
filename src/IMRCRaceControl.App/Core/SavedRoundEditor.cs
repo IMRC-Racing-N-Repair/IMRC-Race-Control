@@ -10,17 +10,19 @@ public static class SavedRoundEditor
         IEnumerable<EventSessionDefinition> sessions, DashboardRoundChoice round)
     {
         var occupied = sessions.Where(round.Matches).Select(s => s.ClassId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return classes.Where(c => !string.IsNullOrWhiteSpace(c.Id) && !occupied.Contains(c.Id))
+        return classes.Where(c => !string.IsNullOrWhiteSpace(c.Id) && !occupied.Contains(c.Id) &&
+            (round.Type != SessionType.Seeding || c.Seeding.Enabled && round.Number <= c.Seeding.Rounds))
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public static EventSessionDefinition CreatePlaceholder(ClassDefinition cls, DashboardRoundChoice round,
         IReadOnlyList<EventSessionDefinition> sessions)
     {
-        if (round.Type is not (SessionType.Qualifying or SessionType.Race) || round.Number < 1 ||
+        if (round.Type is not (SessionType.Seeding or SessionType.Qualifying or SessionType.Race) || round.Number < 1 ||
+            (round.Type == SessionType.Seeding && (!cls.Seeding.Enabled || round.Number > cls.Seeding.Rounds)) ||
             (round.Type == SessionType.Qualifying && round.Number > 99) ||
             (round.Type == SessionType.Race && round.Number > 10))
-            throw new InvalidOperationException("Select a valid qualifying or mains round.");
+            throw new InvalidOperationException("Select a valid seeding, qualifying or mains round.");
 
         if (sessions.Any(s => round.Matches(s) && string.Equals(s.ClassId, cls.Id, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"{cls.Name} already has a race in {round.Label}.");
@@ -32,10 +34,12 @@ public static class SavedRoundEditor
         var runs = mains ? Math.Max(round.Number, series?.MainRunCount ?? 1) : 1;
         return new EventSessionDefinition
         {
-            Name = mains ? $"{cls.Name} A Main" + (runs > 1 ? $" {round.Number}" : "") : $"{cls.Name} Q{round.Number}",
+            Name = mains ? $"{cls.Name} A Main" + (runs > 1 ? $" {round.Number}" : "") : $"{cls.Name} {round.Label}",
             ClassId = cls.Id,
             ClassName = cls.Name,
             SessionType = round.Type,
+            QualifyingCountBest = round.Type == SessionType.Qualifying ? cls.QualifyingCountBest : 1,
+            SeedingRules = round.Type == SessionType.Seeding ? cls.Seeding : null,
             Round = mains ? 1 : round.Number,
             Heat = 1,
             MainLeg = mains ? round.Number : 1,

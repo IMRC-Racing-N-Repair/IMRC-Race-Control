@@ -200,7 +200,7 @@ public partial class RoundMainBuilderDialog
         foreach(var plan in plans)
             if(numbers.TryGetValue(plan.SourceSessionId,out var number))plan.RaceNumber=number;
         return plans.Select((p,i)=>(Plan:p,Index:i))
-            .OrderBy(x=>x.Plan.SessionType==SessionType.Qualifying?0:x.Plan.SessionType==SessionType.Race?1:2)
+            .OrderBy(x=>x.Plan.SessionType.StageOrder())
             .ThenBy(x=>x.Plan.SessionType==SessionType.Race?0:x.Plan.Round)
             .ThenBy(x=>queue.TryGetValue(x.Plan.SourceSessionId,out var q)&&q>0?q:int.MaxValue)
             .ThenBy(x=>x.Plan.Order).ThenBy(x=>x.Index).Select(x=>x.Plan).ToList();

@@ -36,7 +36,7 @@ internal static class LineupPrintDocument
             var subtitle=Text(report.Subtitle,10); subtitle.Margin=new Thickness(0,0,0,9); Add(subtitle);
             Add(new Border { Height=2, Background=Brushes.Black, Margin=new Thickness(0,0,0,3) });
             var footerRows=new StackPanel();
-            var legend=Text("Best qual: overall position, best completed laps/time and qualifying round.   Rating/SR: driver performance / safety.   * Starting ratings.",8);
+            var legend=Text("Qualifying position, laps/time and counted rounds.   Rating/SR: driver performance / safety.   * Starting ratings.",8);
             legend.Margin=new Thickness(0,0,0,4);footerRows.Children.Add(legend);
             if(report.EventDetails is { } details)
             {

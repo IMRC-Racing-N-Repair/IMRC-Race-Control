@@ -18,6 +18,7 @@ public partial class MainWindow
 
     private async Task ShowSettingsAsync(bool websiteConnection)
     {
+        HoldPreRace();
         _lapSpeech.Stop();
         var dialog = new SettingsDialog(_settings) { Owner = this, ApplicationToolsEnabled = ApplicationUpdateAllowed, OpenWeb = () => LocalBoard_Click(this, new RoutedEventArgs()) };
         if (_onlinePanel is not null)
@@ -34,6 +35,19 @@ public partial class MainWindow
 
         var languageChanged = _settings.UiLanguageCode != dialog.SelectedUiLanguage;
         _settings.UiLanguageCode = dialog.SelectedUiLanguage;
+        // A saved change to automatic start must never leave a previously armed
+        // sequence running under the old policy.
+        if (_preRace != null && (dialog.PreRace.StartAtZero != _settings.PreRace.StartAtZero ||
+            dialog.PreRace.LeadSeconds != _settings.PreRace.LeadSeconds ||
+            dialog.PreRace.BetweenHeatSeconds != _settings.PreRace.BetweenHeatSeconds ||
+            dialog.PreRace.CountdownSeconds != _settings.PreRace.CountdownSeconds ||
+            dialog.PreRace.AfterAutoLoad != _settings.PreRace.AfterAutoLoad ||
+            !dialog.PreRace.Cues.SequenceEqual(_settings.PreRace.Cues)))
+        {
+            CancelPreRace();
+            PreRaceStatus.Text = "Sequence settings changed. Press PRE-RACE to begin again.";
+        }
+        _settings.PreRace = dialog.PreRace;
         _settings.AutoAdvanceRaceEnabled = dialog.AutoAdvanceRaceEnabled;
         _settings.AutoAdvanceRaceSeconds = dialog.AutoAdvanceRaceSeconds;
         var recordPolicyChanged = _settings.AllowMainsTrackRecords != dialog.AllowMainsTrackRecords;

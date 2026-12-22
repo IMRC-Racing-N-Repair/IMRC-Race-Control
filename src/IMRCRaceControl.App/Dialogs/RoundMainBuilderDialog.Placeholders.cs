@@ -33,14 +33,14 @@ public partial class RoundMainBuilderDialog
     private List<DashboardRoundChoice> PlaceholderRounds()
     {
         var filter = SavedRoundFilter.SelectedItem as SavedRoundChoice;
-        var rounds = PreviewSessions.Where(s => s.SessionType is SessionType.Qualifying or SessionType.Race)
+        var rounds = PreviewSessions.Where(s => s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
             .Select(DashboardRoundChoice.From).Distinct()
-            .OrderBy(r => r.Type == SessionType.Qualifying ? 0 : 1).ThenBy(r => r.Number).ToList();
+            .OrderBy(r => r.Type.StageOrder()).ThenBy(r => r.Number).ToList();
         if (rounds.Count == 0)
             rounds.AddRange([new(SessionType.Qualifying, 1), new(SessionType.Race, 1)]);
         return rounds.Where(r => filter is null or { Round: -1 } ||
             filter.Round == 0 && r.Type == SessionType.Race && (filter.MainLeg is null || r.Number == filter.MainLeg) ||
-            filter.Round > 0 && r.Type == SessionType.Qualifying && r.Number == filter.Round).ToList();
+            filter.Round > 0 && r.Type == filter.Stage && r.Number == filter.Round).ToList();
     }
 
     private void AddClassRace_Click(object sender, RoutedEventArgs e)

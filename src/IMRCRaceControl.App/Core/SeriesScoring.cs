@@ -38,6 +38,8 @@ public static class SeriesScoring
     {
         var sessions = ev.Sessions.Where(s => s.ClassId == classId && s.SessionType == SessionType.Qualifying &&
             s.ProgressStatus == EventSessionStatus.Completed && (!round.HasValue || s.Round == round)).ToList();
+        if (!round.HasValue && OverallQualifyingSeed.CountBest(sessions,classId) > 1)
+            return OverallQualifyingSeed.BestRuns(sessions,classId).Select(r => (r.DriverId,r.Name)).ToList();
         var performances = sessions.SelectMany(s => s.Entrants.Select(e => new {
             e.DriverId, Name = e.DisplayName,
             Laps = s.Results.FirstOrDefault(r => r.CarNumber == e.CarNumber)?.Laps ?? s.Laps.Count(l => l.CarNumber == e.CarNumber),
@@ -114,8 +116,7 @@ public static class SeriesScoring
                 var quals = sessions.Where(s => s.SessionType == SessionType.Qualifying).ToList();
                 var mains = sessions.Where(s => s.SessionType == SessionType.Race).ToList();
                 var qOrder = QualifyingOrder(ev, classId);
-                // TQ is the best individual qualifying run across every heat/round,
-                // independent of points modes or the event's combined ranking.
+                // TQ uses combined laps/time when configured, otherwise the best individual run.
                 var tqOrder = QualifyingOrder(ev, classId, useEventRanking: false);
                 var isTopQualifier = tqOrder.Count > 0 && tqOrder[0].DriverId == driver.Id;
                 var mOrder = MainOrder(ev, classId);

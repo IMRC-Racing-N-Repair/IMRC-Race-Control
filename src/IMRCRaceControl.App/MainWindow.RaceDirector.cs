@@ -36,7 +36,7 @@ public partial class MainWindow
     }
 
     private string RaceDirectorDisplayClock() => RaceDirectorCountdown.Clock(
-        _betweenRaceCountdown?.RemainingSeconds(Environment.TickCount64) ?? 0);
+        _preRace?.Seconds ?? _betweenRaceCountdown?.RemainingSeconds(Environment.TickCount64) ?? 0);
 
     private bool IsDirectorContext => !_recallMode && !_practiceActive && !_raceEngine.PracticeMode &&
         _activeEvent?.Status == EventStatus.Active && _activeEvent.Id == _raceDirectorEventId &&
@@ -51,8 +51,8 @@ public partial class MainWindow
     private void UpdateRaceDirectorControls()
     {
         if (BetweenRaceButtons is null) return;
-        var visible = _betweenRaceCountdown is not null && IsDirectorContext && _settings.AutoAdvanceRaceEnabled;
-        var enabled = visible && _betweenRaceCountdown!.RemainingSeconds(Environment.TickCount64) > 0;
+        var visible = _preRace != null || _betweenRaceCountdown is not null && IsDirectorContext && _settings.AutoAdvanceRaceEnabled;
+        var enabled = visible && (_preRace?.Seconds ?? _betweenRaceCountdown?.RemainingSeconds(Environment.TickCount64) ?? 0) > 0;
         BetweenRaceButtons.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         BetweenRacePlus5.IsEnabled = BetweenRacePlus15.IsEnabled = enabled;
         RaceClockLabel.Text = UiLanguage.T(visible ? "NEXT RACE IN" : "RACE CLOCK");
@@ -60,6 +60,14 @@ public partial class MainWindow
 
     private void ExtendBetweenRace(int seconds)
     {
+        if (_preRace != null)
+        {
+            _preRace.Extend(seconds);
+            _lapSpeech.Stop();
+            ShowPreRace();
+            ReturnFocusToRaceDashboard();
+            return;
+        }
         if (!IsDirectorContext || !_settings.AutoAdvanceRaceEnabled ||
             (!_directorNextLoaded && NextDirectorRace() is null) ||
             _betweenRaceCountdown is not { } countdown ||
@@ -124,7 +132,8 @@ public partial class MainWindow
                 RaceClockText.Text = "0:00";
                 return;
             }
-            if (RaceDirectorCountdown.ShouldPreload(remaining, _directorNextLoaded))
+            // In custom mode load the roster before the first spoken cue.
+            if (_settings.PreRace.AfterAutoLoad || RaceDirectorCountdown.ShouldPreload(remaining, _directorNextLoaded))
             {
                 if (_resultAutoSaveInProgress || !_resultAutoSaved ||
                     _loadedSession?.ProgressStatus != EventSessionStatus.Completed ||
@@ -142,6 +151,12 @@ public partial class MainWindow
                 if (_loadedSession?.Id != expected || _raceEngine.State != RaceState.Ready)
                 {
                     CancelRaceDirectorCountdown();
+                    return;
+                }
+                if (_settings.PreRace.AfterAutoLoad)
+                {
+                    CancelRaceDirectorCountdown();
+                    BeginPreRace(true);
                     return;
                 }
                 _directorNextLoaded = true;

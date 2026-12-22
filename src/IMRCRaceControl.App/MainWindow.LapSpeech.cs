@@ -51,7 +51,7 @@ public partial class MainWindow
 
     private void AnnounceCheckInName(string name)
     {
-        if (_settings.AnnounceCheckInNames)
+        if (_settings.AnnounceCheckInNames && !InFinalCount)
             _lapSpeech.Enqueue(name, _settings.NameSpeechRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice);
     }
 

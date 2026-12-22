@@ -115,7 +115,7 @@
                 </HeaderedContentControl>
                 <TextBlock Text="Opening either tool saves your current settings and closes this window. Finish any active race or practice before using these tools." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Race Director" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="RACE OPERATIONS" ToolTip="{loc:Tr Text=Control%20race%20completion%2C%20record%20eligibility%2C%20and%20automatic%20race%20progression.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+            <TabItem x:Name="DirectorTab" Header="Race Director" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" Tag="RACE OPERATIONS" ToolTip="{loc:Tr Text=Control%20race%20completion%2C%20record%20eligibility%2C%20and%20automatic%20race%20progression.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                 <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Race finish" Tag="Grace period for unfinished drivers.">
                     <StackPanel>
                             <TextBlock Text="{loc:Tr Text=Unfinished%20drivers%3A%20final%20lap%20grace%20period}" FontWeight="SemiBold"/>
@@ -146,6 +146,24 @@
                             <TextBlock Text="{loc:Tr Text=The%20next%20race%20loads%20with%2015%20seconds%20remaining.%20If%20auto-start%20is%20off%2C%20press%20START%20when%20ready.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock Text="{loc:Tr Text=Use%20%2B5%20or%20%2B15%20to%20extend%20the%20active%20countdown.%20Delay%20changes%20apply%20to%20the%20next%20countdown.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource SettingsCardStyle}" Header="Pre-race announcements" Tag="Start a sequence on the dashboard or after the next race loads.">
+                    <StackPanel>
+                        <UniformGrid Columns="3">
+                            <StackPanel Margin="0,0,8,0"><TextBlock Text="Dashboard start (mm:ss)"/><TextBox x:Name="PreLead"/></StackPanel>
+                            <StackPanel Margin="0,0,8,0"><TextBlock Text="Between heats (mm:ss)"/><TextBox x:Name="PreBetween"/></StackPanel>
+                            <StackPanel><TextBlock Text="Final count (0–60 seconds)"/><TextBox x:Name="PreCount"/></StackPanel>
+                        </UniformGrid>
+                        <CheckBox x:Name="PreAfter" Content="Use this sequence instead of the standard countdown between races" Margin="0,8,0,4"/>
+                        <CheckBox x:Name="PreStart" Content="Start the race at zero when all drivers are checked in" Margin="0,0,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="With this option on, the next race loads after results save. The duration and start option here replace the standard countdown settings. Enter time remaining before the start. Earlier calls are skipped on shorter sequences. Set the final count to 0 for silence. Track open is a spoken cue for unscored warm-up."/>
+                        <TextBlock Margin="0,7,0,2" FontWeight="SemiBold" Text="On     mm:ss          Announcement"/>
+                        <StackPanel x:Name="PreRows"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button Content="+ ANNOUNCEMENT" Click="AddPreCue"/>
+                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="Available fields: {time}, {race}, {drivers}"/>
+                        </WrapPanel>
+                    </StackPanel>
                 </HeaderedContentControl>
             </StackPanel></ScrollViewer></TabItem>
             <TabItem Header="Race Info Display" HeaderTemplate="{StaticResource LocalizedLabelTemplate}" ToolTip="{loc:Tr Text=Choose%20the%20information%20visible%20to%20operators%2C%20spectators%2C%20and%20web%20viewers.}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>

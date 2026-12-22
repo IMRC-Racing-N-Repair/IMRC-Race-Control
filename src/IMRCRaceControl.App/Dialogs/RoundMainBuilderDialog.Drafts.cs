@@ -25,8 +25,8 @@ public partial class RoundMainBuilderDialog
     private void StageCurrentLineup()
     {
         if (!CurrentLineupDirty) return;
-        var type = CurrentMode == BuildMode.QualifyingRound ? SessionType.Qualifying : SessionType.Race;
-        var round = type == SessionType.Qualifying ? CurrentRound() : 1;
+        var type = CurrentStage;
+        var round = type != SessionType.Race ? CurrentRound() : 1;
         var built = BuildCurrentLineup();
         foreach (var cls in SelectedClasses())
             _stagedLineups[new LineupScope(cls.Id,type,round)] = built.Where(s => s.ClassId == cls.Id).ToList();

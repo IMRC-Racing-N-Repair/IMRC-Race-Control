@@ -31,3 +31,15 @@ dotnet run --project src/IMRCRaceControl.App/IMRCRaceControl.App.csproj
 
 Race data and preferences are stored outside the installed program directory in LocalAppData.
 
+
+## Optional seeding
+
+[Set up seeding rounds and review the Q1 order](docs/SEEDING.md).
+
+## Pre-race announcements
+
+[Set up timed calls, warm-up and the optional automatic start](docs/PRE-RACE.md).
+
+## Combined qualifying
+
+[Choose how many qualifying rounds count toward the combined result](docs/QUALIFYING.md).

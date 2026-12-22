@@ -18,7 +18,7 @@ public static class CombinedRaces
         if (members.Any(s => s.ProgressStatus is not (EventSessionStatus.Planned or EventSessionStatus.Loaded)))
             throw new InvalidOperationException("Only unrun races can be combined or separated. Restart completed races first.");
         if (members.Any(s => DashboardRoundChoice.From(s) != DashboardRoundChoice.From(first)))
-            throw new InvalidOperationException("Choose races in the same qualifying or mains round.");
+            throw new InvalidOperationException("Choose races in the same seeding, qualifying or mains round.");
         double Minutes(EventSessionDefinition s) => s.RaceMinutesOverride ?? classes.FirstOrDefault(c => c.Id == s.ClassId)?.MinutesFor(s.SessionType) ?? 5;
         if (members.Any(s => s.RaceFormat != first.RaceFormat || s.StartStyle != first.StartStyle ||
             (s.RaceFormat == RaceFormat.Timed ? Math.Abs(Minutes(s)-Minutes(first)) > .00001 : s.TargetLaps != first.TargetLaps)))

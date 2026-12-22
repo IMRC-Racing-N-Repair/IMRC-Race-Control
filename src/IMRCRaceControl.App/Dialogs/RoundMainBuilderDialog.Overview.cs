@@ -25,11 +25,11 @@ public partial class RoundMainBuilderDialog
                 var round=SavedRoundFilter.SelectedItem as SavedRoundChoice;
                 var cls=SavedClassFilter.SelectedItem as ClassChoice;
                 var scopeClasses=SelectedClasses().Select(c=>c.Id).ToHashSet();
-                foreach(var s in PreviewSessions.Where(s=>s.SessionType is SessionType.Qualifying or SessionType.Race))
+                foreach(var s in PreviewSessions.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race))
                 {
-                    bool inScope=scopeClasses.Contains(s.ClassId) && (CurrentMode==BuildMode.Mains ? s.SessionType==SessionType.Race : s.SessionType==SessionType.Qualifying && s.Round==CurrentRound());
+                    bool inScope=scopeClasses.Contains(s.ClassId) && (CurrentMode==BuildMode.Mains ? s.SessionType==SessionType.Race : s.SessionType==CurrentStage && s.Round==CurrentRound());
                     if(inScope || (round?.MainLeg is not null && s.MainLeg!=round.MainLeg) || (cls is {AllClasses:false} && cls.ClassId!=s.ClassId) ||
-                        (round is {Round:>=0} && !(round.Round==0 ? s.SessionType==SessionType.Race : s.SessionType==SessionType.Qualifying && s.Round==round.Round))) continue;
+                        (round is {Round:>=0} && !(round.Round==0 ? s.SessionType==SessionType.Race : s.SessionType==round.Stage && s.Round==round.Round))) continue;
                     var plan=new HeatPlan { SourceSessionId=s.Id, ClassId=s.ClassId,ClassName=s.ClassName,Name=s.Name,
                         SessionType=s.SessionType,Round=s.Round,MainLeg=s.MainLeg,RaceNumber=s.RaceNumber,Order=s.QueueOrder,
                         SessionDisplay=$"{s.RoundLabel} • {s.HeatMainDisplay}",StatusDisplay=s.ProgressStatus.ToString().ToUpperInvariant(),IsLocked=s.ProgressStatus is EventSessionStatus.Completed or EventSessionStatus.Running };
@@ -38,12 +38,12 @@ public partial class RoundMainBuilderDialog
                 }
                 list=list.OrderBy(h=>PreviewSessions.FirstOrDefault(s=>s.Id==h.SourceSessionId)?.QueueOrder ?? int.MaxValue).ThenBy(h=>h.Order).ToList();
             }
-            foreach(var plan in list.Where(h=>h.SessionType==SessionType.Qualifying))
+            foreach(var plan in list.Where(h=>h.SessionType!=SessionType.Race))
             {
                 var saved=PreviewSessions.FirstOrDefault(s=>s.Id==plan.SourceSessionId);
                 var heat=HeatPlans.Contains(plan) ? GetHeatIndex(plan) : saved?.Heat ?? 1;
-                var total=list.Count(h=>h.ClassId==plan.ClassId && h.Round==plan.Round && h.SessionType==SessionType.Qualifying);
-                plan.SessionDisplay=$"Q{plan.Round} • Heat {heat}/{total}";
+                var total=list.Count(h=>h.ClassId==plan.ClassId && h.Round==plan.Round && h.SessionType==plan.SessionType);
+                plan.SessionDisplay=$"{plan.RoundCode} • Heat {heat}/{total}";
             }
             if (_overviewEditing && SavedRoundFilter.SelectedItem is SavedRoundChoice {MainLeg:int leg})list=list.Where(p=>p.SessionType==SessionType.Race && p.MainLeg==leg).ToList();
             list=OrderOverview(list);

@@ -70,7 +70,7 @@
                                  Text="1"
                                  IsReadOnly="True"
                                  IsTabStop="False"
-                                 ToolTip="Race Control automatically selects the next qualifying round."/>
+                                 ToolTip="Race Control automatically selects the next round."/>
                     </StackPanel>
 
                     <StackPanel x:Name="SortPanel" Grid.Column="3" Margin="0,0,8,0">
@@ -240,6 +240,8 @@
                                 <Button x:Name="AddHeatButton" Content="+ EMPTY HEAT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddHeat_Click"/>
                                 <Button x:Name="RemoveHeatButton" Content="REMOVE HEAT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="RemoveHeat_Click"
                                         Background="{DynamicResource AccentDarkBrush}"/>
+                                <Button x:Name="ReseedButton" Content="REVIEW Q1 SEEDS" Visibility="Collapsed"
+                                        Click="Reseed_Click" ToolTip="Apply seeding results to unrun Q1 heats in this class"/>
                                 <Button x:Name="AutoSortMainsButton" Content="AUTO SORT MAINS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Visibility="Collapsed"
                                         Click="AutoSortMains_Click" Background="{DynamicResource AccentDarkBrush}"/>
                             </WrapPanel>

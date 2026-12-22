@@ -130,6 +130,7 @@ public partial class SettingsDialog : Window
         SelectedUiLanguage = UiLanguage.Normalize(settings.UiLanguageCode);
         UiLanguageCombo.ItemsSource = UiLanguage.Options;
         UiLanguageCombo.SelectedValue = SelectedUiLanguage;
+        LoadPreRace(settings.PreRace);
         AutoAdvanceRaceCheck.IsChecked = settings.AutoAdvanceRaceEnabled;
         AllowMainsTrackRecordsCheck.IsChecked = settings.AllowMainsTrackRecords;
         RaceFinishGraceSlider.Value = Math.Clamp(settings.RaceFinishGraceSeconds, 5, 60);
@@ -459,6 +460,7 @@ public partial class SettingsDialog : Window
             MessageBox.Show(this, "Enter a between-race delay from 0:15 to 10:00, or 15 to 600 seconds.", "Race Director");
             return;
         }
+        if (!ReadPreRace()) return;
         AutoAdvanceRaceSeconds = seconds;
         if (!RaceDirectorCountdown.TryParseMilestones(BetweenRaceMilestonesText.Text, out _))
         {

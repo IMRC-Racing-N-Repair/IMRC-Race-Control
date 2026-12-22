@@ -26,7 +26,7 @@ public static class RaceLineupOrder
             .ToDictionary(x => x.id, x => x.index, StringComparer.OrdinalIgnoreCase);
 
         remaining = remaining
-            .OrderBy(s => s.SessionType == SessionType.Qualifying ? 0 : 1)
+            .OrderBy(s => s.SessionType.StageOrder())
             .ThenBy(s => s.SessionType == SessionType.Race ? -s.Heat : s.Round)
             .ThenBy(s => classOrder.TryGetValue(s.ClassId, out var index) ? index : int.MaxValue)
             .ThenBy(s => s.SessionType == SessionType.Race ? s.MainLeg : s.Heat)

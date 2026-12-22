@@ -15,14 +15,14 @@ public static class RaceOrderAssistant
         // individual races can move only within their original qualifying round/main leg.
         public bool Movable => Sessions.Length == 1 && string.IsNullOrEmpty(First.CombinedRaceId) &&
             First.ProgressStatus == EventSessionStatus.Planned &&
-            First.SessionType is SessionType.Qualifying or SessionType.Race;
+            First.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race;
         public string Group => $"{First.SessionType}:{First.ScheduleRoundOrder}";
     }
 
     public static IReadOnlyList<Suggestion> Find(IReadOnlyList<EventSessionDefinition> schedule, DashboardRoundChoice? round = null)
     {
         // A suggestion can change exactly one round. Keep adjacent rounds in scoring context only.
-        round ??= schedule.Where(s=>s.SessionType is SessionType.Qualifying or SessionType.Race)
+        round ??= schedule.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
             .Select(DashboardRoundChoice.From).FirstOrDefault();
         if(round is null)return [];
         var races = schedule.Where(s => s.ProgressStatus != EventSessionStatus.Skipped)
