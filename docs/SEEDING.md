@@ -1,11 +1,11 @@
 # Optional seeding
 
-Seeding sets the order for Q1. It does not award qualifying positions, TQ or championship points. Existing classes have it off by default.
+Seeding sets the order for Q1. It does not award qualifying positions, TQ or championship points.
 
-1. Edit a class and check **Enable seeding before qualifying**. Choose a timed or lap race, heat size, ranking method, number of rounds and best rounds to count. Seeding uses the class qualifying start style and minimum lap time.
-2. In **Rounds / Mains**, select **New Round / Mains → Seeding round**. Choose Random, Ranked (manual seeds) or Manual / Driver List. Generate, review and save. Repeat once per round. For all classes, only eligible registered classes run.
+1. In **Rounds / Mains → New Round / Mains**, select **Seeding round**. Check the classes to include or select one registered class. Skip this step to go straight to qualifying.
+2. Choose the format, duration or laps, heat size, **Ranked by**, number of rounds and how many to count for each class. **Sort** sets the starting order for seeding. Generate, review and save. Later seeding rounds in the same event reuse the first round’s settings. Select an individual class to start its own S1 while another class is on S2.
 3. Run S1, S2 and any further rounds from the dashboard. Print **Overall seeding** or a single completed round from the report menu.
-4. Generate **Qualifying round** and choose **Seeding Results**. The class setting selects it by default when scores exist. You can choose a different sort. For mixed defaults, **Class defaults** respects each class setting. Classes without scores use Random.
+4. Select **Qualifying round**. For Q1, choose a sort for every class with scores or manual seeds. Choose seeding results, recalculate from the same laps using another metric, sort by manual seeds, randomize or use the alphabetical driver list. The top Sort field applies to any remaining classes and defaults to Random.
 5. Review each scored class. **Up** and **Down** change the Q1 order. **Reset** restores the calculated order. **Use Random** skips the result for this class. **Use Order** builds the heats with the fastest group last and the highest seed in each group first. Review the heats, move drivers if needed and **Save Changes**.
 
 If Q1 was built early, select an unrun Q1 heat and choose **Review Q1 Seeds**. This keeps the existing roster and heat sizes. Separate combined heats first. Once a Q1 heat in that class has started, the full class cannot be reseeded. Manual changes leave the recorded laps and driver registration seeds intact. The Q1 seed column records the order accepted during review. Later individual moves change the lineup only.

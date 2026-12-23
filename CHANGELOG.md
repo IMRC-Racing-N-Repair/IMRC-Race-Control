@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.27
+- Set up Seeding and Ranked by in New Round. Confirm the Q1 sort for each class with seeds and optionally recalculate the order from recorded laps without changing seeding standings.
 - Choose how many qualifying rounds to combine per class. Rank each driver by total laps and time from their best distinct rounds for overall standings, TQ and main lineups.
 - Add adjustable pre-race messages, driver roll calls, a warm-up cue and final countdown. Start from the dashboard or use this sequence between heats, with optional automatic start after check-in.
 - Add optional seeding by class, nine ranking methods including consecutive laps and adjustable fastest-lap averages and editable Q1 lineups based on completed seeding rounds.

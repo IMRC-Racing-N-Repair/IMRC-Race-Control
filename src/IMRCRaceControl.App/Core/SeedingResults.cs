@@ -4,6 +4,16 @@ namespace IMRCRaceControl.Core;
 
 public static class SeedingResults
 {
+    public static SeedingSettings RulesFor(IEnumerable<EventSessionDefinition> sessions, ClassDefinition cls) =>
+        sessions.Where(s => s.ClassId == cls.Id && s.SessionType == SessionType.Seeding && s.SeedingRules != null)
+            .MinBy(s => s.Round)?.SeedingRules ?? cls.Seeding;
+
+    public static bool HasScoresForRoster(IEnumerable<EventSessionDefinition> sessions, ClassDefinition cls, IEnumerable<SessionEntrant> roster)
+    {
+        var ids = roster.Select(e => e.DriverId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Rank(sessions, cls.Id, RulesFor(sessions, cls)).Any(score => ids.Contains(score.DriverId));
+    }
+
     public sealed record Score(string DriverId, string Name, int Laps, long Ticks, int Runs, string Rounds)
     {
         public string Display => (Laps > 0 ? $"{Laps} laps / " : "") + $"{TimeSpan.FromTicks(Ticks).TotalSeconds:0.000} s";

@@ -11,15 +11,16 @@ public static class SavedRoundEditor
     {
         var occupied = sessions.Where(round.Matches).Select(s => s.ClassId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return classes.Where(c => !string.IsNullOrWhiteSpace(c.Id) && !occupied.Contains(c.Id) &&
-            (round.Type != SessionType.Seeding || c.Seeding.Enabled && round.Number <= c.Seeding.Rounds))
+            (round.Type != SessionType.Seeding || SeedingResults.RulesFor(sessions, c) is { Enabled: true } rules && round.Number <= rules.Rounds))
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public static EventSessionDefinition CreatePlaceholder(ClassDefinition cls, DashboardRoundChoice round,
         IReadOnlyList<EventSessionDefinition> sessions)
     {
+        var seed = round.Type == SessionType.Seeding ? SeedingResults.RulesFor(sessions, cls) : null;
         if (round.Type is not (SessionType.Seeding or SessionType.Qualifying or SessionType.Race) || round.Number < 1 ||
-            (round.Type == SessionType.Seeding && (!cls.Seeding.Enabled || round.Number > cls.Seeding.Rounds)) ||
+            (seed != null && (!seed.Enabled || round.Number > seed.Rounds)) ||
             (round.Type == SessionType.Qualifying && round.Number > 99) ||
             (round.Type == SessionType.Race && round.Number > 10))
             throw new InvalidOperationException("Select a valid seeding, qualifying or mains round.");
@@ -39,7 +40,8 @@ public static class SavedRoundEditor
             ClassName = cls.Name,
             SessionType = round.Type,
             QualifyingCountBest = round.Type == SessionType.Qualifying ? cls.QualifyingCountBest : 1,
-            SeedingRules = round.Type == SessionType.Seeding ? cls.Seeding : null,
+            SeedingRules = seed,
+            RaceMinutesOverride = seed?.Minutes,
             Round = mains ? 1 : round.Number,
             Heat = 1,
             MainLeg = mains ? round.Number : 1,
@@ -47,8 +49,8 @@ public static class SavedRoundEditor
             MainCountBest = Math.Clamp(series?.MainCountBest ?? 1, 1, runs),
             MainCapacity = mains ? Math.Clamp(series?.MainCapacity is > 0 ? series.MainCapacity : rule?.MaxRacers ?? cls.MaxRacersPerMain, 1, 30) : 0,
             StartStyle = mains ? cls.RaceStartStyle : cls.QualStartStyle,
-            RaceFormat = cls.FormatFor(round.Type),
-            TargetLaps = cls.LapsFor(round.Type),
+            RaceFormat = seed?.Format ?? cls.FormatFor(round.Type),
+            TargetLaps = seed?.TargetLaps ?? cls.LapsFor(round.Type),
             QualificationOrder = mains ? QualificationOrder.Ranked : QualificationOrder.Random,
             QueueOrder = sessions.Select(s => s.QueueOrder).DefaultIfEmpty(0).Max() + 1,
             ProgressStatus = EventSessionStatus.Planned

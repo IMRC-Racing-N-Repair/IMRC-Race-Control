@@ -1,0 +1,27 @@
+<UserControl x:Class="IMRCRaceControl.Dialogs.SeedingRoundOptions"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <CheckBox x:Name="SeedEnabled" Content="Include class" Margin="0,14,0,6" FontWeight="Bold"/>
+        <StackPanel x:Name="SettingsPanel" IsEnabled="{Binding IsChecked, ElementName=SeedEnabled}" Margin="0,0,0,10">
+            <UniformGrid Columns="3">
+                <StackPanel Margin="0,0,8,0"><TextBlock Text="Seeding format"/><ComboBox x:Name="SeedFormat" SelectionChanged="RaceFormatCombo_SelectionChanged">
+                    <ComboBoxItem Content="Timed race"/><ComboBoxItem Content="Lapped race"/>
+                </ComboBox></StackPanel>
+                <Grid Margin="0,0,8,0">
+                    <StackPanel x:Name="SeedTimePanel"><TextBlock Text="Minutes"/><TextBox x:Name="SeedMinutes"/></StackPanel>
+                    <StackPanel x:Name="SeedLapPanel"><TextBlock Text="Target laps"/><TextBox x:Name="SeedLaps"/></StackPanel>
+                </Grid>
+                <StackPanel><TextBlock Text="Drivers per seeding heat"/><TextBox x:Name="SeedCapacity"/></StackPanel>
+                <StackPanel Margin="0,6,8,0"><TextBlock Text="Ranked by"/><ComboBox x:Name="SeedRanking" SelectionChanged="SeedRanking_SelectionChanged"/></StackPanel>
+                <StackPanel Margin="0,6,8,0"><TextBlock Text="Seeding rounds"/><TextBox x:Name="SeedRounds"/></StackPanel>
+                <StackPanel Margin="0,6,0,0"><TextBlock Text="Best rounds to count"/><TextBox x:Name="SeedBest"/></StackPanel>
+            </UniformGrid>
+            <StackPanel x:Name="SeedAveragePanel" Visibility="Collapsed" Margin="0,6,0,0">
+                <TextBlock Text="Number of fastest laps to average per run (2–10000)"/>
+                <TextBox x:Name="SeedAverageLaps" Width="120" HorizontalAlignment="Left"/>
+            </StackPanel>
+            <TextBlock x:Name="SeedRankHelp" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

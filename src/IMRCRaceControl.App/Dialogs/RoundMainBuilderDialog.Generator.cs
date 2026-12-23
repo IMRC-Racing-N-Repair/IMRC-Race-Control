@@ -6,6 +6,9 @@ namespace IMRCRaceControl.Dialogs;
 public partial class RoundMainBuilderDialog
 {
     private sealed record GeneratorSort(object Value, string Label);
+    private readonly Dictionary<string, SeedingSettings> _generatedSeeds = new();
+    private Dictionary<string, QualificationOrder> _q1Orders = new();
+
     private void OpenCompactGenerator()
     {
         var window = new Window { Owner = this, Title = "Generate Round / Mains", Width = 780,
@@ -24,12 +27,16 @@ public partial class RoundMainBuilderDialog
             field.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0,0,0,4) }); field.Children.Add(control);
             Grid.SetColumn(field,column); grid.Children.Add(field);
         }
+        var details = new StackPanel();
+        var hint = new TextBlock { Margin = new Thickness(0,10,0,0), TextWrapping = TextWrapping.Wrap };
+        var editors = new Dictionary<string, SeedingRoundOptions>();
+        var choices = new Dictionary<ClassDefinition, (ComboBox Sort, TextBox Laps)>();
+        var sessions = PreviewSessions;
         List<ClassDefinition> Scope()
         {
             var choice = cls.SelectedItem as ClassChoice;
             return _classes.Where(c => BuilderClassIds().Contains(c.Id) &&
-                (choice is null || choice.AllClasses || c.Id == choice.ClassId) &&
-                (mode.SelectedValue is not BuildMode.Seeding || c.Seeding.Enabled)).ToList();
+                (choice is null || choice.AllClasses || c.Id == choice.ClassId) && BuildEntrants(c.Id).Count > 0).ToList();
         }
         int NextRound()
         {
@@ -37,18 +44,25 @@ public partial class RoundMainBuilderDialog
             var stage = Stage((BuildMode)mode.SelectedValue);
             if (stage == SessionType.Seeding)
             {
-                // Catch up a class added after other classes already have S1.
-                return Scope().Where(c => BuildEntrants(c.Id).Count > 0).Select(c => new { Class = c, Next = PreviewSessions
+                // Continue active series before offering S1 for classes that opted out.
+                return Scope().Select(c => new { Class = c, Next = sessions
                     .Where(s => s.SessionType == stage && s.ClassId == c.Id)
                     .Select(s => s.Round).DefaultIfEmpty(0).Max()+1 })
-                    .Where(x => x.Next <= x.Class.Seeding.Rounds).Select(x => x.Next).DefaultIfEmpty(100).Min();
+                    .Where(x => x.Next <= SeedingResults.RulesFor(sessions, x.Class).Rounds)
+                    .Select(x => x.Next).OrderBy(n => n == 1).ThenBy(n => n).FirstOrDefault(100);
             }
-            return PreviewSessions.Where(s => s.SessionType == stage && ids.Contains(s.ClassId))
+            if (stage == SessionType.Qualifying && ids.Any(id => !sessions.Any(s =>
+                s.ClassId == id && s.SessionType == SessionType.Qualifying))) return 1;
+            return sessions.Where(s => s.SessionType == stage && ids.Contains(s.ClassId))
                 .Select(s => s.Round).DefaultIfEmpty(0).Max()+1;
         }
-        bool HasScores(ClassDefinition c) => c.Seeding.Enabled && SeedingResults.Rank(PreviewSessions,c.Id,c.Seeding).Count > 0;
         void UpdateMode()
         {
+            editors.Clear();
+            choices.Clear();
+            details.Children.Clear();
+            hint.Text = "";
+            sort.IsEnabled = true;
             var next = NextRound();
             if (mode.SelectedValue is BuildMode.Mains)
             {
@@ -60,23 +74,77 @@ public partial class RoundMainBuilderDialog
             round.Text = next > 99 ? "—" : next.ToString();
             var seeding = mode.SelectedValue is BuildMode.Seeding;
             var scope = Scope();
-            var scored = !seeding && next == 1 ? scope.Where(HasScores).ToList() : [];
             var options = Enum.GetValues<QualificationOrder>()
-                .Where(v => v != QualificationOrder.SeedingResults || scored.Count > 0)
-                .Where(v => !seeding || v is QualificationOrder.Random or QualificationOrder.Manual or QualificationOrder.Ranked)
-                .Select(v => new GeneratorSort(v,v == QualificationOrder.PreviousRound ? "Previous Round Results" : v.ToDisplay())).ToList();
-            var useDefaults = scored.Any(c => c.Seeding.DefaultForQ1);
-            var mixed = useDefaults && scored.Any(c => !c.Seeding.DefaultForQ1);
-            if (mixed) options.Insert(0,new GeneratorSort("default","Class defaults"));
+                .Where(v => v != QualificationOrder.SeedingResults)
+                .Where(v => !seeding && next > 1 || v is QualificationOrder.Random or QualificationOrder.Manual or QualificationOrder.Ranked)
+                .Select(v => new GeneratorSort(v, v switch
+                {
+                    QualificationOrder.PreviousRound => "Previous Round Results",
+                    QualificationOrder.Ranked => "Ranked (manual seeds)",
+                    _ => v.ToDisplay()
+                })).ToList();
             sort.ItemsSource = options;
-            sort.SelectedValue = mixed ? "default" : useDefaults ? QualificationOrder.SeedingResults :
-                seeding ? QualificationOrder.Random : QualificationOrderExtensions.DefaultForRound(next);
+            sort.SelectedValue = seeding ? QualificationOrder.Random : QualificationOrderExtensions.DefaultForRound(next);
+            if (seeding)
+            {
+                hint.Text = next > 99 ? "No registered classes have seeding rounds left." :
+                    "Sort sets the starting lineup. Ranked by scores completed runs. Later rounds use the same settings for this class.";
+                foreach (var c in scope)
+                {
+                    var rules = SeedingResults.RulesFor(sessions, c);
+                    var previous = sessions.Where(s => s.ClassId == c.Id && s.SessionType == SessionType.Seeding)
+                        .Select(s => s.Round).DefaultIfEmpty(0).Max();
+                    if (next > rules.Rounds || previous + 1 != next) continue;
+                    var editor = new SeedingRoundOptions(c, rules, scope.Count == 1 || rules.Enabled || next > 1, next > 1);
+                    editors.Add(c.Id, editor);
+                    details.Children.Add(editor);
+                }
+                return;
+            }
+            if (next != 1) return;
+            scope.RemoveAll(c => sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying));
+            foreach (var c in scope)
+            {
+                var drivers = BuildEntrants(c.Id);
+                var rules = SeedingResults.RulesFor(sessions, c);
+                var available = SeedingResults.HasScoresForRoster(sessions, c, drivers);
+                if (!available && !drivers.Any(d => d.SeedRank > 0)) continue;
+                var items = new List<GeneratorSort>(options);
+                if (available)
+                {
+                    items.Insert(0, new GeneratorSort(QualificationOrder.SeedingResults, $"Seeding results • {rules.RankingLabel()}"));
+                    foreach (var metric in Enum.GetValues<SeedMetric>().Where(m => m != rules.Metric))
+                        items.Add(new GeneratorSort(metric, $"Recalculate • {SeedingSettings.Label(metric)}"));
+                }
+                var row = new DockPanel { Margin = new Thickness(0,10,0,0) };
+                row.Children.Add(new TextBlock { Text = c.Name, Width = 230, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+                var choice = new ComboBox { ItemsSource = items, DisplayMemberPath = "Label", SelectedValuePath = "Value", SelectedIndex = -1 };
+                var laps = new TextBox { Text = rules.AverageLaps.ToString(), Width = 75, ToolTip = "Number of fastest laps to average", Visibility = Visibility.Collapsed };
+                choice.SelectionChanged += (_, _) => laps.Visibility = choice.SelectedValue is SeedMetric.AverageBest ? Visibility.Visible : Visibility.Collapsed;
+                DockPanel.SetDock(laps, Dock.Right);
+                row.Children.Add(laps);
+                row.Children.Add(choice);
+                choices.Add(c, (choice, laps));
+                details.Children.Add(row);
+            }
+            if (choices.Count > 0)
+            {
+                sort.IsEnabled = choices.Count < scope.Count;
+                if (!sort.IsEnabled)
+                {
+                    sort.ItemsSource = new[] { new GeneratorSort(QualificationOrder.Random, "Choose by class below") };
+                    sort.SelectedIndex = 0;
+                }
+                hint.Text = "Choose a Q1 sort for each class below. Recalculating affects Q1 only. " +
+                    (sort.IsEnabled ? "Sort above applies to the other classes." : "Review the seed order after Generate.");
+            }
         }
         mode.SelectionChanged += (_, _) => UpdateMode();
         cls.SelectionChanged += (_, _) => UpdateMode();
         Field(0,"Build",mode); Field(1,"Class",cls); Field(2,"Round #",round); Field(3,"Sort",sort); panel.Children.Add(grid);
-        panel.Children.Add(new TextBlock { Margin = new Thickness(0,10,0,0), TextWrapping = TextWrapping.Wrap,
-            Text = "Seeding rounds include enabled classes only. Seeding Results opens a Q1 review for each scored class. Classes without scores use Random." });
+        panel.Children.Add(hint);
+        panel.Children.Add(new ScrollViewer { Content = details, MaxHeight = Math.Max(140, Math.Min(420, SystemParameters.WorkArea.Height - 340)),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0,18,0,0) };
         var cancel = new Button { Content = "CANCEL", IsCancel = true };
         var generate = new Button { Content = "GENERATE", IsDefault = true, Padding = new Thickness(22,8,22,8) };
@@ -86,15 +154,62 @@ public partial class RoundMainBuilderDialog
             if (NextRound() > 99 && mode.SelectedValue is BuildMode.QualifyingRound) { MessageBox.Show(window,"The maximum qualifying round is 99."); return; }
             if (mode.SelectedValue is BuildMode.Seeding && NextRound() > 99)
             {
-                MessageBox.Show(window,"No seeding round is available. Check class registration, Enable seeding and the number of rounds.");
+                MessageBox.Show(window,"No seeding round is available. Check registration and the number of rounds.");
+                return;
+            }
+            var settings = new Dictionary<string, SeedingSettings>();
+            foreach (var (id, editor) in editors.Where(pair => pair.Value.Included))
+            {
+                var rules = editor.ReadSettings();
+                if (rules == null) { editor.BringIntoView(); return; }
+                settings.Add(id, rules);
+            }
+            if (mode.SelectedValue is BuildMode.Seeding && settings.Count == 0)
+            {
+                MessageBox.Show(window, "Select at least one class for seeding.");
+                return;
+            }
+            foreach (var (c, choice) in choices)
+                if (choice.Sort.SelectedIndex < 0)
+                {
+                    MessageBox.Show(window, $"Choose the Q1 sort for {c.Name}.");
+                    choice.Sort.Focus();
+                    return;
+                }
+            if (Scope().Count == 0 && mode.SelectedValue is BuildMode.QualifyingRound)
+            {
+                MessageBox.Show(window, "Register drivers before generating qualifying heats.");
                 return;
             }
             _reviewedSeeds.Clear();
-            if (sort.SelectedValue is QualificationOrder.SeedingResults or "default")
+            var orders = new Dictionary<string, QualificationOrder>();
+            foreach (var (c, choice) in choices)
             {
-                foreach (var c in Scope().Where(HasScores))
-                    if ((sort.SelectedValue is not "default" || c.Seeding.DefaultForQ1) && !ReviewSeeds(window,c)) return;
+                if (choice.Sort.SelectedValue is QualificationOrder order && order != QualificationOrder.SeedingResults)
+                {
+                    orders[c.Id] = order;
+                    continue;
+                }
+                var rules = SeedingResults.RulesFor(sessions, c);
+                if (choice.Sort.SelectedValue is SeedMetric metric)
+                {
+                    var count = rules.AverageLaps;
+                    if (metric == SeedMetric.AverageBest && (!int.TryParse(choice.Laps.Text, out count) || count is < 2 or > 10000))
+                    {
+                        MessageBox.Show(window, $"Choose 2–10000 fastest laps for {c.Name}.");
+                        return;
+                    }
+                    rules = rules with { Metric = metric, AverageLaps = count };
+                }
+                if (!ReviewSeeds(window, c, ranking: rules)) return;
+                orders[c.Id] = _reviewedSeeds.ContainsKey(c.Id) ? QualificationOrder.SeedingResults : QualificationOrder.Random;
             }
+            if (mode.SelectedValue is BuildMode.QualifyingRound && NextRound() == 1)
+                foreach (var c in Scope().Where(c => !sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying)))
+                    orders.TryAdd(c.Id, sort.SelectedValue is QualificationOrder fallback ? fallback : QualificationOrder.Random);
+            _q1Orders = orders;
+            _generatedSeeds.Clear();
+            foreach (var (id, rules) in settings) _generatedSeeds.Add(id, rules);
             window.DialogResult = true;
         };
         buttons.Children.Add(cancel); buttons.Children.Add(generate); panel.Children.Add(buttons); window.Content = panel; UpdateMode();
@@ -104,7 +219,7 @@ public partial class RoundMainBuilderDialog
         {
             ModeCombo.SelectedValue = mode.SelectedValue;
             ClassCombo.SelectedItem = cls.SelectedItem;
-            ConfigureSortOptions(CurrentMode); SortCombo.SelectedValue = sort.SelectedValue is "default" ? QualificationOrder.SeedingResults : sort.SelectedValue;
+            ConfigureSortOptions(CurrentMode); SortCombo.SelectedValue = sort.SelectedValue ?? QualificationOrder.Random;
             RoundText.Text = NextRound().ToString();
         }
         finally { _loadingOptions = false; }

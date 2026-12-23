@@ -42,6 +42,15 @@ internal static class SeedingChecks
         other.ClassId="other";
         var q=new EventSessionDefinition { ClassId=cls.Id,SessionType=SessionType.Qualifying };
         List<EventSessionDefinition> all=[q,a,b,pending,other];
+        var fresh = new ClassDefinition { Id = cls.Id };
+        Check(SeedingResults.RulesFor(all, fresh) == rules, "event rules override class defaults");
+        Check(SeedingResults.HasScoresForRoster(all, fresh, a.Entrants), "prompt Q1 for scored drivers");
+        Check(!SeedingResults.HasScoresForRoster(all, fresh, pending.Entrants), "no prompt from running or unrelated drivers");
+        Check(!SeedingResults.HasScoresForRoster([other], fresh, other.Entrants), "wrong class excluded");
+        var next = SavedRoundEditor.CreatePlaceholder(fresh, new(SessionType.Seeding, 2), all);
+        Check(next.SeedingRules == rules && next.TargetLaps == 12 && next.RaceFormat == RaceFormat.Laps, "S2 inherits S1");
+        Check(SeedingResults.Rank(all, cls.Id, rules with { Metric = SeedMetric.FastestLap })[0].DriverId == "A" &&
+            SeedingResults.Rank(all, cls.Id, SeedingResults.RulesFor(all, fresh))[0].DriverId == "B", "Q1 recalculation preserves seeding");
         foreach (var (metric,expected) in new[] { (SeedMetric.FastestLap,8L), (SeedMetric.Consecutive2,21L),
             (SeedMetric.Consecutive3,31L), (SeedMetric.Consecutive5,59L), (SeedMetric.LapsTime,59L), (SeedMetric.Average3,9L) })
         {

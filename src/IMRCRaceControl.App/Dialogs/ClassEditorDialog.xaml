@@ -33,30 +33,6 @@
                           <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="52" Height="22" Background="{Binding Hex}" BorderBrush="#707070" BorderThickness="1" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
 
-                        <CheckBox x:Name="SeedEnabled" Content="Enable seeding before qualifying" Margin="0,14,0,6" FontWeight="Bold"/>
-                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=SeedEnabled}" Margin="0,0,0,10">
-                            <UniformGrid Columns="3">
-                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Seeding format"/><ComboBox x:Name="SeedFormat" SelectionChanged="RaceFormatCombo_SelectionChanged">
-                                    <ComboBoxItem Content="Timed race"/><ComboBoxItem Content="Lapped race"/>
-                                </ComboBox></StackPanel>
-                                <Grid Margin="0,0,8,0">
-                                    <StackPanel x:Name="SeedTimePanel"><TextBlock Text="Minutes"/><TextBox x:Name="SeedMinutes"/></StackPanel>
-                                    <StackPanel x:Name="SeedLapPanel"><TextBlock Text="Target laps"/><TextBox x:Name="SeedLaps"/></StackPanel>
-                                </Grid>
-                                <StackPanel><TextBlock Text="Drivers per seeding heat"/><TextBox x:Name="SeedCapacity"/></StackPanel>
-                                <StackPanel Margin="0,6,8,0"><TextBlock Text="Rank by"/><ComboBox x:Name="SeedRanking" SelectionChanged="SeedRanking_SelectionChanged"/></StackPanel>
-                                <StackPanel Margin="0,6,8,0"><TextBlock Text="Seeding rounds"/><TextBox x:Name="SeedRounds"/></StackPanel>
-                                <StackPanel Margin="0,6,0,0"><TextBlock Text="Best rounds to count"/><TextBox x:Name="SeedBest"/></StackPanel>
-                            </UniformGrid>
-                            <StackPanel x:Name="SeedAveragePanel" Visibility="Collapsed" Margin="0,6,0,0">
-                                <TextBlock Text="Number of fastest laps to average per run (2–10000)"/>
-                                <TextBox x:Name="SeedAverageLaps" Width="120" HorizontalAlignment="Left"/>
-                            </StackPanel>
-                            <TextBlock x:Name="SeedRankHelp" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                            <CheckBox x:Name="SeedDefault" Content="Use seeding results by default when building Q1" Margin="0,8,0,4"/>
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
-                                Text="Generate one round at a time. Scores average the best runs, or total laps and time. You can change the order before saving Q1."/>
-                        </StackPanel>
                         <StackPanel Margin="0,5,0,5">
                             <TextBlock Text="{loc:Tr Text=Mains%20format}" Foreground="{DynamicResource MutedBrush}"/>
                             <ComboBox x:Name="MainRaceFormatCombo" SelectionChanged="RaceFormatCombo_SelectionChanged">
