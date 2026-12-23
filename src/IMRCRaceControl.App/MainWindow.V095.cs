@@ -111,8 +111,17 @@ public partial class MainWindow
         if (_loadedSession.SessionType == SessionType.ClassPractice)
         {
             ResetProjectionMovementTracking();
-            ReplaceRoundProjectionRows([]);
-            RoundProjectionInfoText.Text = "Open class practice • Timed laps only";
+            var practice = _loadedSession;
+            var color = Classes.FirstOrDefault(c => c.Id == practice.ClassId)?.PrintColor ?? "#808080";
+            ReplaceRoundProjectionRows(Core.SeedingResults.RankPractice(practice).Select((score, index) => new RoundProjectionRow
+            {
+                Key = $"{practice.ClassId}|{score.DriverId}", DriverId = score.DriverId, SessionId = practice.Id,
+                DriverName = score.Name, ClassName = practice.ClassName, ClassColor = color,
+                ProjectedPosition = index + 1, PaceFinish = score.Display, IsCurrentHeat = true
+            }).ToList());
+            RoundProjectionInfoText.Text = practice.PracticeRanking is { } ranking
+                ? $"{practice.RoundLabel} • {ranking.RankingLabel()} • Ranked at completion"
+                : "Controlled practice • Timed laps only";
             return;
         }
         if (_loadedSession.SessionType == SessionType.Seeding)

@@ -10,6 +10,14 @@ Seeding sets the order for Q1. It does not award qualifying positions, TQ or cha
 
 If Q1 was built early, select an unrun Q1 heat and choose **Review Q1 Seeds**. This keeps the existing roster and heat sizes. Separate combined heats first. Once a Q1 heat in that class has started, the full class cannot be reseeded. Manual changes leave the recorded laps and driver registration seeds intact. The Q1 seed column records the order accepted during review. Later individual moves change the lineup only.
 
+## Optional practice rankings
+
+In **New Round → Practice round**, check the classes to include and set the minutes and **Ranked by** for each one. **None – controlled practice** records laps without producing a ranking for later heats. Each class runs together in one session.
+
+Choose any method below to rank a practice. After the session finishes, its ranking appears in the practice report. In **Seeding round** or **Qualifying round**, select **Practice P1**, **Practice P2** or another completed round for each class. Only rounds with valid scores for current drivers are offered. Each round keeps its own metric. Q1 asks for a choice when scores exist. Other rounds keep their normal sort unless you select a practice.
+
+Review and adjust the order before generating the heats. Unscored drivers follow scored drivers. Practice affects the lineup only and awards no seeding or qualifying result.
+
 ## How ranking works
 
 Only completed heats in the same event and class count. A timed run without enough laps for the selected method has no score. All valid registered drivers remain eligible for Q1.

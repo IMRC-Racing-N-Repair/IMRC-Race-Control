@@ -7,9 +7,11 @@ public partial class RoundMainBuilderDialog
 {
     private sealed record GeneratorSort(object Value, string Label);
     private readonly Dictionary<string, SeedingSettings> _generatedSeeds = new();
-    private Dictionary<string, QualificationOrder> _q1Orders = new();
+    private Dictionary<string, QualificationOrder> _roundOrders = new();
 
-    private Dictionary<string, double> _practiceMinutes = new();
+    private sealed record PracticeSetup(double Minutes, SeedingSettings? Ranking);
+    private Dictionary<string, PracticeSetup> _practice = new();
+    private Dictionary<string, int> _practiceSources = new();
 
     private void OpenCompactGenerator()
     {
@@ -31,7 +33,7 @@ public partial class RoundMainBuilderDialog
         }
         var details = new StackPanel();
         var hint = new TextBlock { Margin = new Thickness(0,10,0,0), TextWrapping = TextWrapping.Wrap };
-        var durations = new Dictionary<ClassDefinition, TextBox>();
+        var practiceRows = new Dictionary<ClassDefinition, (CheckBox Include, TextBox Minutes, ComboBox Metric, TextBox Laps)>();
         var seedClasses = new Dictionary<ClassDefinition, CheckBox>();
         var choices = new Dictionary<ClassDefinition, (ComboBox Sort, TextBox Laps)>();
         var sessions = PreviewSessions;
@@ -57,7 +59,7 @@ public partial class RoundMainBuilderDialog
         }
         void UpdateMode()
         {
-            durations.Clear();
+            practiceRows.Clear();
             seedClasses.Clear();
             choices.Clear();
             details.Children.Clear();
@@ -77,16 +79,35 @@ public partial class RoundMainBuilderDialog
                 sort.IsEnabled = false;
                 sort.ItemsSource = new[] { new GeneratorSort(QualificationOrder.Manual, "Open • entire class") };
                 sort.SelectedIndex = 0;
-                hint.Text = "One timed session per class. Drivers can join at any point. The first crossing starts lap timing. Practice does not count toward seeding or qualifying.";
+                hint.Text = "Check the classes to run. None records laps for controlled practice. Ranked sessions can set the starting order for seeding or qualifying.";
+                var metrics = Enum.GetValues<SeedMetric>().Select(m => new GeneratorSort(m, SeedingSettings.Label(m))).ToList();
+                metrics.Insert(0, new GeneratorSort("none", "None – controlled practice"));
                 foreach (var c in Scope())
                 {
                     var previous = sessions.Where(s => s.ClassId == c.Id && s.SessionType == SessionType.ClassPractice).MaxBy(s => s.Round);
-                    var row = new DockPanel { Margin = new Thickness(0,10,0,0) };
-                    var input = new TextBox { Width = 105, Text = (previous?.RaceMinutesOverride ?? 5).ToString("0.###") };
-                    DockPanel.SetDock(input, Dock.Right);
-                    row.Children.Add(input);
-                    row.Children.Add(new TextBlock { Text = $"{c.Name} • {BuildEntrants(c.Id).Count} drivers • Minutes", VerticalAlignment = VerticalAlignment.Center });
-                    durations.Add(c, input);
+                    var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,10,0,0) };
+                    var include = new CheckBox { IsChecked = true, Width = 220, VerticalAlignment = VerticalAlignment.Center,
+                        Content = new TextBlock { Text = $"{c.Name} ({BuildEntrants(c.Id).Count})", Width = 180, TextWrapping = TextWrapping.Wrap } };
+                    row.Children.Add(include);
+                    StackPanel Input(string caption, Control control, int width)
+                    {
+                        var field = new StackPanel { Width = width, Margin = new Thickness(0,0,8,0) };
+                        field.Children.Add(new TextBlock { Text = caption });
+                        field.Children.Add(control);
+                        include.Unchecked += (_, _) => field.IsEnabled = false;
+                        include.Checked += (_, _) => field.IsEnabled = true;
+                        row.Children.Add(field);
+                        return field;
+                    }
+                    var minutes = new TextBox { Text = (previous?.RaceMinutesOverride ?? 5).ToString("0.###") };
+                    var metric = new ComboBox { ItemsSource = metrics, SelectedValuePath = "Value", DisplayMemberPath = "Label", SelectedIndex = 0 };
+                    var laps = new TextBox { Text = "5" };
+                    Input("Minutes", minutes, 85);
+                    Input("Ranked by", metric, 265);
+                    var custom = Input("Best laps", laps, 80);
+                    custom.Visibility = Visibility.Collapsed;
+                    metric.SelectionChanged += (_, _) => custom.Visibility = metric.SelectedValue is SeedMetric.AverageBest ? Visibility.Visible : Visibility.Collapsed;
+                    practiceRows.Add(c, (include, minutes, metric, laps));
                     details.Children.Add(row);
                 }
                 return;
@@ -94,7 +115,7 @@ public partial class RoundMainBuilderDialog
             var seeding = mode.SelectedValue is BuildMode.Seeding;
             var scope = Scope();
             var options = Enum.GetValues<QualificationOrder>()
-                .Where(v => v != QualificationOrder.SeedingResults)
+                .Where(v => v is not (QualificationOrder.SeedingResults or QualificationOrder.PracticeResults))
                 .Where(v => !seeding && next > 1 || v is QualificationOrder.Random or QualificationOrder.Manual or QualificationOrder.Ranked)
                 .Select(v => new GeneratorSort(v, v switch
                 {
@@ -118,17 +139,20 @@ public partial class RoundMainBuilderDialog
                     seedClasses.Add(c, include);
                     details.Children.Add(include);
                 }
-                return;
+                scope = seedClasses.Keys.ToList();
             }
-            if (next != 1) return;
-            scope.RemoveAll(c => sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying));
+            var q1 = !seeding && next == 1;
+            if (q1) scope.RemoveAll(c => sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying));
             foreach (var c in scope)
             {
                 var drivers = BuildEntrants(c.Id);
                 var rules = SeedingResults.RulesFor(sessions, c);
-                var available = SeedingResults.HasScoresForRoster(sessions, c, drivers);
-                if (!available && !drivers.Any(d => d.SeedRank > 0)) continue;
-                var items = new List<GeneratorSort>(options);
+                var available = q1 && SeedingResults.HasScoresForRoster(sessions, c, drivers);
+                var sources = SeedingResults.PracticeSources(sessions, c.Id, drivers).ToList();
+                if (sources.Count == 0 && !available && !(q1 && drivers.Any(d => d.SeedRank > 0))) continue;
+                var items = q1 ? new List<GeneratorSort>(options) : new List<GeneratorSort> { new("default", "Use sort above") };
+                foreach (var source in sources)
+                    items.Add(new GeneratorSort(source, $"Practice {source.RoundLabel} • {source.PracticeRanking!.RankingLabel()}"));
                 if (available)
                 {
                     items.Insert(0, new GeneratorSort(QualificationOrder.SeedingResults, $"Seeding results • {rules.RankingLabel()}"));
@@ -137,16 +161,23 @@ public partial class RoundMainBuilderDialog
                 }
                 var row = new DockPanel { Margin = new Thickness(0,10,0,0) };
                 row.Children.Add(new TextBlock { Text = c.Name, Width = 230, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-                var choice = new ComboBox { ItemsSource = items, DisplayMemberPath = "Label", SelectedValuePath = "Value", SelectedIndex = -1 };
+                var choice = new ComboBox { ItemsSource = items, DisplayMemberPath = "Label", SelectedValuePath = "Value", SelectedIndex = q1 ? -1 : 0 };
                 var laps = new TextBox { Text = rules.AverageLaps.ToString(), Width = 75, ToolTip = "Number of fastest laps to average", Visibility = Visibility.Collapsed };
                 choice.SelectionChanged += (_, _) => laps.Visibility = choice.SelectedValue is SeedMetric.AverageBest ? Visibility.Visible : Visibility.Collapsed;
                 DockPanel.SetDock(laps, Dock.Right);
                 row.Children.Add(laps);
                 row.Children.Add(choice);
+                if (seeding)
+                {
+                    seedClasses[c].Checked += (_, _) => row.IsEnabled = true;
+                    seedClasses[c].Unchecked += (_, _) => row.IsEnabled = false;
+                }
                 choices.Add(c, (choice, laps));
                 details.Children.Add(row);
             }
-            if (choices.Count > 0)
+            if (!q1 && choices.Count > 0)
+                hint.Text += " Choose a completed practice below to override Sort for that class.";
+            if (q1 && choices.Count > 0)
             {
                 sort.IsEnabled = choices.Count < scope.Count;
                 if (!sort.IsEnabled)
@@ -176,21 +207,34 @@ public partial class RoundMainBuilderDialog
                 MessageBox.Show(window,"No seeding round is available. Check registration, Enable seeding and the round count in Class Settings.");
                 return;
             }
-            var practice = new Dictionary<string, double>();
-            if (mode.SelectedValue is BuildMode.Practice && (durations.Count == 0 || NextRound() > 99))
+            var practice = new Dictionary<string, PracticeSetup>();
+            if (mode.SelectedValue is BuildMode.Practice && (!practiceRows.Values.Any(row => row.Include.IsChecked == true) || NextRound() > 99))
             {
-                MessageBox.Show(window, "Practice requires registered drivers and supports up to 99 rounds.");
+                MessageBox.Show(window, "Check at least one registered class. Practice supports up to 99 rounds.");
                 return;
             }
-            foreach (var (c, input) in durations)
+            foreach (var (c, row) in practiceRows.Where(p => p.Value.Include.IsChecked == true))
             {
+                var input = row.Minutes;
                 if (!double.TryParse(input.Text, out var minutes) || !(minutes >= 0.01 && minutes <= 1440))
                 {
                     MessageBox.Show(window, $"Enter 0.01–1440 practice minutes for {c.Name}.");
                     input.Focus();
                     return;
                 }
-                practice.Add(c.Id, minutes);
+                SeedingSettings? ranking = null;
+                if (row.Metric.SelectedValue is SeedMetric metric)
+                {
+                    var count = 5;
+                    if (metric == SeedMetric.AverageBest && (!int.TryParse(row.Laps.Text, out count) || count is < 2 or > 10000))
+                    {
+                        MessageBox.Show(window, $"Choose 2–10000 fastest laps for {c.Name}.");
+                        row.Laps.Focus();
+                        return;
+                    }
+                    ranking = new SeedingSettings { Enabled = true, Metric = metric, AverageLaps = count, Rounds = 1, Minutes = minutes };
+                }
+                practice.Add(c.Id, new PracticeSetup(minutes, ranking));
             }
             var settings = seedClasses.Where(pair => pair.Value.IsChecked == true)
                 .ToDictionary(pair => pair.Key.Id, pair => SeedingResults.RulesFor(sessions, pair.Key));
@@ -213,8 +257,22 @@ public partial class RoundMainBuilderDialog
             }
             _reviewedSeeds.Clear();
             var orders = new Dictionary<string, QualificationOrder>();
+            var sources = new Dictionary<string, int>();
             foreach (var (c, choice) in choices)
             {
+                if (choice.Sort.SelectedValue is "default" || mode.SelectedValue is BuildMode.Seeding && !settings.ContainsKey(c.Id)) continue;
+                if (choice.Sort.SelectedValue is EventSessionDefinition source)
+                {
+                    var target = (mode.SelectedValue is BuildMode.Seeding ? "S" : "Q") + NextRound();
+                    if (!ReviewSeeds(window, c, practice: source, target: target)) return;
+                    if (_reviewedSeeds.ContainsKey(c.Id))
+                    {
+                        orders[c.Id] = QualificationOrder.PracticeResults;
+                        sources[c.Id] = source.Round;
+                    }
+                    else orders[c.Id] = QualificationOrder.Random;
+                    continue;
+                }
                 if (choice.Sort.SelectedValue is QualificationOrder order && order != QualificationOrder.SeedingResults)
                 {
                     orders[c.Id] = order;
@@ -237,8 +295,9 @@ public partial class RoundMainBuilderDialog
             if (mode.SelectedValue is BuildMode.QualifyingRound && NextRound() == 1)
                 foreach (var c in Scope().Where(c => !sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying)))
                     orders.TryAdd(c.Id, sort.SelectedValue is QualificationOrder fallback ? fallback : QualificationOrder.Random);
-            _practiceMinutes = practice;
-            _q1Orders = orders;
+            _practice = practice;
+            _practiceSources = sources;
+            _roundOrders = orders;
             _generatedSeeds.Clear();
             foreach (var (id, rules) in settings) _generatedSeeds.Add(id, rules);
             window.DialogResult = true;

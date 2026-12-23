@@ -14,6 +14,9 @@ public sealed class EventSessionDefinition
     public string ClassId { get; set; } = string.Empty;
     public string ClassName { get; set; } = string.Empty;
     public SessionType SessionType { get; set; } = SessionType.Qualifying;
+    // Null is controlled practice, including sessions created before ranked practice.
+    public SeedingSettings? PracticeRanking { get; set; }
+    public int? PracticeSourceRound { get; set; }
     public SeedingSettings? SeedingRules { get; set; }
     public StartStyle StartStyle { get; set; } = StartStyle.IndividualCrossing;
     public int QualifyingCountBest { get; set; } = 1;
@@ -51,7 +54,9 @@ public sealed class EventSessionDefinition
 
     public string TypeDisplay => SessionType.ToString();
     public string StartStyleDisplay => StartStyle.ToDisplay();
-    public string QualificationOrderDisplay => QualificationOrder.ToDisplay();
+    public string QualificationOrderDisplay => SessionType == SessionType.ClassPractice
+        ? PracticeRanking?.RankingLabel() ?? "Controlled practice"
+        : QualificationOrder == QualificationOrder.PracticeResults ? $"Practice P{PracticeSourceRound}" : QualificationOrder.ToDisplay();
     public string StatusDisplay => ProgressStatus.ToDisplay();
 
     public string HeatMainDisplay => SessionType == SessionType.Race

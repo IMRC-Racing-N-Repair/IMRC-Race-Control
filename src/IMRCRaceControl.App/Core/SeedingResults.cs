@@ -50,14 +50,28 @@ public static class SeedingResults
                 .Where(i => laps[i+n-1].LapNumber - laps[i].LapNumber == n-1)
                 .Select(i => laps.GetRange(i,n).Sum(l => l.LapTime.Ticks)).DefaultIfEmpty().Min();
         return ticks <= 0 ? null : new Score(entrant.DriverId, entrant.DisplayName,
-            metric == SeedMetric.LapsTime ? laps.Count : 0, ticks, 1, $"S{heat.Round}");
+            metric == SeedMetric.LapsTime ? laps.Count : 0, ticks, 1, heat.RoundLabel);
     }
 
-    public static List<Score> Rank(IEnumerable<EventSessionDefinition> sessions, string classId, SeedingSettings rules)
+    public static List<Score> Rank(IEnumerable<EventSessionDefinition> sessions, string classId, SeedingSettings rules) =>
+        ScoreHeats(sessions.Where(s => s.SessionType == SessionType.Seeding && s.ClassId == classId), rules);
+
+    public static List<Score> RankPractice(EventSessionDefinition session) =>
+        session.SessionType == SessionType.ClassPractice && session.PracticeRanking is { } rules
+            ? ScoreHeats([session], rules) : [];
+
+    public static IEnumerable<EventSessionDefinition> PracticeSources(IEnumerable<EventSessionDefinition> sessions,
+        string classId, IEnumerable<SessionEntrant> drivers)
+    {
+        var ids = drivers.Select(d => d.DriverId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return sessions.Where(s => s.ClassId == classId && RankPractice(s).Any(score => ids.Contains(score.DriverId)))
+            .OrderByDescending(s => s.Round);
+    }
+
+    private static List<Score> ScoreHeats(IEnumerable<EventSessionDefinition> sessions, SeedingSettings rules)
     {
         var runs = from heat in sessions
-                   where heat.SessionType == SessionType.Seeding && heat.ClassId == classId &&
-                         heat.ProgressStatus == EventSessionStatus.Completed
+                   where heat.ProgressStatus == EventSessionStatus.Completed
                    from entrant in heat.Entrants
                    where !string.IsNullOrWhiteSpace(entrant.DriverId) &&
                          !entrant.DriverId.StartsWith("unknown:", StringComparison.OrdinalIgnoreCase)

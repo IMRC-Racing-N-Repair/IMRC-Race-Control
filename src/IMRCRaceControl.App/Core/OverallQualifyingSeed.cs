@@ -93,7 +93,7 @@ public static class OverallQualifyingSeed
     }
 
     public static bool IsRanked(QualificationOrder order) =>
-        order is QualificationOrder.SeedingResults or QualificationOrder.Ranked or QualificationOrder.PreviousRound or QualificationOrder.OverallRoundResults;
+        order is QualificationOrder.PracticeResults or QualificationOrder.SeedingResults or QualificationOrder.Ranked or QualificationOrder.PreviousRound or QualificationOrder.OverallRoundResults;
 
     // Slowest group runs first, but the fastest driver in every group is car 1.
     // Random/manual modes preserve their original order.

@@ -82,6 +82,8 @@ public partial class RoundMainBuilderDialog : Window
         public int Round { get; init; }
         public StartStyle StartStyle { get; init; }
         public QualificationOrder QualificationOrder { get; set; }
+        public int? PracticeSourceRound { get; set; }
+        public SeedingSettings? PracticeRanking { get; init; }
         public MainSortOrder MainSortOrder { get; init; } = global::IMRCRaceControl.Models.MainSortOrder.QualifyingRank;
         public RaceFormat RaceFormat { get; init; } = RaceFormat.Timed;
         public int TargetLaps { get; init; } = 50;
@@ -286,10 +288,10 @@ public partial class RoundMainBuilderDialog : Window
                 .Select(id => _classes.FirstOrDefault(c => c.Id == id))
                 .Where(c => c is not null)
                 .Cast<ClassDefinition>()
-                .Where(c => CurrentMode != BuildMode.Practice || _practiceMinutes.ContainsKey(c.Id))
+                .Where(c => CurrentMode != BuildMode.Practice || _practice.ContainsKey(c.Id))
                 .Where(c => CurrentMode != BuildMode.Seeding || _generatedSeeds.ContainsKey(c.Id))
                 .Where(c => CurrentMode != BuildMode.QualifyingRound || CurrentRound() != 1 ||
-                    _q1Orders.Count == 0 || _q1Orders.ContainsKey(c.Id))
+                    _roundOrders.Count == 0 || _roundOrders.ContainsKey(c.Id))
                 .ToList();
 
         var cls = _classes.FirstOrDefault(c => c.Id == selected.ClassId);
@@ -946,6 +948,8 @@ public partial class RoundMainBuilderDialog : Window
                 Round = session.Round,
                 StartStyle = session.StartStyle,
                 QualificationOrder = session.QualificationOrder,
+                PracticeRanking = session.PracticeRanking,
+                PracticeSourceRound = session.PracticeSourceRound,
                 MainSortOrder = session.MainSortOrder,
                 RaceFormat = session.RaceFormat,
                 TargetLaps = session.TargetLaps,
@@ -999,12 +1003,11 @@ public partial class RoundMainBuilderDialog : Window
                 if (entrants.Count == 0)
                     continue;
 
-                var order = CurrentStage == SessionType.Qualifying && round == 1
-                    ? _q1Orders.GetValueOrDefault(cls.Id, CurrentQualSort) : CurrentQualSort;
+                var order = _roundOrders.GetValueOrDefault(cls.Id, CurrentQualSort);
                 var seed = CurrentStage == SessionType.Seeding ? _generatedSeeds.GetValueOrDefault(cls.Id, cls.Seeding) : null;
                 if (CurrentMode != BuildMode.Mains)
                 {
-                    if (order == QualificationOrder.SeedingResults && !_reviewedSeeds.ContainsKey(cls.Id))
+                    if (order is (QualificationOrder.SeedingResults or QualificationOrder.PracticeResults) && !_reviewedSeeds.ContainsKey(cls.Id))
                         order = QualificationOrder.Random;
                     entrants = SortQualifying(cls.Id, entrants, round, order);
                 }
@@ -1030,6 +1033,8 @@ public partial class RoundMainBuilderDialog : Window
                             Round = round,
                             StartStyle = practice ? StartStyle.Tone : cls.QualStartStyle,
                             QualificationOrder = order,
+                            PracticeRanking = practice ? _practice[cls.Id].Ranking : null,
+                            PracticeSourceRound = order == QualificationOrder.PracticeResults ? _practiceSources[cls.Id] : null,
                             RaceFormat = practice ? RaceFormat.Timed : seed?.Format ?? cls.FormatFor(CurrentStage),
                             TargetLaps = seed?.TargetLaps ?? cls.LapsFor(CurrentStage)
                         };
@@ -1299,7 +1304,7 @@ public partial class RoundMainBuilderDialog : Window
     {
         return order switch
         {
-            QualificationOrder.SeedingResults => _reviewedSeeds[classId],
+            QualificationOrder.SeedingResults or QualificationOrder.PracticeResults => _reviewedSeeds[classId],
             QualificationOrder.Random => entrants.OrderBy(_ => Random.Shared.Next()).ToList(),
             QualificationOrder.Ranked => entrants
                 .OrderBy(e => e.SeedRank <= 0 ? int.MaxValue : e.SeedRank)
@@ -2040,7 +2045,7 @@ public partial class RoundMainBuilderDialog : Window
                 LineupOrder = plan.ManualDraftOrder ? plan.Order : original?.LineupOrder,
                 CombinedRaceId = original?.CombinedRaceId ?? "", CombinedRaceOrder = original?.CombinedRaceOrder ?? 0,
                 RaceMinutesOverride = original?.RaceMinutesOverride ?? (plan.SessionType == SessionType.ClassPractice
-                    ? _practiceMinutes.GetValueOrDefault(plan.ClassId, 5) : seed?.Minutes),
+                    ? _practice.GetValueOrDefault(plan.ClassId)?.Minutes ?? 5 : seed?.Minutes),
                 MinimumLapSecondsOverride = original?.MinimumLapSecondsOverride,
                 RaceNumber = plan.RaceNumber,
                 Name = plan.Name,
@@ -2054,6 +2059,8 @@ public partial class RoundMainBuilderDialog : Window
                 RaceFormat = plan.RaceFormat,
                 TargetLaps = plan.TargetLaps,
                 QualificationOrder = plan.QualificationOrder,
+                PracticeRanking = plan.PracticeRanking,
+                PracticeSourceRound = plan.PracticeSourceRound,
                 MainSortOrder = plan.MainSortOrder,
                 Round = plan.Round,
                 Heat = GetHeatIndex(plan),

@@ -74,10 +74,10 @@ public static class RaceReports
         var priorRanks = new Dictionary<string,int>();
         if (session.SessionType is SessionType.Qualifying or SessionType.Race)
             report.PriorQualifying = PriorQualifying(ev, session, cars, out priorRanks);
-        else if (session.SessionType == SessionType.Seeding)
+        else if (session.SessionType is SessionType.Seeding or SessionType.ClassPractice)
         {
             var rules = session.SeedingRules ?? new();
-            var scores = SeedingResults.Rank([session], session.ClassId, rules);
+            var scores = session.SessionType == SessionType.ClassPractice ? SeedingResults.RankPractice(session) : SeedingResults.Rank([session], session.ClassId, rules);
             priorRanks = scores.Select((s,i) => (s.DriverId,i)).ToDictionary(x => x.DriverId,x => x.i+1);
         }
         string QualRank(int car)
@@ -86,7 +86,7 @@ public static class RaceReports
             return entrant is not null && priorRanks.TryGetValue(entrant.DriverId,out var rank) ? rank.ToString() : "—";
         }
         report.ResultsSummary = new ReportSection("RACE RESULTS",
-            ["Pos", "Car", "Driver", "Laps", "Time", "Behind", "Best", "Avg 5", "Avg 10", "Avg 15", session.SessionType == SessionType.Seeding ? "Heat seed" : "Qual #"],
+            ["Pos", "Car", "Driver", "Laps", "Time", "Behind", "Best", "Avg 5", "Avg 10", "Avg 15", session.SessionType == SessionType.ClassPractice ? "Practice rank" : session.SessionType == SessionType.Seeding ? "Heat seed" : "Qual #"],
             session.Results.OrderBy(r=>r.Position).Select(r=>new[] {
                 r.Position.ToString(), CombinedRaces.TrackCar(ev.Sessions,session,r.CarNumber).ToString(), r.DriverName, r.Laps.ToString(), r.TotalTime,
                 r.GapBehind, r.BestLap, r.Average5, r.Average10, r.Average15, QualRank(r.CarNumber) }).ToList(),
@@ -285,7 +285,7 @@ public static class RaceReports
                 .ToDictionary(x => x.run.DriverId, StringComparer.OrdinalIgnoreCase);
             string SeedResult(SessionEntrant e)
             {
-                if (s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.SeedingResults)
+                if (s.QualificationOrder == QualificationOrder.PracticeResults || s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.SeedingResults)
                     return e.SeedingPosition?.ToString() ?? "—";
                 if (s.SessionType == SessionType.Seeding && s.QualificationOrder != QualificationOrder.Ranked) return "—";
                 if (s.SessionType != SessionType.Race && s.QualificationOrder == QualificationOrder.Ranked)
@@ -293,7 +293,7 @@ public static class RaceReports
                 if (!ranks.TryGetValue(e.DriverId, out var result)) return "—";
                 return $"#{result.rank} · {result.run.LapsTime} ({result.run.Rounds})";
             }
-            var seedHeader = s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.SeedingResults
+            var seedHeader = s.QualificationOrder == QualificationOrder.PracticeResults ? $"P{s.PracticeSourceRound} seed" : s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.SeedingResults
                 ? "Q1 seed" : s.SessionType == SessionType.Seeding || s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.Ranked
                 ? "Rank" : previous ? $"Q{s.Round - 1} · laps / time" : OverallQualifyingSeed.CountBest(ev.Sessions,s.ClassId)>1 ? "Combined qual" : "Best qual · laps / time";
             report.Sections.Add(new ReportSection(raceHeading, ["Car","Driver","Transponder",seedHeader,"Rating / SR"],
@@ -332,6 +332,14 @@ public static class RaceReports
             var cls=group.First().ClassName;
             var color = classes?.FirstOrDefault(c => c.Id == group.Key)?.PrintColor ?? ClassPrintColors.Choices[0].Hex;
             var sectionStart = report.Sections.Count;
+            foreach (var practice in group.Where(s => s.SessionType == SessionType.ClassPractice &&
+                         s.ProgressStatus == EventSessionStatus.Completed && s.PracticeRanking != null).OrderBy(s => s.Round))
+            {
+                var scores = SeedingResults.RankPractice(practice);
+                report.Sections.Add(new ReportSection($"{cls} • Practice {practice.RoundLabel} • {practice.PracticeRanking!.RankingLabel()}",
+                    ["Rank","Driver","Score"], scores.Select((score,i) => new[] { (i+1).ToString(), score.Name, score.Display }).ToList(),
+                    scores.Count == 0 ? "No valid scores." : "Practice ranking for lineup use only."));
+            }
             var seedHeats = group.Where(s => s.SessionType == SessionType.Seeding && s.ProgressStatus == EventSessionStatus.Completed)
                 .OrderByDescending(s => s.Round).ToList();
             if (seedHeats.Count > 0)

@@ -368,7 +368,7 @@ public partial class RoundMainBuilderDialog
                 { ClassId = i == 2 ? other.Id : cls.Id, DriverId = d.Id }).ToList() };
         var dialog = new RoundMainBuilderDialog(ev, [cls, other], drivers, createNew: true)
             { SuppressAutomatedPreviewPrompts = true, _loadingOptions = true };
-        dialog._practiceMinutes.Add(cls.Id, 8.5);
+        dialog._practice.Add(cls.Id, new PracticeSetup(8.5, new SeedingSettings { Metric = SeedMetric.Average5 }));
         dialog.ModeCombo.SelectedValue = BuildMode.Practice;
         dialog.ConfigureSortOptions(BuildMode.Practice);
         dialog.SortCombo.SelectedValue = QualificationOrder.Manual;
@@ -379,11 +379,28 @@ public partial class RoundMainBuilderDialog
         dialog.PrepareSaveBatch();
         var practice = dialog.BuiltSessions.Single();
         if (practice.SessionType != SessionType.ClassPractice || practice.RoundLabel != "P1" ||
-            practice.RaceMinutesOverride != 8.5 || practice.StartStyle != StartStyle.Tone ||
+            practice.PracticeRanking?.Metric != SeedMetric.Average5 || practice.RaceMinutesOverride != 8.5 || practice.StartStyle != StartStyle.Tone ||
             practice.RaceFormat != RaceFormat.Timed || practice.Entrants.Count != 2 ||
             practice.Entrants.Any(e => e.DriverId == drivers[2].Id) || ev.Sessions.Count != 0)
             throw new InvalidOperationException("Practice must keep the whole selected class together with its own timer.");
         dialog._stagedLineups.Clear();
+        dialog._practiceSources[cls.Id] = practice.Round;
+        dialog._reviewedSeeds[cls.Id] = practice.Entrants.AsEnumerable().Reverse().ToList();
+        dialog._roundOrders[cls.Id] = QualificationOrder.PracticeResults;
+        dialog._generatedSeeds[cls.Id] = new SeedingSettings { Enabled = true, Capacity = 1 };
+        foreach (var mode in new[] { BuildMode.Seeding, BuildMode.QualifyingRound })
+        {
+            dialog._loadingOptions = true;
+            dialog.ModeCombo.SelectedValue = mode;
+            dialog.ConfigureSortOptions(mode);
+            dialog._loadingOptions = false;
+            dialog.GenerateFromRoster(true);
+            var generated = dialog.BuildCurrentLineup();
+            if (generated.Count != 2 || generated.Any(s => s.ClassId != cls.Id || s.SessionType != Stage(mode) ||
+                s.PracticeSourceRound != 1 || s.QualificationOrder != QualificationOrder.PracticeResults) ||
+                generated.Last().Entrants.Single().DriverId != practice.Entrants.Last().DriverId)
+                throw new InvalidOperationException("Practice order must set the fastest group last in both seeding and qualifying.");
+        }
         dialog._browsingSavedLineups = true;
         dialog.Close();
     }

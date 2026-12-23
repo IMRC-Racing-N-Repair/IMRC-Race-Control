@@ -25,7 +25,12 @@ public partial class RoundMainBuilderDialog
             var overall = qualifying ? plan.QualificationOrder == QualificationOrder.OverallRoundResults
                 : plan.MainSortOrder == MainSortOrder.OverallRoundResults;
             var previous = qualifying && plan.QualificationOrder == QualificationOrder.PreviousRound;
-            if (qualifying && plan.QualificationOrder == QualificationOrder.SeedingResults)
+            if (plan.QualificationOrder == QualificationOrder.PracticeResults)
+            {
+                header = $"P{plan.PracticeSourceRound} SEED";
+                format = e => e.SeedingPosition?.ToString() ?? "—";
+            }
+            else if (qualifying && plan.QualificationOrder == QualificationOrder.SeedingResults)
             {
                 header = "Q1 SEED";
                 format = e => e.SeedingPosition?.ToString() ?? "—";

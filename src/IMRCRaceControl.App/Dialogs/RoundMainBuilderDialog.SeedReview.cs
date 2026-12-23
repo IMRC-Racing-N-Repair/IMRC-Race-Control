@@ -29,6 +29,7 @@ public partial class RoundMainBuilderDialog
         var drivers = new Queue<SessionEntrant>(order ?? roster.OrderBy(_ => Random.Shared.Next()).ToList());
         foreach (var heat in heats)
         {
+            heat.PracticeSourceRound = null;
             heat.QualificationOrder = seeded ? QualificationOrder.SeedingResults : QualificationOrder.Random;
             int size = heat.Entrants.Count;
             heat.Entrants.Clear();
@@ -45,11 +46,12 @@ public partial class RoundMainBuilderDialog
         BuilderStatusText.Text = $"Review {cls.Name} Q1 and save changes to keep the new lineup.";
     }
 
-    private bool ReviewSeeds(Window owner, ClassDefinition cls, List<SessionEntrant>? existing = null, SeedingSettings? ranking = null)
+    private bool ReviewSeeds(Window owner, ClassDefinition cls, List<SessionEntrant>? existing = null, SeedingSettings? ranking = null,
+        EventSessionDefinition? practice = null, string target = "Q1")
     {
         var sessions = PreviewSessions.Where(s => s.ClassId == cls.Id && s.SessionType == SessionType.Seeding).ToList();
-        var rules = ranking ?? SeedingResults.RulesFor(sessions, cls);
-        var scores = SeedingResults.Rank(sessions, cls.Id, rules);
+        var rules = practice?.PracticeRanking ?? ranking ?? SeedingResults.RulesFor(sessions, cls);
+        var scores = practice == null ? SeedingResults.Rank(sessions, cls.Id, rules) : SeedingResults.RankPractice(practice);
         var drivers = existing ?? BuildEntrants(cls.Id);
         if (!scores.Any(s => drivers.Any(d => d.DriverId == s.DriverId)))
         {
@@ -58,15 +60,16 @@ public partial class RoundMainBuilderDialog
         }
         var roster = SeedingResults.Order(drivers,scores);
         if (roster.Count == 0) return true;
-        var window = new Window { Owner = owner, Title = $"Q1 seeding • {cls.Name}", Width = 680, Height = 550,
+        var window = new Window { Owner = owner, Title = $"{target} starting order • {cls.Name}", Width = 680, Height = 550,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(18) };
         window.Content = panel;
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12),
-            Text = $"{cls.Name} • {rules.RankingLabel()} • best {rules.CountBest} of {rules.Rounds}\n" +
-                $"{sessions.Count(s => s.ProgressStatus == EventSessionStatus.Completed)} of {sessions.Count} scheduled heats completed. " +
-                "Only completed runs count. Drivers without a score start below ranked drivers.\n" +
-                "Move drivers to change Q1 only. Recorded scores and manual seeds stay unchanged." };
+            Text = $"{cls.Name} • {rules.RankingLabel()} • " +
+                (practice != null ? $"Practice {practice.RoundLabel}\n" :
+                    $"best {rules.CountBest} of {rules.Rounds}\n{sessions.Count(s => s.ProgressStatus == EventSessionStatus.Completed)} of {sessions.Count} scheduled heats completed. ") +
+                "Drivers without a score start below ranked drivers.\n" +
+                $"Move drivers to change {target} only. Recorded scores and manual seeds stay unchanged." };
         DockPanel.SetDock(info,Dock.Top);
         panel.Children.Add(info);
         var actions = new WrapPanel { Margin = new Thickness(0,12,0,0) };

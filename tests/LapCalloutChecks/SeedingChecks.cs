@@ -33,6 +33,35 @@ internal static class SeedingChecks
             heat.Results.Add(new StandingRow { CarNumber=1,DriverName=driver,Laps=seconds.Length });
             return heat;
         }
+        var practice = Heat("A",1,8,20,10,12,9);
+        practice.SessionType = SessionType.ClassPractice;
+        practice.SeedingRules = null;
+        var second = Heat("B",1,10,10,10,10,10);
+        second.Entrants[0].CarNumber = 2;
+        practice.Entrants.Add(second.Entrants[0]);
+        practice.Laps.AddRange(second.Laps.Select(l => l with { CarNumber = 2 }));
+        Check(!SeedingResults.PracticeSources([practice], cls.Id, practice.Entrants).Any(), "controlled practice excluded despite valid laps");
+        practice.PracticeRanking = new SeedingSettings { Metric = SeedMetric.FastestLap };
+        Check(SeedingResults.RankPractice(practice).First() is { DriverId: "A", Rounds: "P1" }, "practice fastest lap");
+        var p2 = JsonSerializer.Deserialize<EventSessionDefinition>(JsonSerializer.Serialize(practice))!;
+        p2.Round = 2;
+        p2.PracticeRanking = p2.PracticeRanking! with { Metric = SeedMetric.Consecutive3 };
+        var scoresP2 = SeedingResults.RankPractice(p2);
+        Check(scoresP2.First() is { DriverId: "B", Rounds: "P2" }, "practice consecutive laps");
+        Check(SeedingResults.PracticeSources([practice,p2], cls.Id, practice.Entrants).SequenceEqual([p2,practice]), "each ranked practice offered separately");
+        Check(!SeedingResults.PracticeSources([practice], "other", practice.Entrants).Any(), "practice restricted to class");
+        Check(!SeedingResults.PracticeSources([practice], cls.Id, [new SessionEntrant { DriverId="absent" }]).Any(), "no scores for current roster");
+        var roster = SeedingResults.Order([new SessionEntrant { DriverId="absent" }, ..practice.Entrants], scoresP2);
+        Check(roster.Select(d => d.DriverId).SequenceEqual(["B","A","absent"]), "practice keeps unscored drivers last");
+        Check(OverallQualifyingSeed.IsRanked(QualificationOrder.PracticeResults), "practice uses ranked heat splitting");
+        Check(SeedingResults.Rank([practice,p2],cls.Id,rules).Count==0 && OverallQualifyingSeed.BestRuns([practice,p2],cls.Id).Count==0,
+            "practice is lineup only");
+        var practiceReport = RaceReports.EventStandings(new RaceDayEventDefinition { Sessions=[practice,p2] },cls.Id,new(SessionType.ClassPractice,2));
+        Check(practiceReport.Sections.First().Rows.First()[1]=="B", "practice report respects selected round");
+        p2.ProgressStatus = EventSessionStatus.Running;
+        Check(SeedingResults.RankPractice(p2).Count==0, "running practice excluded");
+        practice.PracticeRanking = new SeedingSettings { Metric = SeedMetric.AverageBest, AverageLaps = 6 };
+        Check(SeedingResults.RankPractice(practice).Count==0, "practice custom lap minimum");
         var a=Heat("A",1,8,20,10,12,9);
         var b=Heat("B",1,10,10,10,10,10);
         var a2=Heat("A",2,9,9,9);

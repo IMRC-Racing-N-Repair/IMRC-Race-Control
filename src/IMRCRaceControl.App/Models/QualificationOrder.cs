@@ -7,13 +7,15 @@ public enum QualificationOrder
     PreviousRound,
     Manual,
     OverallRoundResults,
-    SeedingResults
+    SeedingResults,
+    PracticeResults
 }
 
 public static class QualificationOrderExtensions
 {
     public static string ToDisplay(this QualificationOrder order) => order switch
     {
+        QualificationOrder.PracticeResults => "Practice Results",
         QualificationOrder.SeedingResults => "Seeding Results",
         QualificationOrder.Random => "Random",
         QualificationOrder.Ranked => "Ranked",

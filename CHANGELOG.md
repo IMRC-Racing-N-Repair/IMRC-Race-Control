@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.27
+- Select practice classes, minutes and optional ranking methods in New Round. Choose a completed practice round to arrange seeding or qualifying heats, or leave practice unranked.
 - Generate timed practice rounds in New Round. Each class gets one open session with saved lap data. Practice runs before seeding and stays out of competition standings.
 - Use Call Lineup on the dashboard or add {lineup} to a pre-race message. Each class can include starting positions in {drivers} messages and call names at adjustable intervals for individual starts.
 - Set up Seeding and Ranked by in Class Settings. New Round uses each enabled class’s saved settings. Confirm the Q1 sort for each class with seeds and optionally recalculate the order from recorded laps without changing seeding standings.
