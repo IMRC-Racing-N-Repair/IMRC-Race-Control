@@ -10,6 +10,8 @@ public partial class ClassEditorDialog : Window
     public string PrintColor => (ClassColorCombo.SelectedItem as ClassPrintColor)?.Hex ?? ClassPrintColors.Choices[0].Hex;
     public string ClassName => ClassNameText.Text.Trim();
     public RaceFormat RaceFormat { get; private set; } = global::IMRCRaceControl.Models.RaceFormat.Timed;
+    private readonly SeedingRoundOptions _seedingOptions;
+    public SeedingSettings Seeding { get; private set; }
     public int QualifyingCountBest { get; private set; } = 1;
     public RaceFormat MainRaceFormat { get; private set; }
     public double MainRaceMinutes { get; private set; }
@@ -31,6 +33,9 @@ public partial class ClassEditorDialog : Window
     {
         InitializeComponent();
         DataContext = this;
+        Seeding = cls?.Seeding ?? new();
+        _seedingOptions = new SeedingRoundOptions(Seeding);
+        SeedingPanel.Content = _seedingOptions;
         ClassColorCombo.ItemsSource = ClassPrintColors.Choices;
         ClassColorCombo.SelectedItem = ClassPrintColors.Choices.First(c => c.Hex == ClassPrintColors.Safe(cls?.PrintColor));
 
@@ -317,6 +322,9 @@ public partial class ClassEditorDialog : Window
             StaggerGap.Focus();
             return;
         }
+        var seeding = _seedingOptions.ReadSettings();
+        if (seeding == null) { SeedingPanel.BringIntoView(); return; }
+        Seeding = seeding;
         QualifyingCountBest = count;
         MainRaceMinutes = validMinutes ? mainMinutes : 5;
         MainTargetLaps = validLaps ? mainLaps : 50;

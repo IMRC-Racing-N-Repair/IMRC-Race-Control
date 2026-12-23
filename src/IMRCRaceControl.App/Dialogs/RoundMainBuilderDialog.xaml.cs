@@ -707,7 +707,7 @@ public partial class RoundMainBuilderDialog : Window
         var round = CurrentRound();
         if (CurrentMode == BuildMode.Seeding)
         {
-            BuilderStatusText.Text = "Seeding rounds use the settings chosen in New Round.";
+            BuilderStatusText.Text = "Configure seeding and ranking in Class Settings.";
             return;
         }
         if (round <= 1)

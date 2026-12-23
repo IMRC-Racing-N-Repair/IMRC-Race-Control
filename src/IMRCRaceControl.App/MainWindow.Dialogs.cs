@@ -28,6 +28,7 @@ public partial class MainWindow
             item.PrintColor = dialog.PrintColor;
             var qualifyingRuleChanged = item.QualifyingCountBest != dialog.QualifyingCountBest;
             item.QualifyingCountBest = dialog.QualifyingCountBest;
+            item.Seeding = dialog.Seeding;
             item.RaceFormat = dialog.RaceFormat;
             item.MainRaceFormat = dialog.MainRaceFormat;
             item.MainRaceMinutes = dialog.MainRaceMinutes;

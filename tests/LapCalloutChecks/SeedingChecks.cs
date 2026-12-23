@@ -43,6 +43,10 @@ internal static class SeedingChecks
         var q=new EventSessionDefinition { ClassId=cls.Id,SessionType=SessionType.Qualifying };
         List<EventSessionDefinition> all=[q,a,b,pending,other];
         var fresh = new ClassDefinition { Id = cls.Id };
+        Check(SeedingResults.NextRound([], fresh) == null, "disabled class omitted from seeding");
+        Check(SeedingResults.NextRound([other], cls) == 1, "enabled class can start S1 independently");
+        Check(SeedingResults.NextRound(all, fresh) == 2, "continue saved event after changing class defaults");
+        Check(SeedingResults.NextRound([a, a2], cls) == null, "respect class round count");
         Check(SeedingResults.RulesFor(all, fresh) == rules, "event rules override class defaults");
         Check(SeedingResults.HasScoresForRoster(all, fresh, a.Entrants), "prompt Q1 for scored drivers");
         Check(!SeedingResults.HasScoresForRoster(all, fresh, pending.Entrants), "no prompt from running or unrelated drivers");

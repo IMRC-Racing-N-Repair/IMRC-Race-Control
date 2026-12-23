@@ -2,8 +2,8 @@
 
 Seeding sets the order for Q1. It does not award qualifying positions, TQ or championship points.
 
-1. In **Rounds / Mains → New Round / Mains**, select **Seeding round**. Check the classes to include or select one registered class. Skip this step to go straight to qualifying.
-2. Choose the format, duration or laps, heat size, **Ranked by**, number of rounds and how many to count for each class. **Sort** sets the starting order for seeding. Generate, review and save. Later seeding rounds in the same event reuse the first round’s settings. Select an individual class to start its own S1 while another class is on S2.
+1. In **Class Settings**, check **Enable seeding before qualifying**. Choose the format, duration or laps, heat size, **Ranked by**, number of rounds and how many to count. Save the class.
+2. In **Rounds / Mains → New Round / Mains**, select **Seeding round**. Choose which eligible classes to include. **Sort** sets the starting order for seeding. Generate, review and save. Later seeding rounds in the same event reuse the first round’s settings. Changes to class defaults apply to new seeding series.
 3. Run S1, S2 and any further rounds from the dashboard. Print **Overall seeding** or a single completed round from the report menu.
 4. Select **Qualifying round**. For Q1, choose a sort for every class with scores or manual seeds. Choose seeding results, recalculate from the same laps using another metric, sort by manual seeds, randomize or use the alphabetical driver list. The top Sort field applies to any remaining classes and defaults to Random.
 5. Review each scored class. **Up** and **Down** change the Q1 order. **Reset** restores the calculated order. **Use Random** skips the result for this class. **Use Order** builds the heats with the fastest group last and the highest seed in each group first. Review the heats, move drivers if needed and **Save Changes**.

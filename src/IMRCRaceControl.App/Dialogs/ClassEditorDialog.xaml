@@ -33,6 +33,7 @@
                           <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="52" Height="22" Background="{Binding Hex}" BorderBrush="#707070" BorderThickness="1" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
 
+                        <ContentControl x:Name="SeedingPanel" HorizontalContentAlignment="Stretch"/>
                         <StackPanel Margin="0,5,0,5">
                             <TextBlock Text="{loc:Tr Text=Mains%20format}" Foreground="{DynamicResource MutedBrush}"/>
                             <ComboBox x:Name="MainRaceFormatCombo" SelectionChanged="RaceFormatCombo_SelectionChanged">

@@ -32,7 +32,7 @@ public partial class RoundMainBuilderDialog
         var details = new StackPanel();
         var hint = new TextBlock { Margin = new Thickness(0,10,0,0), TextWrapping = TextWrapping.Wrap };
         var durations = new Dictionary<ClassDefinition, TextBox>();
-        var editors = new Dictionary<string, SeedingRoundOptions>();
+        var seedClasses = new Dictionary<ClassDefinition, CheckBox>();
         var choices = new Dictionary<ClassDefinition, (ComboBox Sort, TextBox Laps)>();
         var sessions = PreviewSessions;
         List<ClassDefinition> Scope()
@@ -47,12 +47,8 @@ public partial class RoundMainBuilderDialog
             var stage = Stage((BuildMode)mode.SelectedValue);
             if (stage == SessionType.Seeding)
             {
-                // Continue active series before offering S1 for classes that opted out.
-                return Scope().Select(c => new { Class = c, Next = sessions
-                    .Where(s => s.SessionType == stage && s.ClassId == c.Id)
-                    .Select(s => s.Round).DefaultIfEmpty(0).Max()+1 })
-                    .Where(x => x.Next <= SeedingResults.RulesFor(sessions, x.Class).Rounds)
-                    .Select(x => x.Next).OrderBy(n => n == 1).ThenBy(n => n).FirstOrDefault(100);
+                return Scope().Select(c => SeedingResults.NextRound(sessions, c))
+                    .Where(n => n.HasValue).Select(n => n.GetValueOrDefault()).DefaultIfEmpty(100).Min();
             }
             if (stage == SessionType.Qualifying && ids.Any(id => !sessions.Any(s =>
                 s.ClassId == id && s.SessionType == SessionType.Qualifying))) return 1;
@@ -62,7 +58,7 @@ public partial class RoundMainBuilderDialog
         void UpdateMode()
         {
             durations.Clear();
-            editors.Clear();
+            seedClasses.Clear();
             choices.Clear();
             details.Children.Clear();
             hint.Text = "";
@@ -110,17 +106,17 @@ public partial class RoundMainBuilderDialog
             sort.SelectedValue = seeding ? QualificationOrder.Random : QualificationOrderExtensions.DefaultForRound(next);
             if (seeding)
             {
-                hint.Text = next > 99 ? "No registered classes have seeding rounds left." :
-                    "Sort sets the starting lineup. Ranked by scores completed runs. Later rounds use the same settings for this class.";
-                foreach (var c in scope)
+                hint.Text = next > 99 ? "No seeding rounds available. Check registration and Enable seeding in Class Settings." :
+                    "Choose classes for this round. Sort sets the starting order. Set the format and ranking in Class Settings.";
+                foreach (var c in scope.Where(c => SeedingResults.NextRound(sessions, c) == next))
                 {
                     var rules = SeedingResults.RulesFor(sessions, c);
-                    var previous = sessions.Where(s => s.ClassId == c.Id && s.SessionType == SessionType.Seeding)
-                        .Select(s => s.Round).DefaultIfEmpty(0).Max();
-                    if (next > rules.Rounds || previous + 1 != next) continue;
-                    var editor = new SeedingRoundOptions(c, rules, scope.Count == 1 || rules.Enabled || next > 1, next > 1);
-                    editors.Add(c.Id, editor);
-                    details.Children.Add(editor);
+                    var length = rules.Format == RaceFormat.Timed ? $"{rules.Minutes:0.###} min" : $"{rules.TargetLaps} laps";
+                    var include = new CheckBox { IsChecked = true, Margin = new Thickness(0,10,0,0),
+                        Content = new TextBlock { TextWrapping = TextWrapping.Wrap,
+                            Text = $"{c.Name} • {length} • {rules.RankingLabel()} • Best {rules.CountBest} of {rules.Rounds}" } };
+                    seedClasses.Add(c, include);
+                    details.Children.Add(include);
                 }
                 return;
             }
@@ -177,7 +173,7 @@ public partial class RoundMainBuilderDialog
             if (NextRound() > 99 && mode.SelectedValue is BuildMode.QualifyingRound) { MessageBox.Show(window,"The maximum qualifying round is 99."); return; }
             if (mode.SelectedValue is BuildMode.Seeding && NextRound() > 99)
             {
-                MessageBox.Show(window,"No seeding round is available. Check registration and the number of rounds.");
+                MessageBox.Show(window,"No seeding round is available. Check registration, Enable seeding and the round count in Class Settings.");
                 return;
             }
             var practice = new Dictionary<string, double>();
@@ -196,13 +192,8 @@ public partial class RoundMainBuilderDialog
                 }
                 practice.Add(c.Id, minutes);
             }
-            var settings = new Dictionary<string, SeedingSettings>();
-            foreach (var (id, editor) in editors.Where(pair => pair.Value.Included))
-            {
-                var rules = editor.ReadSettings();
-                if (rules == null) { editor.BringIntoView(); return; }
-                settings.Add(id, rules);
-            }
+            var settings = seedClasses.Where(pair => pair.Value.IsChecked == true)
+                .ToDictionary(pair => pair.Key.Id, pair => SeedingResults.RulesFor(sessions, pair.Key));
             if (mode.SelectedValue is BuildMode.Seeding && settings.Count == 0)
             {
                 MessageBox.Show(window, "Select at least one class for seeding.");

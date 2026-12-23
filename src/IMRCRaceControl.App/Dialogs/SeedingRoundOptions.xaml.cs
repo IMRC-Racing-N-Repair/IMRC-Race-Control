@@ -7,16 +7,12 @@ namespace IMRCRaceControl.Dialogs;
 public partial class SeedingRoundOptions : UserControl
 {
     private readonly SeedingSettings Seeding;
-    public bool Included => SeedEnabled.IsChecked == true;
 
-    public SeedingRoundOptions(ClassDefinition cls, SeedingSettings rules, bool include, bool continuing)
+    public SeedingRoundOptions(SeedingSettings rules)
     {
         InitializeComponent();
         Seeding = rules;
-        SeedEnabled.Content = cls.Name;
-        SeedEnabled.IsChecked = include;
-        // All rounds of a class share one scoring method for overall results.
-        if (continuing) SettingsPanel.IsEnabled = false;
+        SeedEnabled.IsChecked = rules.Enabled;
         SeedFormat.SelectedIndex = (int)Seeding.Format;
         SeedRanking.ItemsSource = Enum.GetValues<SeedMetric>().Select(SeedingSettings.Label).ToList();
         SeedAverageLaps.Text = Seeding.AverageLaps.ToString();
@@ -51,6 +47,7 @@ public partial class SeedingRoundOptions : UserControl
 
     public SeedingSettings? ReadSettings()
     {
+        if (SeedEnabled.IsChecked != true) return Seeding with { Enabled = false };
         var metric = (SeedMetric)SeedRanking.SelectedIndex;
         var timed = SeedFormat.SelectedIndex == 0;
         if (!int.TryParse(SeedRounds.Text, out var rounds) || rounds is < 1 or > 99 ||

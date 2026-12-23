@@ -8,6 +8,16 @@ public static class SeedingResults
         sessions.Where(s => s.ClassId == cls.Id && s.SessionType == SessionType.Seeding && s.SeedingRules != null)
             .MinBy(s => s.Round)?.SeedingRules ?? cls.Seeding;
 
+    // Once S1 is scheduled, keep that event's rules for the rest of the series.
+    public static int? NextRound(IReadOnlyList<EventSessionDefinition> sessions, ClassDefinition cls)
+    {
+        var rules = RulesFor(sessions, cls);
+        if (!rules.Enabled) return null;
+        var previous = sessions.Where(s => s.ClassId == cls.Id && s.SessionType == SessionType.Seeding)
+            .Select(s => s.Round).DefaultIfEmpty(0).Max();
+        return previous < rules.Rounds ? previous + 1 : null;
+    }
+
     public static bool HasScoresForRoster(IEnumerable<EventSessionDefinition> sessions, ClassDefinition cls, IEnumerable<SessionEntrant> roster)
     {
         var ids = roster.Select(e => e.DriverId).ToHashSet(StringComparer.OrdinalIgnoreCase);

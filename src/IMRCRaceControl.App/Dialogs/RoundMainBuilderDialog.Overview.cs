@@ -342,6 +342,16 @@ public partial class RoundMainBuilderDialog
         CheckEmptyClassRace(output, ev, classes);
         Stage("DRAFT-HEAT-DRAG");
         CheckDraftHeatReordering(output);
+        Stage("CLASS-SEEDING");
+        var seedClass = new ClassDefinition { Seeding = new SeedingSettings
+            { Enabled = true, Metric = SeedMetric.AverageBest, AverageLaps = 4, Capacity = 7, Minutes = 4.5 } };
+        var editor = new ClassEditorDialog(seedClass);
+        if (editor.SeedingPanel.Content is not SeedingRoundOptions options || options.ReadSettings() != seedClass.Seeding)
+            throw new InvalidOperationException("Class editor did not restore the saved seeding settings.");
+        options.SeedEnabled.IsChecked = false;
+        if (options.ReadSettings() != (seedClass.Seeding with { Enabled = false }) || !seedClass.Seeding.Enabled)
+            throw new InvalidOperationException("Disabling seeding must preserve saved options and wait for Save.");
+        editor.Close();
         Stage("CLASS-PRACTICE");
         CheckPracticeRound();
         Stage("ALL-CHECKS-PASSED");
