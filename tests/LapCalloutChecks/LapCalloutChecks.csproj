@@ -14,6 +14,7 @@
     <Compile Include="../../src/IMRCRaceControl.App/Core/ConsecutiveRaceDetector.cs" Link="ConsecutiveRaceDetector.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceOrderAssistant.cs" Link="RaceOrderAssistant.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/ReleaseChangeLog.cs" Link="ReleaseChangeLog.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/StartCalls.cs" Link="StartCalls.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/PreRaceSequence.cs" Link="PreRaceSequence.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceDirectorAdvance.cs" Link="RaceDirectorAdvance.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/SeedingResults.cs" Link="SeedingResults.cs" />

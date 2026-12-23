@@ -206,6 +206,8 @@
                                     <Button x:Name="PreRaceButton" Content="PRE-RACE" Click="PreRace_Click"
                                             IsEnabled="{Binding IsEnabled, ElementName=StartRaceButton}"
                                             ToolTip="Begin announcements for this heat. Set timing and messages in Settings → Race Director."/>
+                                    <Button Content="CALL LINEUP" Click="CallLineup_Click" IsEnabled="{Binding IsEnabled, ElementName=StartRaceButton}"
+                                            ToolTip="Read starting positions and driver names in grid order."/>
                                     <Button x:Name="CancelPreButton" Visibility="Collapsed" Content="CANCEL PRE-RACE" Click="CancelPre_Click"/>
                                     <TextBlock x:Name="PreRaceStatus" VerticalAlignment="Center" FontWeight="SemiBold" Margin="10,0,0,0" TextWrapping="Wrap"/>
                                 </WrapPanel>
@@ -701,6 +703,7 @@
                             <ComboBox x:Name="SessionTypeCombo" SelectionChanged="SessionTypeCombo_SelectionChanged">
                                 <ComboBoxItem ContentTemplate="{StaticResource LocalizedLabelTemplate}">Practice</ComboBoxItem>
                                 <ComboBoxItem ContentTemplate="{StaticResource LocalizedLabelTemplate}">Qualifying</ComboBoxItem>
+                                <ComboBoxItem Visibility="Collapsed">ClassPractice</ComboBoxItem>
                                 <ComboBoxItem ContentTemplate="{StaticResource LocalizedLabelTemplate}">Seeding</ComboBoxItem>
                                 <ComboBoxItem IsSelected="True" ContentTemplate="{StaticResource LocalizedLabelTemplate}">Race</ComboBoxItem>
                             </ComboBox>

@@ -25,7 +25,7 @@ public partial class RoundMainBuilderDialog
                 var round=SavedRoundFilter.SelectedItem as SavedRoundChoice;
                 var cls=SavedClassFilter.SelectedItem as ClassChoice;
                 var scopeClasses=SelectedClasses().Select(c=>c.Id).ToHashSet();
-                foreach(var s in PreviewSessions.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race))
+                foreach(var s in PreviewSessions.Where(s=>s.SessionType is SessionType.ClassPractice or SessionType.Seeding or SessionType.Qualifying or SessionType.Race))
                 {
                     bool inScope=scopeClasses.Contains(s.ClassId) && (CurrentMode==BuildMode.Mains ? s.SessionType==SessionType.Race : s.SessionType==CurrentStage && s.Round==CurrentRound());
                     if(inScope || (round?.MainLeg is not null && s.MainLeg!=round.MainLeg) || (cls is {AllClasses:false} && cls.ClassId!=s.ClassId) ||
@@ -342,8 +342,40 @@ public partial class RoundMainBuilderDialog
         CheckEmptyClassRace(output, ev, classes);
         Stage("DRAFT-HEAT-DRAG");
         CheckDraftHeatReordering(output);
+        Stage("CLASS-PRACTICE");
+        CheckPracticeRound();
         Stage("ALL-CHECKS-PASSED");
         System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Lineup-Overview-Checks.txt"),"PASS: all classes/rounds remain visible while selecting, editing, adding and removing a heat; source sessions unchanged before saving.");
+    }
+
+    private static void CheckPracticeRound()
+    {
+        var cls = new ClassDefinition { Name = "Practice", MaxRacersPerHeat = 1, RaceFormat = RaceFormat.Laps };
+        var other = new ClassDefinition { Name = "Other" };
+        var drivers = new[] { new DriverProfile { Name = "A" }, new DriverProfile { Name = "B" }, new DriverProfile { Name = "C" } };
+        var ev = new RaceDayEventDefinition { ClassIds = [cls.Id, other.Id],
+            DriverAssignments = drivers.Select((d,i) => new EventDriverAssignment
+                { ClassId = i == 2 ? other.Id : cls.Id, DriverId = d.Id }).ToList() };
+        var dialog = new RoundMainBuilderDialog(ev, [cls, other], drivers, createNew: true)
+            { SuppressAutomatedPreviewPrompts = true, _loadingOptions = true };
+        dialog._practiceMinutes.Add(cls.Id, 8.5);
+        dialog.ModeCombo.SelectedValue = BuildMode.Practice;
+        dialog.ConfigureSortOptions(BuildMode.Practice);
+        dialog.SortCombo.SelectedValue = QualificationOrder.Manual;
+        dialog.RoundText.Text = "1";
+        dialog._loadingOptions = false;
+        dialog._browsingSavedLineups = false;
+        dialog.GenerateFromRoster(true);
+        dialog.PrepareSaveBatch();
+        var practice = dialog.BuiltSessions.Single();
+        if (practice.SessionType != SessionType.ClassPractice || practice.RoundLabel != "P1" ||
+            practice.RaceMinutesOverride != 8.5 || practice.StartStyle != StartStyle.Tone ||
+            practice.RaceFormat != RaceFormat.Timed || practice.Entrants.Count != 2 ||
+            practice.Entrants.Any(e => e.DriverId == drivers[2].Id) || ev.Sessions.Count != 0)
+            throw new InvalidOperationException("Practice must keep the whole selected class together with its own timer.");
+        dialog._stagedLineups.Clear();
+        dialog._browsingSavedLineups = true;
+        dialog.Close();
     }
 
     private static void CheckDraftHeatReordering(string output)

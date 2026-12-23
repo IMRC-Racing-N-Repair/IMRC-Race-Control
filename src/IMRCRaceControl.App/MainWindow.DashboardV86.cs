@@ -278,7 +278,7 @@ public partial class MainWindow
 
             // Only raise the race-assignment popup when there is an actual
             // loaded race roster. One popup collects every unknown tag.
-            QueueUnknownTransponder(normalized, source, crossingTime);
+            if (_loadedSession?.SessionType != SessionType.ClassPractice) QueueUnknownTransponder(normalized, source, crossingTime);
         }
 
         if (Dispatcher.CheckAccess())

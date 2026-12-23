@@ -2140,11 +2140,11 @@ public partial class MainWindow : Window
             if (transponderOwners.Length > 0)
                 throw new InvalidOperationException($"Duplicate transponder ID assigned to multiple racers: {string.Join(", ", transponderOwners)}");
 
-            var sessionType = GetSelectedSessionType();
+            var sessionType = _loadedSession?.SessionType ?? GetSelectedSessionType();
             var startStyle = _loadedSession?.StartStyle ?? GetConfiguredStartStyle(cls, sessionType);
 
             var missingCheckIns = _raceCheckIn.MissingNames(SessionRacers);
-            if (missingCheckIns.Count > 0)
+            if (sessionType != SessionType.ClassPractice && missingCheckIns.Count > 0)
             {
                 var message = RaceCheckInState.WarningMessage(missingCheckIns) +
                     "\n\nStart anyway? Choose No to wait for check-in.";
@@ -2171,6 +2171,8 @@ public partial class MainWindow : Window
                 sessionType,
                 startStyle,
                 toneTime, _settings.RaceFinishGraceSeconds);
+            _startCalls = startStyle == StartStyle.IndividualCrossing
+                ? new StartCalls(StartingDrivers(), startStyle, Environment.TickCount64) : null;
             CaptureRacePersonalBestBaselines();
 
             if (_loadedSession is not null)
@@ -2350,6 +2352,7 @@ public partial class MainWindow : Window
         var now = DateTimeOffset.Now;
         _raceEngine.Tick(now);
         UpdateMasterEndTone(now);
+        UpdateStartCalls();
         UpdateRaceAudio(now);
         RefreshRaceUi(now);
         if (_raceEngine.State == RaceState.Complete)

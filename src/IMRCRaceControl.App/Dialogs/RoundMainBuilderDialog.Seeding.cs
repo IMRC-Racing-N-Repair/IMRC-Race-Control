@@ -30,7 +30,7 @@ public partial class RoundMainBuilderDialog
                 header = "Q1 SEED";
                 format = e => e.SeedingPosition?.ToString() ?? "—";
             }
-            else if (plan.SessionType == SessionType.Seeding)
+            else if (plan.SessionType is SessionType.ClassPractice or SessionType.Seeding)
             {
                 header = "RANK";
                 if (plan.QualificationOrder != QualificationOrder.Ranked) format = _ => "—";

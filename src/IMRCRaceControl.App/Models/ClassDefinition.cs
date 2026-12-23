@@ -48,6 +48,9 @@ public sealed class ClassDefinition
         }
     ];
 
+    public bool CallGridPositions { get; set; }
+    public bool CallStaggeredNames { get; set; }
+    public int StaggerSeconds { get; set; } = 3;
     public StartStyle QualStartStyle { get; set; } = StartStyle.IndividualCrossing;
     public StartStyle RaceStartStyle { get; set; } = StartStyle.Tone;
 

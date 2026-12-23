@@ -35,7 +35,7 @@ public partial class SettingsDialog
         test.Click += (_,_) =>
         {
             if (PreRaceSettings.TryTime(time.Text,out var seconds) && !string.IsNullOrWhiteSpace(text.Text))
-                PreviewRaceTime(Core.PreRaceSequence.Expand(text.Text,seconds,"Stock heat one","Alex, Jordan, Sam"));
+                PreviewRaceTime(Core.PreRaceSequence.Expand(text.Text,seconds,"Stock heat one","Alex, Jordan, Sam","Position 1, Alex. Position 2, Jordan. Position 3, Sam"));
             else MessageBox.Show(this,"Enter the time and announcement to test this call.");
         };
         DockPanel.SetDock(test,Dock.Right);

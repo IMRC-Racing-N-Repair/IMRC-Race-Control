@@ -14,6 +14,8 @@ public static class CombinedRaces
     public static void Validate(IReadOnlyList<EventSessionDefinition> members, IReadOnlyList<ClassDefinition> classes)
     {
         if (members.Count < 2) throw new InvalidOperationException("Select at least two races.");
+        if (members.Any(s => s.SessionType == SessionType.ClassPractice))
+            throw new InvalidOperationException("Each practice session is open to one class only.");
         var first = members[0];
         if (members.Any(s => s.ProgressStatus is not (EventSessionStatus.Planned or EventSessionStatus.Loaded)))
             throw new InvalidOperationException("Only unrun races can be combined or separated. Restart completed races first.");

@@ -5,12 +5,37 @@ namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
+    private StartCalls? _startCalls;
+
+    private void UpdateStartCalls()
+    {
+        if (_startCalls is null) return;
+        if (_recallMode || _raceEngine.StartStyle != StartStyle.IndividualCrossing ||
+            _raceEngine.State is not (RaceState.Armed or RaceState.Running) || _endTonePlayed)
+        {
+            _startCalls = null;
+            return;
+        }
+        var name = _startCalls.Take(Environment.TickCount64, _lapSpeech.IsSpeakingAnnouncement, _raceEngine.HasStarted);
+        if (name != null)
+        {
+            _lapSpeech.StopLaps();
+            if (!_lapSpeech.Enqueue(name, _settings.NameSpeechRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice))
+            {
+                _startCalls = null;
+                FooterStatusText.Text = _lapSpeech.LastError ?? "Unable to announce staggered names.";
+                return;
+            }
+        }
+        if (!_startCalls.Pending && !_lapSpeech.IsSpeakingAnnouncement) _startCalls = null;
+    }
+
     private readonly RaceAudioSchedule _raceAudio = new();
     private void UpdateMasterEndTone(DateTimeOffset now)
     {
         if (_recallMode || _endTonePlayed || _raceEngine.PracticeMode || _raceEngine.IsLappedRace ||
             _raceEngine.MasterStartedAt is null ||
-            _raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired) ||
+            (_raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired) && _raceEngine.SessionType != SessionType.ClassPractice) ||
             _raceEngine.GetRemaining(now) > TimeSpan.Zero) return;
         _endTonePlayed = true;
         _lapSpeech.Stop();
@@ -25,6 +50,7 @@ public partial class MainWindow
         var cues = _raceAudio.Advance(_raceEngine.GetMasterElapsed(now).TotalSeconds,
             _raceEngine.Duration.TotalSeconds, _raceEngine.IsLappedRace,
             standings.Select(r => r.Laps).DefaultIfEmpty().Max(), _raceEngine.TargetLaps, _settings);
+        if (_startCalls != null) return;
         if (cues.Contains("halfway"))
             _toneService.Play(_settings.HalfwayTone, _settings.HalfwayToneLength, _settings.HalfwayToneFile);
         var clockCues = cues.Where(c => c != "leaders" && (c != "halfway" || _settings.RaceHalfwayToneEnabled)).Select(c => c == "halfway" ? "Halfway" : c).ToArray();

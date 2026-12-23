@@ -38,6 +38,9 @@ public partial class MainWindow
             item.MaxRacersPerHeat = dialog.RacersPerHeat;
             item.MaxRacersPerMain = dialog.RacersPerMain;
             item.MainRules = dialog.MainRules.Select(r => r.Clone()).ToList();
+            item.CallGridPositions = dialog.CallGridPositions;
+            item.CallStaggeredNames = dialog.CallStaggeredNames;
+            item.StaggerSeconds = dialog.StaggerSeconds;
             item.QualStartStyle = dialog.QualStartStyle;
             item.RaceStartStyle = dialog.RaceStartStyle;
 
@@ -51,12 +54,13 @@ public partial class MainWindow
                     if (qualifyingRuleChanged && ev.Status == EventStatus.Active && session.SessionType == SessionType.Qualifying)
                         session.QualifyingCountBest = item.QualifyingCountBest;
                     if (session.ProgressStatus != EventSessionStatus.Planned) continue;
+                    session.ClassName = item.Name;
+                    if (session.SessionType == SessionType.ClassPractice) continue;
                     if (session.SessionType != SessionType.Seeding || session.SeedingRules == null)
                     {
                         session.RaceFormat = item.FormatFor(session.SessionType);
                         session.TargetLaps = item.LapsFor(session.SessionType);
                     }
-                    session.ClassName = item.Name;
                     session.StartStyle = session.SessionType is SessionType.Seeding or SessionType.Qualifying
                         ? item.QualStartStyle
                         : item.RaceStartStyle;

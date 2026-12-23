@@ -119,6 +119,12 @@
                             <ComboBoxItem>All clocks start when leader crosses line</ComboBoxItem>
                             <ComboBoxItem>Each racer's clock starts when they cross line</ComboBoxItem>
                         </ComboBox>
+                        <CheckBox x:Name="GridCalls" Content="Include starting positions in pre-race driver calls" Margin="0,10,0,4"/>
+                        <CheckBox x:Name="StaggerCalls" Content="Call driver names after the tone for individual starts"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0" IsEnabled="{Binding IsChecked, ElementName=StaggerCalls}">
+                            <TextBlock Text="Seconds between names (1–30)" VerticalAlignment="Center"/>
+                            <TextBox x:Name="StaggerGap" Width="70" Margin="8,0,0,0"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

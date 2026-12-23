@@ -108,6 +108,13 @@ public partial class MainWindow
             return;
         }
 
+        if (_loadedSession.SessionType == SessionType.ClassPractice)
+        {
+            ResetProjectionMovementTracking();
+            ReplaceRoundProjectionRows([]);
+            RoundProjectionInfoText.Text = "Open class practice • Timed laps only";
+            return;
+        }
         if (_loadedSession.SessionType == SessionType.Seeding)
         {
             ResetProjectionMovementTracking();

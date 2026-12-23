@@ -7,6 +7,23 @@ namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
+    private List<StartCalls.Driver> StartingDrivers() => StartCalls.Roster(SessionRacers, Drivers, Classes,
+        Classes.FirstOrDefault(c => c.Id == _loadedSession?.ClassId) ?? RaceClassCombo.SelectedItem as ClassDefinition);
+
+    private void CallLineup_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanPrepareRace || InFinalCount || _loadedSession?.SessionType == SessionType.ClassPractice)
+        {
+            FooterStatusText.Text = "Load a race with a starting grid before calling the lineup. Calls are disabled during the final countdown.";
+            return;
+        }
+        _lapSpeech.Stop();
+        if (!_lapSpeech.Enqueue(StartCalls.Lineup(StartingDrivers(), true), _settings.NameSpeechRate,
+                _settings.LapSpeechVolume, _settings.LapSpeechVoice))
+            FooterStatusText.Text = _lapSpeech.LastError ?? "Check speech settings.";
+        ReturnFocusToRaceDashboard();
+    }
+
     private PreRaceSequence? _preRace;
     private DispatcherTimer? _preTimer;
     private EventSessionDefinition? _preSession;
@@ -115,26 +132,28 @@ public partial class MainWindow
         if (run.Finished)
         {
             CancelPreRace();
-            var missing = _raceCheckIn.MissingNames(SessionRacers);
+            var missing = _loadedSession?.SessionType == SessionType.ClassPractice ? 0 : _raceCheckIn.MissingNames(SessionRacers).Count;
             bool ready = MainTabs.SelectedItem == RaceTab && WindowState != WindowState.Minimized &&
                 !CurrentRaceCombo.IsDropDownOpen && !DashboardRoundCombo.IsDropDownOpen &&
                 _raceCheckIn.SessionId == _loadedSession!.Id && _lapSpeech.LastError == null;
-            if (run.CanStart(ready,missing.Count))
+            if (run.CanStart(ready, missing))
             {
                 StartRaceButton_Click(StartRaceButton,new RoutedEventArgs());
                 return;
             }
-            PreRaceStatus.Text = missing.Count > 0
-                ? $"Waiting for {missing.Count} check-in(s). Press START when ready."
+            PreRaceStatus.Text = missing > 0
+                ? $"Waiting for {missing} check-in(s). Press START when ready."
                 : "Countdown complete. Press START when ready.";
-            _lapSpeech.Enqueue(missing.Count > 0 ? "Start held. Waiting for driver check-in." : "Ready. Waiting for the race director.",
+            _lapSpeech.Enqueue(missing > 0 ? "Start held. Waiting for driver check-in." : "Ready. Waiting for the race director.",
                 _settings.RaceAnnouncementRate,_settings.LapSpeechVolume,_settings.LapSpeechVoice);
             return;
         }
         if (message == null) return;
-        var names = SessionRacers.Where(r => r.Enabled).OrderBy(r => r.CarNumber)
-            .Select(r => Drivers.FirstOrDefault(d => d.Id == r.DriverId)?.SpokenName ?? r.DisplayName);
-        var text = PreRaceSequence.Expand(message,run.Seconds,_loadedSession!.Name,string.Join(", ",names));
+        var drivers = StartingDrivers();
+        var practice = _loadedSession!.SessionType == SessionType.ClassPractice;
+        var names = practice ? string.Join(", ", drivers.Select(d => d.Name)) : StartCalls.Lineup(drivers);
+        var text = PreRaceSequence.Expand(message,run.Seconds,_loadedSession.Name,names,
+            practice ? names : StartCalls.Lineup(drivers, true));
         _lapSpeech.Stop();
         var rate = InFinalCount ? Math.Max(2,_settings.RaceAnnouncementRate) : _settings.RaceAnnouncementRate;
         if (!_lapSpeech.Enqueue(text,rate,_settings.LapSpeechVolume,_settings.LapSpeechVoice))

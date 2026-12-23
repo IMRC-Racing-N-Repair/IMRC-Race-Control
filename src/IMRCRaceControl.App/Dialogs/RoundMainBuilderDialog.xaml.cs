@@ -10,6 +10,7 @@ public partial class RoundMainBuilderDialog : Window
 {
     private enum BuildMode
     {
+        Practice,
         Seeding,
         QualifyingRound,
         Mains
@@ -45,8 +46,8 @@ public partial class RoundMainBuilderDialog : Window
         public string SortDisplay { get; init; } = string.Empty;
         public string DriverSummary { get; init; } = string.Empty;
 
-        public string TypeDisplay => SessionType == SessionType.Seeding ? "SEED" : SessionType == SessionType.Qualifying ? "QUAL" : "MAIN";
-        public string RoundDisplay => SessionType == SessionType.Seeding ? $"S{Round}" : SessionType == SessionType.Qualifying ? $"Q{Round}" : "—";
+        public string TypeDisplay => SessionType == SessionType.ClassPractice ? "PRACTICE" : SessionType == SessionType.Seeding ? "SEED" : SessionType == SessionType.Qualifying ? "QUAL" : "MAIN";
+        public string RoundDisplay => SessionType == SessionType.ClassPractice ? $"P{Round}" : SessionType == SessionType.Seeding ? $"S{Round}" : SessionType == SessionType.Qualifying ? $"Q{Round}" : "—";
     }
 
     public sealed class HeatPlan
@@ -62,8 +63,8 @@ public partial class RoundMainBuilderDialog : Window
         public bool IsLocked { get; init; }
         public string EditStatus => IsLocked ? "READ ONLY — Restart this race on the dashboard to change its lineup." : "EDITABLE";
         public string StatusDisplay { get; init; } = "PLANNED";
-        public string RoundCode => $"{(SessionType == SessionType.Seeding ? "S" : "Q")}{Round}";
-        public string RoundGroup => SessionType == SessionType.Seeding ? $"SEEDING ROUND {Round}" : SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}" : "MAINS";
+        public string RoundCode => $"{(SessionType == SessionType.ClassPractice ? "P" : SessionType == SessionType.Seeding ? "S" : "Q")}{Round}";
+        public string RoundGroup => SessionType == SessionType.ClassPractice ? $"PRACTICE ROUND {Round}" : SessionType == SessionType.Seeding ? $"SEEDING ROUND {Round}" : SessionType == SessionType.Qualifying ? $"QUALIFYING ROUND {Round}" : "MAINS";
         public int Order { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public int RaceNumber { get; set; }
@@ -155,6 +156,7 @@ public partial class RoundMainBuilderDialog : Window
             ModeCombo.ItemsSource = new[]
             {
                 new Choice<BuildMode>(BuildMode.QualifyingRound, "Qualifying round"),
+                new Choice<BuildMode>(BuildMode.Practice, "Practice round"),
                 new Choice<BuildMode>(BuildMode.Seeding, "Seeding round"),
                 new Choice<BuildMode>(BuildMode.Mains, "Mains")
             };
@@ -231,6 +233,7 @@ public partial class RoundMainBuilderDialog : Window
 
     private static SessionType Stage(BuildMode mode) => mode switch
     {
+        BuildMode.Practice => SessionType.ClassPractice,
         BuildMode.Seeding => SessionType.Seeding,
         BuildMode.Mains => SessionType.Race,
         _ => SessionType.Qualifying
@@ -283,6 +286,7 @@ public partial class RoundMainBuilderDialog : Window
                 .Select(id => _classes.FirstOrDefault(c => c.Id == id))
                 .Where(c => c is not null)
                 .Cast<ClassDefinition>()
+                .Where(c => CurrentMode != BuildMode.Practice || _practiceMinutes.ContainsKey(c.Id))
                 .Where(c => CurrentMode != BuildMode.Seeding || _generatedSeeds.ContainsKey(c.Id))
                 .Where(c => CurrentMode != BuildMode.QualifyingRound || CurrentRound() != 1 ||
                     _q1Orders.Count == 0 || _q1Orders.ContainsKey(c.Id))
@@ -436,7 +440,8 @@ public partial class RoundMainBuilderDialog : Window
         _loadingOptions = true;
         try
         {
-            var targetMode = saved.SessionType == SessionType.Seeding ? BuildMode.Seeding
+            var targetMode = saved.SessionType == SessionType.ClassPractice ? BuildMode.Practice
+                : saved.SessionType == SessionType.Seeding ? BuildMode.Seeding
                 : saved.SessionType == SessionType.Qualifying ? BuildMode.QualifyingRound
                 : BuildMode.Mains;
             ModeCombo.SelectedValue = targetMode;
@@ -871,7 +876,7 @@ public partial class RoundMainBuilderDialog : Window
             else
             {
                 BuilderStatusText.Text =
-                    $"Previewing {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Existing saved/ran races remain listed below.";
+                    $"Previewing {(CurrentMode == BuildMode.Practice ? "P" : CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Existing saved/ran races remain listed below.";
             }
 
             return;
@@ -915,7 +920,7 @@ public partial class RoundMainBuilderDialog : Window
         SaveButton.IsEnabled = true;
         BuilderStatusText.Text =
             CurrentMode != BuildMode.Mains
-                ? $"Editing saved {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}. Add/remove racers or adjust lineups, then SAVE CHANGES. Completed heats stay locked."
+                ? $"Editing saved {(CurrentMode == BuildMode.Practice ? "P" : CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}. Add/remove racers or adjust lineups, then SAVE CHANGES. Completed heats stay locked."
                 : $"Editing {existing.Count} saved main race(s). SAVE CHANGES updates this class; completed mains stay locked.";
     }
 
@@ -1008,8 +1013,10 @@ public partial class RoundMainBuilderDialog : Window
 
                 if (CurrentMode != BuildMode.Mains)
                 {
-                    foreach (var heat in OverallQualifyingSeed.SplitHeats(entrants, seed?.Capacity ?? cls.MaxRacersPerHeat,
-                                 OverallQualifyingSeed.IsRanked(order)))
+                    var practice = CurrentMode == BuildMode.Practice;
+                    List<List<SessionEntrant>> groups = practice ? [entrants] :
+                        OverallQualifyingSeed.SplitHeats(entrants, seed?.Capacity ?? cls.MaxRacersPerHeat, OverallQualifyingSeed.IsRanked(order));
+                    foreach (var heat in groups)
                     {
                         var group = heat.Select(CloneEntrant).ToList();
                         Renumber(group);
@@ -1021,9 +1028,9 @@ public partial class RoundMainBuilderDialog : Window
                             ClassName = cls.Name,
                             SessionType = CurrentStage,
                             Round = round,
-                            StartStyle = cls.QualStartStyle,
+                            StartStyle = practice ? StartStyle.Tone : cls.QualStartStyle,
                             QualificationOrder = order,
-                            RaceFormat = seed?.Format ?? cls.FormatFor(CurrentStage),
+                            RaceFormat = practice ? RaceFormat.Timed : seed?.Format ?? cls.FormatFor(CurrentStage),
                             TargetLaps = seed?.TargetLaps ?? cls.LapsFor(CurrentStage)
                         };
 
@@ -1053,7 +1060,7 @@ public partial class RoundMainBuilderDialog : Window
             BuilderStatusText.Text = HeatPlans.Count == 0
                 ? "No drivers are checked into the selected class scope."
                 : CurrentMode != BuildMode.Mains
-                    ? $"Generated {(CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Earlier rounds remain saved."
+                    ? $"Generated {(CurrentMode == BuildMode.Practice ? "P" : CurrentMode == BuildMode.Seeding ? "S" : "Q")}{round}: {HeatPlans.Count} heat(s). Earlier rounds remain saved."
                     : $"Generated {HeatPlans.Count} main race(s), automatically ordered from the lowest main up to A Main. Select any main below to change RUNS / COUNT BEST.";
         }
         catch (Exception ex)
@@ -1507,13 +1514,14 @@ public partial class RoundMainBuilderDialog : Window
 
         RefreshTargetHeats();
         RefreshSelectedMainSeriesEditor(selected);
-        if (RosterEditActions is not null) RosterEditActions.IsEnabled = selected is { IsLocked: false } && !_browsingSavedLineups;
+        if (RosterEditActions is not null) RosterEditActions.IsEnabled = CurrentMode != BuildMode.Practice && selected is { IsLocked: false } && !_browsingSavedLineups;
         var structureEnabled = selected is { IsLocked: false } && !HasLockedPlans;
         // Reordering a single unrun race does not edit the class's completed
         // lineups. Structural changes still require the entire scope unlocked.
         var reorderEnabled=selected is {IsLocked:false,IsCombinedHeader:false,IsCombinedChild:false};
         HeatUpButton.IsEnabled=HeatDownButton.IsEnabled=reorderEnabled;
-        AddHeatButton.IsEnabled=RemoveHeatButton.IsEnabled=structureEnabled;
+        RemoveHeatButton.IsEnabled = structureEnabled;
+        AddHeatButton.IsEnabled = structureEnabled && CurrentMode != BuildMode.Practice;
         ReseedButton.Visibility = structureEnabled && selected is { SessionType: SessionType.Qualifying, Round: 1 } &&
             PreviewSessions.Any(s => s.ClassId == selected.ClassId && s.SessionType == SessionType.Seeding && s.ProgressStatus == EventSessionStatus.Completed) ? Visibility.Visible : Visibility.Collapsed;
         AutoSortMainsButton.IsEnabled = structureEnabled;
@@ -1792,6 +1800,7 @@ public partial class RoundMainBuilderDialog : Window
 
     private void AddHeat_Click(object sender, RoutedEventArgs e)
     {
+        if (CurrentMode == BuildMode.Practice) return;
         if (HasLockedPlans) { ShowLockedStructureMessage(); return; }
         var selected = HeatGrid.SelectedItem as HeatPlan;
         var cls = selected is null ? SelectedClasses().FirstOrDefault() : _classes.FirstOrDefault(c => c.Id == selected.ClassId);
@@ -1900,7 +1909,7 @@ public partial class RoundMainBuilderDialog : Window
     {
         PrepareSaveBatch();
         if (!HasPendingEdits) return;
-        if (BuiltSessions.Any(s => s.Entrants.Count > 30))
+        if (BuiltSessions.Any(s => s.SessionType != SessionType.ClassPractice && s.Entrants.Count > 30))
         {
             MessageBox.Show(this,"A race roster is full. Split the field into another heat/main.","Rounds / mains");
             return;
@@ -1941,7 +1950,7 @@ public partial class RoundMainBuilderDialog : Window
         var conflicts = ConsecutiveRaceDetector.Find(sorted);
         if (conflicts.Count == 0) return true;
         var selectedRound=SavedRoundFilter.SelectedItem as SavedRoundChoice;
-        var rounds=sorted.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
+        var rounds=sorted.Where(s=>s.SessionType is SessionType.ClassPractice or SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
             .Select(DashboardRoundChoice.From).Distinct()
             .Where(r=>selectedRound is null || selectedRound.Round<0 ||
                 (selectedRound.Round>0 && r.Type==selectedRound.Stage && r.Number==selectedRound.Round) ||
@@ -2030,7 +2039,8 @@ public partial class RoundMainBuilderDialog : Window
                 QueueOrder = original?.QueueOrder ?? 0,
                 LineupOrder = plan.ManualDraftOrder ? plan.Order : original?.LineupOrder,
                 CombinedRaceId = original?.CombinedRaceId ?? "", CombinedRaceOrder = original?.CombinedRaceOrder ?? 0,
-                RaceMinutesOverride = original?.RaceMinutesOverride ?? seed?.Minutes,
+                RaceMinutesOverride = original?.RaceMinutesOverride ?? (plan.SessionType == SessionType.ClassPractice
+                    ? _practiceMinutes.GetValueOrDefault(plan.ClassId, 5) : seed?.Minutes),
                 MinimumLapSecondsOverride = original?.MinimumLapSecondsOverride,
                 RaceNumber = plan.RaceNumber,
                 Name = plan.Name,
@@ -2122,6 +2132,11 @@ public partial class RoundMainBuilderDialog : Window
                 ? $"{plan.ClassName} {plan.RoundCode}"
                 : $"{plan.ClassName} {plan.RoundCode} Heat {heatNumber}";
             plan.SessionDisplay = $"{plan.RoundCode} • Heat {heatNumber}/{qualifying.Count}";
+            if (plan.SessionType == SessionType.ClassPractice)
+            {
+                plan.Name = $"{plan.ClassName} Practice {plan.Round}";
+                plan.SessionDisplay = $"{plan.RoundCode} • Open practice";
+            }
         }
 
         }

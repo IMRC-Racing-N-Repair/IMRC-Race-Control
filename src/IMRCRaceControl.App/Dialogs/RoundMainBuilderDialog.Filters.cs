@@ -16,6 +16,8 @@ public partial class RoundMainBuilderDialog
     {
         _loadingSavedFilters = true;
         var rounds = new List<SavedRoundChoice> { new(-1,"ALL ROUNDS / MAINS") };
+        rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.ClassPractice).Select(s=>s.Round).Distinct().Order()
+            .Select(n=>new SavedRoundChoice(n,$"Practice round {n}",Stage:SessionType.ClassPractice)));
         rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.Seeding).Select(s=>s.Round).Distinct().Order()
             .Select(n=>new SavedRoundChoice(n,$"Seeding round {n}",Stage:SessionType.Seeding)));
         rounds.AddRange(PreviewSessions.Where(s=>s.SessionType==SessionType.Qualifying).Select(s=>s.Round).Distinct().Order().Select(n=>new SavedRoundChoice(n,$"Qualifying round {n}")));
@@ -49,7 +51,7 @@ public partial class RoundMainBuilderDialog
     {
         var round=SavedRoundFilter.SelectedItem as SavedRoundChoice;
         var cls=SavedClassFilter.SelectedItem as ClassChoice;
-        var sessions=PreviewSessions.Where(s=>s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
+        var sessions=PreviewSessions.Where(s=>s.SessionType is SessionType.ClassPractice or SessionType.Seeding or SessionType.Qualifying or SessionType.Race)
             .Where(s=>round is null || round.Round==-1 || round.Round==0 && s.SessionType==SessionType.Race || round.Round>0 && s.SessionType==round.Stage && s.Round==round.Round)
             .Where(s=>round?.MainLeg is null || s.MainLeg==round.MainLeg)
             .Where(s=>cls is null || cls.AllClasses || s.ClassId==cls.ClassId).OrderBy(s=>s.QueueOrder).ToList();

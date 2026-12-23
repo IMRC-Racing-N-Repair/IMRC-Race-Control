@@ -56,6 +56,8 @@ public sealed class RaceEngine
         .ThenBy(b => b.Sequence)
         .ToArray();
 
+    public bool HasStarted(int car) => _racers.TryGetValue(car, out var racer) && racer.PersonalStartedAt.HasValue;
+
     public int EnabledRacerCount => _racers.Count;
 
     public void Start(
@@ -75,6 +77,12 @@ public sealed class RaceEngine
 
         if (enabled.Count == 0)
             throw new InvalidOperationException("Enable at least one racer before starting the session.");
+
+        if (sessionType == SessionType.ClassPractice)
+        {
+            raceFormat = global::IMRCRaceControl.Models.RaceFormat.Timed;
+            startStyle = StartStyle.Tone;
+        }
 
         if (sessionType != SessionType.Practice &&
             raceFormat == global::IMRCRaceControl.Models.RaceFormat.Timed &&
@@ -338,6 +346,18 @@ public sealed class RaceEngine
         if (State is RaceState.Ready or RaceState.FalseStart or RaceState.Complete or RaceState.Armed || PracticeMode)
             return;
 
+        // A class practice has one hard cutoff, including drivers who never went on track.
+        if (SessionType == SessionType.ClassPractice && StartedAt is { } start && now >= start + Duration)
+        {
+            foreach (var racer in _racers.Values)
+            {
+                racer.Finished = true;
+                racer.FinishElapsed = racer.Laps.LastOrDefault()?.Elapsed ?? TimeSpan.Zero;
+            }
+            _masterStoppedAt = start + Duration;
+            State = RaceState.Complete;
+            return;
+        }
         CloseExpiredDrivers(now);
         if (AllDriversFinished)
         {

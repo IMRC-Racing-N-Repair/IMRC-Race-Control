@@ -161,7 +161,7 @@
                         <StackPanel x:Name="PreRows"/>
                         <WrapPanel Margin="0,6,0,0">
                             <Button Content="+ ANNOUNCEMENT" Click="AddPreCue"/>
-                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="Available fields: {time}, {race}, {drivers}"/>
+                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="Available fields: {time}, {race}, {drivers}, {lineup}"/>
                         </WrapPanel>
                     </StackPanel>
                 </HeaderedContentControl>

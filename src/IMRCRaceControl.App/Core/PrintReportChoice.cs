@@ -10,7 +10,7 @@ public sealed record PrintReportChoice(int ReportType, EventReportScope Scope, s
         if (raceEvent is not null)
         {
             var sessions = raceEvent.Sessions.Where(s => (classId is null || s.ClassId == classId) &&
-                s.SessionType is SessionType.Seeding or SessionType.Qualifying or SessionType.Race).ToList();
+                s.SessionType is SessionType.ClassPractice or SessionType.Seeding or SessionType.Qualifying or SessionType.Race).ToList();
             var scopes = EventReportScope.Available(raceEvent).Where(scope => sessions.Any(scope.Matches))
                 .OrderBy(scope => scope.Type is null ? 1 : 0).ToList();
             foreach (var scope in scopes)

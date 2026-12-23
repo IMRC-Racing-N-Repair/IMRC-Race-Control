@@ -27,6 +27,7 @@ public partial class RoundMainBuilderDialog
         SeparateRaceMenuItem.Visibility = RaceActionsSeparator.Visibility = AddRowHeatMenuItem.Visibility =
             RemoveRowHeatMenuItem.Visibility = addClass ? Visibility.Collapsed : Visibility.Visible;
         AddRowHeatMenuItem.IsEnabled = RemoveRowHeatMenuItem.IsEnabled = row is { IsLocked: false, IsCombinedHeader: false } && !HasLockedPlans;
+        if (row?.SessionType == SessionType.ClassPractice) AddRowHeatMenuItem.IsEnabled = false;
         SeparateRaceMenuItem.IsEnabled = row is not null && (row.IsCombinedHeader || GroupFor(row.SourceSessionId).Length > 0);
     }
 

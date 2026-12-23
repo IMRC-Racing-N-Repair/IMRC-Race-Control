@@ -25,7 +25,7 @@ public sealed record ReportSection(string Title, string[] Columns, List<string[]
 }
 public sealed record EventReportScope(SessionType? Type = null, int? Round = null)
 {
-    public string Label => Type == SessionType.Seeding ? (Round.HasValue ? $"Seeding round {Round}" : "Overall seeding") : Type == SessionType.Qualifying ? $"Qualifying round {Round}" : Type == SessionType.Race ? "Mains" : "All rounds / mains";
+    public string Label => Type == SessionType.ClassPractice ? $"Practice round {Round}" : Type == SessionType.Seeding ? (Round.HasValue ? $"Seeding round {Round}" : "Overall seeding") : Type == SessionType.Qualifying ? $"Qualifying round {Round}" : Type == SessionType.Race ? "Mains" : "All rounds / mains";
     public bool Matches(EventSessionDefinition session) =>
         (Type is null || session.SessionType == Type) && (Round is null || session.Round == Round);
     public static EventReportScope InitialSelection(IReadOnlyList<EventReportScope> choices, EventReportScope? previous = null) =>
@@ -37,6 +37,8 @@ public sealed record EventReportScope(SessionType? Type = null, int? Round = nul
     {
         var choices = new List<EventReportScope> { new() };
         if (raceEvent is null) return choices;
+        choices.AddRange(raceEvent.Sessions.Where(s => s.SessionType == SessionType.ClassPractice)
+            .Select(s => s.Round).Distinct().Order().Select(round => new EventReportScope(SessionType.ClassPractice, round)));
         if (raceEvent.Sessions.Any(s => s.SessionType == SessionType.Seeding))
         {
             choices.Add(new(SessionType.Seeding));
@@ -70,9 +72,9 @@ public static class RaceReports
         }
         var names=cars.ToDictionary(c=>c,Name);
         var priorRanks = new Dictionary<string,int>();
-        if (session.SessionType != SessionType.Seeding)
+        if (session.SessionType is SessionType.Qualifying or SessionType.Race)
             report.PriorQualifying = PriorQualifying(ev, session, cars, out priorRanks);
-        else
+        else if (session.SessionType == SessionType.Seeding)
         {
             var rules = session.SeedingRules ?? new();
             var scores = SeedingResults.Rank([session], session.ClassId, rules);
@@ -140,7 +142,7 @@ public static class RaceReports
             report.Sections.Add(new ReportSection(session.ClassName,columns,rows,rows.Count==0 ? "No recorded laps." : "",$"RACE #{session.RaceNumber} • {round}{groupLabel}")
             {
                 ResultsSummary=report.ResultsSummary,
-                PriorQualifying=session.SessionType == SessionType.Seeding ? null : PriorQualifying(ev,session,group.ToList(),out _)
+                PriorQualifying=session.SessionType is SessionType.ClassPractice or SessionType.Seeding ? null : PriorQualifying(ev,session,group.ToList(),out _)
             });
         }
         return report;
@@ -269,6 +271,13 @@ public static class RaceReports
             var raceHeading = $"RACE #{s.RaceNumber} - {s.ClassName} - " +
                 (s.SessionType == SessionType.Race ? $"{s.HeatMainDisplay}-MAIN" : $"HEAT {s.Heat}");
             if(s.CombinedRaceId.Length>0)raceHeading += " • COMBINED — " + string.Join(" + ",CombinedRaces.Members(ev.Sessions,s).Select(m=>m.ClassName).Distinct()) + " (scored separately)";
+            if (s.SessionType == SessionType.ClassPractice)
+            {
+                report.Sections.Add(new ReportSection($"{s.Name} • {s.RaceMinutesOverride:0.###} minutes", ["Car","Driver","Transponder"],
+                    s.Entrants.OrderBy(e => e.CarNumber).Select(e => new[] { e.CarNumber.ToString(), e.DisplayName, rentalLabels.Format(e.TransponderId) }).ToList(),
+                    RoundHeading: roundHeading, ClassColor: classes?.FirstOrDefault(c => c.Id == s.ClassId)?.PrintColor ?? ClassPrintColors.Choices[0].Hex, RaceNumber: s.RaceNumber));
+                continue;
+            }
             var previous = s.SessionType == SessionType.Qualifying && s.QualificationOrder == QualificationOrder.PreviousRound;
             var runs = OverallQualifyingSeed.BestRuns(ev.Sessions, s.ClassId,
                 s.SessionType == SessionType.Qualifying ? s.Round : null, previous ? s.Round - 1 : null);
@@ -333,7 +342,7 @@ public static class RaceReports
                     ["Seed","Driver","Score","Rounds"],scores.Select((score,i) => new[] { (i+1).ToString(),score.Name,score.Display,score.Rounds }).ToList(),
                     scores.Count == 0 ? "No valid scores." : "Calculated from recorded laps before any Q1 lineup changes."));
             }
-            var q=scope.Type is SessionType.Seeding or SessionType.Race ? [] : SeriesScoring.QualifyingOrder(ev,group.Key,scope.Round);
+            var q=scope.Type is SessionType.ClassPractice or SessionType.Seeding or SessionType.Race ? [] : SeriesScoring.QualifyingOrder(ev,group.Key,scope.Round);
             var count = OverallQualifyingSeed.CountBest(ev.Sessions,group.Key);
             if (q.Count>0 && count>1 && scope.Round == null)
             {
@@ -343,7 +352,7 @@ public static class RaceReports
                     totals.Select((r,i)=>new[] { (i+1).ToString(),r.Name,r.Laps.ToString(),r.TotalTime,r.Rounds }).ToList()));
             }
             else if (q.Count>0) report.Sections.Add(new ReportSection($"{cls} • {(scope.Round.HasValue ? scope.Label : "Overall qualifying")}",["Position","Driver"],q.Select((d,i)=>new[] {(i+1).ToString(),d.DriverName}).ToList()));
-            var m=scope.Type is SessionType.Seeding or SessionType.Qualifying ? [] : SeriesScoring.MainOrder(ev,group.Key);
+            var m=scope.Type is SessionType.ClassPractice or SessionType.Seeding or SessionType.Qualifying ? [] : SeriesScoring.MainOrder(ev,group.Key);
             if (m.Count>0) report.Sections.Add(new ReportSection($"{cls} • Overall mains",["Position","Driver"],m.Select((d,i)=>new[] {(i+1).ToString(),d.DriverName}).ToList(),"Repeated mains use the configured best runs. Incomplete main groups are excluded."));
             foreach (var s in group.Where(s=>s.ProgressStatus==EventSessionStatus.Completed).OrderBy(s=>s.QueueOrder))
                 report.Sections.Add(new ReportSection(s.SessionType == SessionType.Seeding ? $"{s.Name} • Heat laps and time" : s.Name,["Pos","Car","Driver","Laps","Total time","Fast lap"],s.Results.OrderBy(r=>r.Position).Select(r=>new[] {r.Position.ToString(),r.CarNumber.ToString(),r.DriverName,r.Laps.ToString(),r.TotalTime,r.BestLap}).ToList()));

@@ -58,11 +58,11 @@ public sealed class PreRaceSequence
         return null;
     }
 
-    public static string Expand(string message, int seconds, string race, string drivers)
+    public static string Expand(string message, int seconds, string race, string drivers, string? lineup = null)
     {
         static string Unit(int value, string unit) => $"{value} {unit}" + (value == 1 ? "" : "s");
         var time = string.Join(" ", new[] { seconds >= 60 ? Unit(seconds / 60,"minute") : "",
             seconds % 60 > 0 ? Unit(seconds % 60,"second") : "" }.Where(s => s.Length > 0));
-        return message.Replace("{time}",time).Replace("{race}",race).Replace("{drivers}",drivers);
+        return message.Replace("{time}",time).Replace("{race}",race).Replace("{drivers}",drivers).Replace("{lineup}",lineup ?? drivers);
     }
 }

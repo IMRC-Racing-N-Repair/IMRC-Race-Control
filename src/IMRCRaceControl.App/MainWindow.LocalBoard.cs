@@ -111,6 +111,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text="Minimum lap time (seconds)", Margin=new Thickness(0,10,0,0) });
         panel.Children.Add(minimum);
         panel.Children.Add(new TextBlock { Text="Clock / start style", Margin=new Thickness(0,10,0,0) });
+        if (current.SessionType == SessionType.ClassPractice) format.IsEnabled = clockStyle.IsEnabled = false;
         panel.Children.Add(clockStyle);
         panel.Children.Add(new TextBlock { Text="Minimum lap changes apply to future crossings. Tone uses the original start signal; leader uses its recorded crossing (or the existing race start). Individual keeps clocks already started and starts waiting drivers at their next crossing. Recorded laps stay unchanged.", TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,0) });
         var apply = new Button { Content="APPLY TO THIS ROUND", Margin=new Thickness(0,12,0,0) };

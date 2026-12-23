@@ -9,6 +9,8 @@ public partial class RoundMainBuilderDialog
     private readonly Dictionary<string, SeedingSettings> _generatedSeeds = new();
     private Dictionary<string, QualificationOrder> _q1Orders = new();
 
+    private Dictionary<string, double> _practiceMinutes = new();
+
     private void OpenCompactGenerator()
     {
         var window = new Window { Owner = this, Title = "Generate Round / Mains", Width = 780,
@@ -29,6 +31,7 @@ public partial class RoundMainBuilderDialog
         }
         var details = new StackPanel();
         var hint = new TextBlock { Margin = new Thickness(0,10,0,0), TextWrapping = TextWrapping.Wrap };
+        var durations = new Dictionary<ClassDefinition, TextBox>();
         var editors = new Dictionary<string, SeedingRoundOptions>();
         var choices = new Dictionary<ClassDefinition, (ComboBox Sort, TextBox Laps)>();
         var sessions = PreviewSessions;
@@ -58,6 +61,7 @@ public partial class RoundMainBuilderDialog
         }
         void UpdateMode()
         {
+            durations.Clear();
             editors.Clear();
             choices.Clear();
             details.Children.Clear();
@@ -72,6 +76,25 @@ public partial class RoundMainBuilderDialog
                 return;
             }
             round.Text = next > 99 ? "—" : next.ToString();
+            if (mode.SelectedValue is BuildMode.Practice)
+            {
+                sort.IsEnabled = false;
+                sort.ItemsSource = new[] { new GeneratorSort(QualificationOrder.Manual, "Open • entire class") };
+                sort.SelectedIndex = 0;
+                hint.Text = "One timed session per class. Drivers can join at any point. The first crossing starts lap timing. Practice does not count toward seeding or qualifying.";
+                foreach (var c in Scope())
+                {
+                    var previous = sessions.Where(s => s.ClassId == c.Id && s.SessionType == SessionType.ClassPractice).MaxBy(s => s.Round);
+                    var row = new DockPanel { Margin = new Thickness(0,10,0,0) };
+                    var input = new TextBox { Width = 105, Text = (previous?.RaceMinutesOverride ?? 5).ToString("0.###") };
+                    DockPanel.SetDock(input, Dock.Right);
+                    row.Children.Add(input);
+                    row.Children.Add(new TextBlock { Text = $"{c.Name} • {BuildEntrants(c.Id).Count} drivers • Minutes", VerticalAlignment = VerticalAlignment.Center });
+                    durations.Add(c, input);
+                    details.Children.Add(row);
+                }
+                return;
+            }
             var seeding = mode.SelectedValue is BuildMode.Seeding;
             var scope = Scope();
             var options = Enum.GetValues<QualificationOrder>()
@@ -157,6 +180,22 @@ public partial class RoundMainBuilderDialog
                 MessageBox.Show(window,"No seeding round is available. Check registration and the number of rounds.");
                 return;
             }
+            var practice = new Dictionary<string, double>();
+            if (mode.SelectedValue is BuildMode.Practice && (durations.Count == 0 || NextRound() > 99))
+            {
+                MessageBox.Show(window, "Practice requires registered drivers and supports up to 99 rounds.");
+                return;
+            }
+            foreach (var (c, input) in durations)
+            {
+                if (!double.TryParse(input.Text, out var minutes) || !(minutes >= 0.01 && minutes <= 1440))
+                {
+                    MessageBox.Show(window, $"Enter 0.01–1440 practice minutes for {c.Name}.");
+                    input.Focus();
+                    return;
+                }
+                practice.Add(c.Id, minutes);
+            }
             var settings = new Dictionary<string, SeedingSettings>();
             foreach (var (id, editor) in editors.Where(pair => pair.Value.Included))
             {
@@ -207,6 +246,7 @@ public partial class RoundMainBuilderDialog
             if (mode.SelectedValue is BuildMode.QualifyingRound && NextRound() == 1)
                 foreach (var c in Scope().Where(c => !sessions.Any(s => s.ClassId == c.Id && s.SessionType == SessionType.Qualifying)))
                     orders.TryAdd(c.Id, sort.SelectedValue is QualificationOrder fallback ? fallback : QualificationOrder.Random);
+            _practiceMinutes = practice;
             _q1Orders = orders;
             _generatedSeeds.Clear();
             foreach (var (id, rules) in settings) _generatedSeeds.Add(id, rules);

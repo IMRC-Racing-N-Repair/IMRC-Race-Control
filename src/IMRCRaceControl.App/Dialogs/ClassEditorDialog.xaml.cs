@@ -21,6 +21,9 @@ public partial class ClassEditorDialog : Window
     public int RacersPerMain { get; private set; }
     public ObservableCollection<MainRuleDefinition> MainRules { get; } = [];
 
+    public bool CallGridPositions => GridCalls.IsChecked == true;
+    public bool CallStaggeredNames => StaggerCalls.IsChecked == true;
+    public int StaggerSeconds { get; private set; } = 3;
     public StartStyle QualStartStyle => StartStyleExtensions.FromDisplay(SelectedText(QualStyleCombo));
     public StartStyle RaceStartStyle => StartStyleExtensions.FromDisplay(SelectedText(RaceStyleCombo));
 
@@ -81,6 +84,9 @@ public partial class ClassEditorDialog : Window
             }
         }
 
+        GridCalls.IsChecked = cls?.CallGridPositions == true;
+        StaggerCalls.IsChecked = cls?.CallStaggeredNames == true;
+        StaggerGap.Text = Math.Clamp(cls?.StaggerSeconds ?? 3, 1, 30).ToString();
         CombineQualifiers.IsChecked = cls?.QualifyingCountBest > 1;
         QualCount.Text = Math.Max(2,cls?.QualifyingCountBest ?? 2).ToString();
 
@@ -302,6 +308,13 @@ public partial class ClassEditorDialog : Window
         if (CombineQualifiers.IsChecked == true && (!int.TryParse(QualCount.Text,out count) || count is < 2 or > 99))
         {
             MessageBox.Show(this,"Choose 2–99 qualifying rounds to combine.");
+            return;
+        }
+        if (int.TryParse(StaggerGap.Text, out int gap) && gap is >= 1 and <= 30) StaggerSeconds = gap;
+        else if (CallStaggeredNames)
+        {
+            MessageBox.Show(this, "Choose 1–30 seconds between staggered names.");
+            StaggerGap.Focus();
             return;
         }
         QualifyingCountBest = count;
