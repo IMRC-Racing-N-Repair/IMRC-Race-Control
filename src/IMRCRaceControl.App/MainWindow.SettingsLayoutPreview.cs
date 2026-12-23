@@ -73,6 +73,13 @@ public partial class MainWindow
             voiceCombo.SelectedValue="locale:en-AU";
             if(dialog.LapSpeechVoice!="locale:en-AU")throw new InvalidDataException("Australian announcer option missing.");
             voiceCombo.SelectedValue="";
+            if (((TextBox)dialog.FindName("PreLead")).Text != "30:00" ||
+                ((TextBox)dialog.FindName("PreBetween")).Text != "03:00" ||
+                ((TextBox)dialog.FindName("PreCount")).Text != "5" ||
+                ((StackPanel)dialog.FindName("PreRows")).Children.Count != 5 ||
+                ((CheckBox)dialog.FindName("PreAfter")).IsChecked != false ||
+                ((CheckBox)dialog.FindName("PreStart")).IsChecked != false)
+                throw new InvalidDataException("Pre-race calls or automatic start defaults are incorrect.");
             var delay = (TextBox)dialog.FindName("AutoAdvanceRaceSecondsText");
             var autoStart = (CheckBox)dialog.FindName("AutoStartNextRaceCheck");
             var announce = (CheckBox)dialog.FindName("BetweenRaceAnnouncementsCheck");
@@ -95,7 +102,7 @@ public partial class MainWindow
             var headings = entries.Where(t => t.Tag is string).Select(t => (string)t.Tag).ToArray();
             if (!headings.SequenceEqual(groups))
                 throw new InvalidDataException("Settings navigation is missing its four groups.");
-            var expected = new Dictionary<string, int> { ["Application"] = 4, ["Race Director"] = 3, ["Race Info Display"] = 2, ["Practice"] = 4, ["Keybinds"] = 2 };
+            var expected = new Dictionary<string, int> { ["Application"] = 4, ["Race Director"] = 4, ["Race Info Display"] = 2, ["Practice"] = 4, ["Keybinds"] = 2 };
             foreach (var size in new[] { (Width: 1120d, Height: 760d), (Width: 980d, Height: 620d) })
             {
                 dialog.Width = size.Width;
