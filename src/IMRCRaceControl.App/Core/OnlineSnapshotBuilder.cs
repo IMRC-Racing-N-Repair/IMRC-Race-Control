@@ -32,7 +32,7 @@ public static class OnlineSnapshotBuilder
     public static JsonElement CapturePractice(bool active, IEnumerable<PracticeCardViewModel> cards, DateTimeOffset now)
     {
         var rows = active ? cards.Where(c => !c.IsSaving && now-c.LastCrossingAt <= c.InactivityTimeout).Take(100).Select(c => new {
-            id=c.StintId, name=c.DriverName, classId=c.ClassId, className=c.ClassName ?? "Unknown", classColor=c.ClassColor, transponderId=c.TransponderId, laps=c.LapCount, lastLap=c.LastLapDisplay, best=c.BestLapDisplay,
+            id=c.StintId, name=c.DriverName, classId=c.ClassId, className=c.ClassName ?? "Unknown", classColor=c.ClassColor, laps=c.LapCount, lastLap=c.LastLapDisplay, best=c.BestLapDisplay,
             average=c.AverageLapDisplay, lastCrossingAt=c.LastCrossingAt.ToUniversalTime().ToString("O"),
             lapTimes=c.Laps.TakeLast(1000).Select(l=>l.LapTime.TotalSeconds).ToArray(),
             stats=c.VisibleStats.Select(s=>new {label=s.Label,value=s.Value}).ToArray()
