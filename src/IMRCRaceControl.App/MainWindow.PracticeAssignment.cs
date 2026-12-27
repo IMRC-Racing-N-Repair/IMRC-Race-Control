@@ -164,7 +164,7 @@ public partial class MainWindow
             }
         }
 
-        card.ResolveDriver(driver.Id, driver.DisplayName, cls.Name);
+        card.ResolveDriver(driver.Id, driver.DisplayName, cls.Name, cls.Id, cls.PrintColor);
         RefreshAssignmentRows();
         FooterStatusText.Text = $"Transponder {tag} assigned to {driver.DisplayName} • {cls.Name}.";
     }

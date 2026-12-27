@@ -831,7 +831,15 @@
                                         <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="0.85*"/>
                                     </Grid.ColumnDefinitions>
-                                    <DataGrid x:Name="PracticeHistoryGrid"
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="Search driver, class or transponder" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBox x:Name="PracticeHistorySearch" Width="260" MaxLength="160" TextChanged="PracticeHistorySearch_TextChanged"/>
+                                    </StackPanel>
+                                    <DataGrid Grid.Row="1" x:Name="PracticeHistoryGrid"
                                               ItemsSource="{Binding PracticeHistory}"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True"
@@ -841,13 +849,14 @@
                                             <DataGridTextColumn Header="DATE" Binding="{Binding DateDisplay}" Width="90"/>
                                             <DataGridTextColumn Header="TIME" Binding="{Binding TimeDisplay}" Width="175"/>
                                             <DataGridTextColumn Header="DRIVER" Binding="{Binding DriverName}" Width="*"/>
+                                            <DataGridTextColumn Header="CLASS" Binding="{Binding ClassName}" Width="*"/>
                                             <DataGridTextColumn Header="LAPS" Binding="{Binding LapCount}" Width="60"/>
                                             <DataGridTextColumn Header="BEST" Binding="{Binding BestLapDisplay}" Width="80"/>
                                             <DataGridTextColumn Header="AVG" Binding="{Binding AverageLapDisplay}" Width="80"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
 
-                                    <Border Grid.Column="2"
+                                    <Border Grid.Row="1" Grid.Column="2"
                                             Background="{DynamicResource PanelBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="0,0,0,1" CornerRadius="0" Padding="7">

@@ -20,19 +20,31 @@ public sealed class PracticeCardViewModel : INotifyPropertyChanged
     public string TransponderId { get; init; } = string.Empty;
     public DateTimeOffset StartedAt { get; init; }
 
+    public string? ClassId { get; private set; }
     public string? ClassName { get; private set; }
+    public string? ClassColor { get; private set; }
+    public string ClassGlowColor => ClassColor ?? "#000000";
+    public double ClassGlowOpacity => ClassColor is null ? 0.25 : 0.48;
+    public double ClassGlowDepth => ClassColor is null ? 3 : 0;
     public string TransponderDisplay => string.IsNullOrWhiteSpace(ClassName)
-        ? $"Transponder: {TransponderId}"
+        ? $"Transponder: {TransponderId} • Unknown"
         : $"Transponder: {TransponderId} • {ClassName}";
 
-    public void ResolveDriver(string id, string name, string? className = null)
+    public void ResolveDriver(string id, string name, string? className = null, string? classId = null, string? classColor = null)
     {
         DriverId = id;
         DriverName = name;
-        ClassName = className;
+        ClassName = string.IsNullOrWhiteSpace(className) ? null : className;
+        ClassId = ClassName is null ? null : classId;
+        ClassColor = ClassName is null || string.IsNullOrWhiteSpace(classColor) ? null : ClassPrintColors.Safe(classColor);
         OnPropertyChanged(nameof(DriverId));
         OnPropertyChanged(nameof(DriverName));
         OnPropertyChanged(nameof(ClassName));
+        OnPropertyChanged(nameof(ClassId));
+        OnPropertyChanged(nameof(ClassColor));
+        OnPropertyChanged(nameof(ClassGlowColor));
+        OnPropertyChanged(nameof(ClassGlowOpacity));
+        OnPropertyChanged(nameof(ClassGlowDepth));
         OnPropertyChanged(nameof(TransponderDisplay));
     }
 

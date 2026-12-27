@@ -50,6 +50,13 @@ public sealed class PracticeHistoryService
                 FOREIGN KEY(StintId) REFERENCES PracticeStints(StintId) ON DELETE CASCADE
             );
 
+            CREATE TABLE IF NOT EXISTS PracticeStintClasses (
+                StintId TEXT PRIMARY KEY,
+                ClassId TEXT NULL,
+                ClassName TEXT NOT NULL,
+                ClassColor TEXT NULL,
+                FOREIGN KEY(StintId) REFERENCES PracticeStints(StintId) ON DELETE CASCADE
+            );
             CREATE TABLE IF NOT EXISTS PracticeStintTracks (
                 StintId TEXT PRIMARY KEY,
                 TrackId TEXT NOT NULL,
@@ -97,6 +104,20 @@ public sealed class PracticeHistoryService
         stintCommand.Parameters.AddWithValue("$best", (object?)best ?? DBNull.Value);
         stintCommand.Parameters.AddWithValue("$average", (object?)average ?? DBNull.Value);
         await stintCommand.ExecuteNonQueryAsync();
+        await using (var classification = connection.CreateCommand())
+        {
+            classification.Transaction = transaction;
+            classification.CommandText = """
+                INSERT INTO PracticeStintClasses (StintId, ClassId, ClassName, ClassColor)
+                VALUES ($id, $classId, $className, $classColor)
+                ON CONFLICT(StintId) DO UPDATE SET ClassId=excluded.ClassId, ClassName=excluded.ClassName, ClassColor=excluded.ClassColor
+                """;
+            classification.Parameters.AddWithValue("$id", card.StintId);
+            classification.Parameters.AddWithValue("$classId", (object?)card.ClassId ?? DBNull.Value);
+            classification.Parameters.AddWithValue("$className", card.ClassName ?? "Unknown");
+            classification.Parameters.AddWithValue("$classColor", (object?)card.ClassColor ?? DBNull.Value);
+            await classification.ExecuteNonQueryAsync();
+        }
         if(!string.IsNullOrWhiteSpace(card.TrackId) && !string.IsNullOrWhiteSpace(card.PracticeDate))
         {
             await using var mapping=connection.CreateCommand();
@@ -135,7 +156,7 @@ public sealed class PracticeHistoryService
         transaction.Commit();
     }
 
-    public async Task<IReadOnlyList<PracticeHistoryRow>> LoadRecentStintsAsync(int limit = 500, string? driverId = null)
+    public async Task<IReadOnlyList<PracticeHistoryRow>> LoadRecentStintsAsync(int limit = 500, string? driverId = null, string? search = null)
     {
         await InitializeAsync();
 
@@ -145,15 +166,20 @@ public sealed class PracticeHistoryService
 
         var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT StintId, DriverId, DriverName, TransponderId, StartedAt, EndedAt,
-                   LapCount, BestLapSeconds, AverageLapSeconds
-            FROM PracticeStints
-            WHERE ($driverId IS NULL OR DriverId = $driverId)
-            ORDER BY StartedAt DESC
+            SELECT s.StintId, s.DriverId, s.DriverName, s.TransponderId, s.StartedAt, s.EndedAt,
+                   s.LapCount, s.BestLapSeconds, s.AverageLapSeconds,
+                   c.ClassId, COALESCE(c.ClassName,'Unknown'), c.ClassColor
+            FROM PracticeStints s LEFT JOIN PracticeStintClasses c ON c.StintId=s.StintId
+            WHERE ($driverId IS NULL OR s.DriverId = $driverId)
+              AND ($search = '' OR instr(lower(s.DriverName), lower($search)) > 0
+              OR instr(lower(s.TransponderId), lower($search)) > 0
+              OR instr(lower(COALESCE(c.ClassName,'Unknown')), lower($search)) > 0)
+            ORDER BY s.StartedAt DESC
             LIMIT $limit;
             """;
         command.Parameters.AddWithValue("$limit", driverId is null ? Math.Clamp(limit, 1, 5000) : -1);
         command.Parameters.AddWithValue("$driverId", (object?)driverId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$search", search?.Trim() ?? "");
 
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -168,7 +194,10 @@ public sealed class PracticeHistoryService
                 EndedAt = DateTimeOffset.Parse(reader.GetString(5)),
                 LapCount = reader.GetInt32(6),
                 BestLapSeconds = reader.IsDBNull(7) ? null : reader.GetDouble(7),
-                AverageLapSeconds = reader.IsDBNull(8) ? null : reader.GetDouble(8)
+                AverageLapSeconds = reader.IsDBNull(8) ? null : reader.GetDouble(8),
+                ClassId = reader.IsDBNull(9) ? null : reader.GetString(9),
+                ClassName = reader.GetString(10),
+                ClassColor = reader.IsDBNull(11) ? null : reader.GetString(11)
             });
         }
 
@@ -216,8 +245,8 @@ public sealed class PracticeHistoryService
         await using var command=connection.CreateCommand();
         command.CommandText="""
             SELECT s.StintId,s.DriverName,s.TransponderId,s.StartedAt,s.EndedAt,s.LapCount,
-                   s.BestLapSeconds,s.AverageLapSeconds,t.PracticeDate
-            FROM PracticeStintTracks t JOIN PracticeStints s ON s.StintId=t.StintId
+                   s.BestLapSeconds,s.AverageLapSeconds,t.PracticeDate,c.ClassId,COALESCE(c.ClassName,'Unknown'),c.ClassColor
+            FROM PracticeStintTracks t JOIN PracticeStints s ON s.StintId=t.StintId LEFT JOIN PracticeStintClasses c ON c.StintId=s.StintId
             WHERE t.TrackId=$track AND s.LapCount>0
             ORDER BY t.PracticeDate,s.StartedAt,s.StintId
             """;
@@ -231,7 +260,9 @@ public sealed class PracticeHistoryService
                 StintId=id,DriverName=reader.GetString(1),TransponderId=reader.GetString(2),
                 StartedAt=DateTimeOffset.Parse(reader.GetString(3)),EndedAt=DateTimeOffset.Parse(reader.GetString(4)),
                 LapCount=reader.GetInt32(5),BestLapSeconds=reader.IsDBNull(6)?null:reader.GetDouble(6),
-                AverageLapSeconds=reader.IsDBNull(7)?null:reader.GetDouble(7),PracticeDate=reader.GetString(8)
+                AverageLapSeconds=reader.IsDBNull(7)?null:reader.GetDouble(7),PracticeDate=reader.GetString(8),
+                ClassId=reader.IsDBNull(9)?null:reader.GetString(9),ClassName=reader.GetString(10),
+                ClassColor=reader.IsDBNull(11)?null:reader.GetString(11)
             });
         }
         return rows;

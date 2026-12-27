@@ -2,6 +2,11 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.28
+- Apply a subtle glow using the assigned class color on open-practice driver cards. Unknown transponders have no class color.
+- Save the class name, identity and color with each completed practice session; search Past Practice by driver, class or transponder. Existing sessions without recorded class metadata show Unknown.
+- Publish class metadata and transponder on live practice and class metadata on archived practice without changing existing timing or archive acknowledgements.
+
 ## 0.17.27
 - Select practice classes, minutes and optional ranking methods in New Round. Choose a completed practice round to arrange seeding or qualifying heats, or leave practice unranked.
 - Generate timed practice rounds in New Round. Each class gets one open session with saved lap data. Practice runs before seeding and stays out of competition standings.

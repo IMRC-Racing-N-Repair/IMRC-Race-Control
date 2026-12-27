@@ -188,7 +188,7 @@ public partial class MainWindow
             SplitTransponders(assignment?.TransponderId).FirstOrDefault() ?? "MANUAL",
             "Manual Practice",
             DateTimeOffset.Now,
-            Classes.FirstOrDefault(c => c.Id == assignment?.ClassId)?.Name);
+            Classes.FirstOrDefault(c => c.Id == assignment?.ClassId));
     }
 
     private void RegisterPracticeTransponder(string transponderId, string source, DateTimeOffset timestamp)
@@ -212,14 +212,14 @@ public partial class MainWindow
         if (_practiceRentalAssignments.TryGetValue(normalized, out var rental))
             (driverId, classId) = rental;
         var driver = Drivers.FirstOrDefault(d => d.Id == driverId);
-        RegisterPracticeCrossing(driver, normalized, source, timestamp, Classes.FirstOrDefault(c => c.Id == classId)?.Name);
+        RegisterPracticeCrossing(driver, normalized, source, timestamp, Classes.FirstOrDefault(c => c.Id == classId));
     }
 
     private void RegisterPracticeCrossing(
-        DriverProfile? driver, string transponderId, string source, DateTimeOffset timestamp, string? className = null)
+        DriverProfile? driver, string transponderId, string source, DateTimeOffset timestamp, ClassDefinition? cls = null)
     {
         if (!_practiceActive) return;
-        var crossing = PracticeTracker.Record(PracticeCards, driver, transponderId, source, timestamp, className);
+        var crossing = PracticeTracker.Record(PracticeCards, driver, transponderId, source, timestamp, cls?.Name, cls?.Id, cls?.PrintColor);
         var card = crossing.Card;
         card.IdleLapMultiplier = _settings.PracticeIdleLapMultiplier;
         if (crossing.Created || crossing.LapAdded) card.IsLastPassing = true;
@@ -308,11 +308,22 @@ public partial class MainWindow
             await RefreshPracticeHistoryAsync();
     }
 
+    private int _practiceHistorySearchVersion;
+    private async void PracticeHistorySearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var version = ++_practiceHistorySearchVersion;
+        await Task.Delay(250);
+        if (version == _practiceHistorySearchVersion) await RefreshPracticeHistoryAsync();
+    }
+
     private async Task RefreshPracticeHistoryAsync()
     {
         try
         {
-            var rows = await _practiceHistoryService.LoadRecentStintsAsync();
+            var version = ++_practiceHistorySearchVersion;
+            var rows = await _practiceHistoryService.LoadRecentStintsAsync(search: PracticeHistorySearch?.Text);
+            if (version != _practiceHistorySearchVersion) return;
 
             PracticeHistory.Clear();
             foreach (var row in rows)
@@ -320,7 +331,7 @@ public partial class MainWindow
 
             PracticeHistoryLaps.Clear();
             PracticeHistoryLapTitle.Text = PracticeHistory.Count == 0
-                ? "NO SAVED PRACTICE YET"
+                ? "NO MATCHING PRACTICE SESSIONS"
                 : "SELECT A PRACTICE STINT";
         }
         catch (Exception ex)
@@ -337,12 +348,13 @@ public partial class MainWindow
         try
         {
             var laps = await _practiceHistoryService.LoadLapsAsync(selected.StintId);
+            if (PracticeHistoryGrid.SelectedItem != selected) return;
             PracticeHistoryLaps.Clear();
             foreach (var lap in laps)
                 PracticeHistoryLaps.Add(lap);
 
             PracticeHistoryLapTitle.Text =
-                $"{selected.DriverName.ToUpperInvariant()} • {selected.DateDisplay} • {selected.LapCount} LAPS";
+                $"{selected.DriverName.ToUpperInvariant()} • {selected.ClassName} • {selected.DateDisplay} • {selected.LapCount} LAPS";
         }
         catch (Exception ex)
         {

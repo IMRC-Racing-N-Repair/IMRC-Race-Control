@@ -23,7 +23,7 @@ public static class OnlineSnapshotBuilder
     {
         return JsonSerializer.SerializeToElement(new {
             id=row.StintId, date=row.PracticeDate, name=row.DriverName,
-            transponderId=row.TransponderId, startedAt=row.StartedAt.ToUniversalTime().ToString("O"),
+            classId=row.ClassId, className=row.ClassName, classColor=row.ClassColor, transponderId=row.TransponderId, startedAt=row.StartedAt.ToUniversalTime().ToString("O"),
             endedAt=row.EndedAt.ToUniversalTime().ToString("O"),
             laps=row.LapCount, best=row.BestLapSeconds, average=row.AverageLapSeconds,
             lapTimes=laps.OrderBy(l=>l.LapNumber).Select(l=>l.LapTimeSeconds).ToArray()
@@ -32,7 +32,7 @@ public static class OnlineSnapshotBuilder
     public static JsonElement CapturePractice(bool active, IEnumerable<PracticeCardViewModel> cards, DateTimeOffset now)
     {
         var rows = active ? cards.Where(c => !c.IsSaving && now-c.LastCrossingAt <= c.InactivityTimeout).Take(100).Select(c => new {
-            id=c.StintId, name=c.DriverName, laps=c.LapCount, lastLap=c.LastLapDisplay, best=c.BestLapDisplay,
+            id=c.StintId, name=c.DriverName, classId=c.ClassId, className=c.ClassName ?? "Unknown", classColor=c.ClassColor, transponderId=c.TransponderId, laps=c.LapCount, lastLap=c.LastLapDisplay, best=c.BestLapDisplay,
             average=c.AverageLapDisplay, lastCrossingAt=c.LastCrossingAt.ToUniversalTime().ToString("O"),
             lapTimes=c.Laps.TakeLast(1000).Select(l=>l.LapTime.TotalSeconds).ToArray(),
             stats=c.VisibleStats.Select(s=>new {label=s.Label,value=s.Value}).ToArray()

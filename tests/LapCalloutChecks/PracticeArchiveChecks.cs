@@ -30,6 +30,12 @@ internal static class PracticeArchiveChecks
             var legacy=Card("old","",time);
             var later=Card("new",track.Id,time.AddMinutes(20));
             var other=Card("other","venue-b",time);
+            later.ResolveDriver(later.DriverId,later.DriverName,"Red Stock","stock","#EF5350");
+            Check(later.ClassGlowColor=="#EF5350" && later.ClassGlowDepth==0,"assigned card has class glow");
+            Check(legacy.ClassColor is null && legacy.ClassGlowDepth==3,"unclassified card retains neutral shadow");
+            var live=OnlineSnapshotBuilder.CapturePractice(true,new[]{later},later.LastCrossingAt);
+            Check(live.GetProperty("drivers")[0].GetProperty("className").GetString()=="Red Stock","live payload contains class");
+
             foreach(var c in new[]{legacy,later,other})await service.SaveStintAsync(c,c.LastCrossingAt);
             var empty=new HashSet<string>();
             var rows=await service.LoadArchiveCandidatesAsync(track.Id,empty);
@@ -39,8 +45,13 @@ internal static class PracticeArchiveChecks
             rows=await service.LoadArchiveCandidatesAsync(track.Id,empty);
             Check(rows.Count==2 && rows.All(r=>r.PracticeDate=="2026-11-25"),"same-day stints have same date");
             Check((await service.LoadArchiveCandidatesAsync("venue-b",empty)).Single().StintId=="other","other track remains separate");
+            Check(rows.Single(r=>r.StintId=="new").ClassName=="Red Stock" && rows.Single(r=>r.StintId=="new").ClassColor=="#EF5350","persisted class survives history reload");
+            Check(rows.Single(r=>r.StintId=="old").ClassName=="Unknown","legacy session class is unknown");
+            Check((await service.LoadRecentStintsAsync(search:"red stock")).Single().StintId=="new","history search finds class");
+            Check((await service.LoadRecentStintsAsync(search:"001234")).Count==3,"history search finds transponder");
             var payload=new List<JsonElement>();
             foreach(var row in rows)payload.Add(OnlineSnapshotBuilder.CapturePracticeArchive(row,await service.LoadLapsAsync(row.StintId)));
+            Check(payload.Any(x=>x.GetProperty("className").GetString()=="Red Stock" && x.GetProperty("classColor").GetString()=="#EF5350"),"archive payload contains class snapshot");
             Check(payload.All(x=>x.GetProperty("transponderId").GetString()=="001234"),"TX preserves leading zeroes");
             Check(payload.All(x=>x.GetProperty("lapTimes")[0].GetDouble()==6),"all lap times retained");
             Check(payload.All(x=>!x.GetRawText().Contains("private-")),"no private driver UUID or decoder source");

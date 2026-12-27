@@ -981,7 +981,7 @@
                                                         Background="{DynamicResource DashboardPanelBrush}"
                                                         BorderBrush="{DynamicResource BorderStrongBrush}">
                                                     <Border.Effect>
-                                                        <DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="3" Opacity="0.25"/>
+                                                        <DropShadowEffect Color="{Binding ClassGlowColor}" BlurRadius="12" ShadowDepth="{Binding ClassGlowDepth}" Opacity="{Binding ClassGlowOpacity}"/>
                                                     </Border.Effect>
                                                     <Grid>
                                                         <!-- Translucent gradient over the active theme's surface:

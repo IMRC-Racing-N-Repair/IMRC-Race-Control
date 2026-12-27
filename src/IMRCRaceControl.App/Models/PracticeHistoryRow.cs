@@ -6,6 +6,9 @@ public sealed class PracticeHistoryRow
     public string StintId { get; init; } = string.Empty;
     public string DriverId { get; init; } = string.Empty;
     public string DriverName { get; init; } = string.Empty;
+    public string? ClassId { get; init; }
+    public string ClassName { get; init; } = "Unknown";
+    public string? ClassColor { get; init; }
     public string TransponderId { get; init; } = string.Empty;
     public DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset EndedAt { get; init; }

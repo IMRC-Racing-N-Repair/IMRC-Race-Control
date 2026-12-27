@@ -9,7 +9,7 @@ public static class PracticeTracker
     public static string UnknownId(string tag) => "unknown:" + tag.Trim().ToUpperInvariant();
 
     public static PracticeCrossing Record(IList<PracticeCardViewModel> cards, DriverProfile? driver,
-        string transponder, string source, DateTimeOffset timestamp, string? className = null)
+        string transponder, string source, DateTimeOffset timestamp, string? className = null, string? classId = null, string? classColor = null)
     {
         transponder = transponder.Trim();
         if (transponder.Length == 0) throw new ArgumentException("Transponder is required.");
@@ -25,12 +25,12 @@ public static class PracticeTracker
                 DriverId = identity, DriverName = driver?.DisplayName ?? "Unknown driver",
                 TransponderId = transponder, StartedAt = timestamp, LastCrossingAt = timestamp
             };
-            if (driver is not null) card.ResolveDriver(driver.Id, driver.DisplayName, className);
+            if (driver is not null) card.ResolveDriver(driver.Id, driver.DisplayName, className, classId, classColor);
             cards.Add(card);
             return new(card, true, false, driver is not null);
         }
         var resolved = driver is not null && card.DriverId == unknownId;
-        if (resolved) card.ResolveDriver(driver!.Id, driver.DisplayName, className);
+        if (resolved) card.ResolveDriver(driver!.Id, driver.DisplayName, className, classId, classColor);
         var lap = timestamp - card.LastCrossingAt;
         if (lap < TimeSpan.FromMilliseconds(250)) return new(card, false, false, resolved);
         card.LastCrossingAt = timestamp;
