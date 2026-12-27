@@ -41,6 +41,7 @@
         <SolidColorBrush x:Key="AccentBrush" Color="#E34B4B"/>
         <SolidColorBrush x:Key="AccentDarkBrush" Color="#7E2E35"/>
         <SolidColorBrush x:Key="GoodBrush" Color="#42CE82"/>
+        <SolidColorBrush x:Key="DriverCrossingBrush" Color="#35C76F"/>
         <SolidColorBrush x:Key="WarnBrush" Color="#F1C75B"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#EF6A6A"/>
         <SolidColorBrush x:Key="HoneycombLineBrush" Color="#365B78"/>
@@ -1018,16 +1019,16 @@
                                                ToolTip="{Binding DriverName}" FontSize="23" FontWeight="Bold"
                                                VerticalAlignment="Center" Margin="5,0,5,0" TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource DashboardTextBrush}"/>
-                                    <!-- The crossing cue changes only its brush, not its size.
+                                    <!-- The crossing cue changes only its opacity, not its size.
                                          An overlay with a transparent center cannot hide the name. -->
                                     <Border x:Name="PracticeNameOutline" BorderThickness="2" CornerRadius="5"
-                                            IsHitTestVisible="False">
+                                            BorderBrush="{DynamicResource DriverCrossingBrush}" IsHitTestVisible="False">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                                <Setter Property="Opacity" Value="0"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsLastPassing}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource DriverCrossingBrush}"/>
+                                                        <Setter Property="Opacity" Value="1"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>

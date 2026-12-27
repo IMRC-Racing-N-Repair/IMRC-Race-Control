@@ -79,23 +79,24 @@ public partial class MainWindow
             for (DependencyObject? node = name; node is not null; node = VisualTreeHelper.GetParent(node))
                 if (node is UIElement el && el.Effect is not null)
                     throw new InvalidDataException("Practice text is being rasterized by an ancestor effect.");
+            card.IsLastPassing = false;
+            Layout();
             var origin = name.TranslatePoint(new Point(0, 0), surface);
             var nameSize = name.RenderSize;
             var thickness = outline.BorderThickness;
-            card.IsLastPassing = false;
-            Layout();
-            if (outline.BorderBrush is not SolidColorBrush initial || initial.Color.A != 0)
-                throw new InvalidDataException("Inactive crossing outline must be transparent.");
+            if (outline.Opacity != 0)
+                throw new InvalidDataException("Inactive crossing outline must be invisible.");
             card.IsLastPassing = true;
             Layout();
-            if (outline.BorderBrush is not SolidColorBrush crossing || crossing.Color.A == 0 ||
-                outline.BorderThickness != thickness || name.RenderSize != nameSize ||
-                (name.TranslatePoint(new Point(0, 0), surface) - origin).Length > 0.01 ||
-                name.Text != "Practice test")
-                throw new InvalidDataException("Crossing outline changed or obscured the name geometry.");
+            var moved = (name.TranslatePoint(new Point(0, 0), surface) - origin).Length;
+            var resized = Math.Max(Math.Abs(name.RenderSize.Width - nameSize.Width), Math.Abs(name.RenderSize.Height - nameSize.Height));
+            if (outline.Opacity != 1 || outline.BorderBrush is not SolidColorBrush crossing || crossing.Color.A == 0 ||
+                outline.BorderThickness != thickness || resized > 0.01 || moved > 0.01 || name.Text != "Practice test")
+                throw new InvalidDataException($"Crossing cue: opacity={outline.Opacity}, brush={outline.BorderBrush}, size={nameSize}->{name.RenderSize}, moved={moved}, text={name.Text}.");
             card.IsLastPassing = false;
             Layout();
-            if (outline.BorderBrush is not SolidColorBrush cleared || cleared.Color.A != 0 || name.RenderSize != nameSize)
+            if (outline.Opacity != 0 || Math.Abs(name.RenderSize.Width - nameSize.Width) > 0.01 ||
+                Math.Abs(name.RenderSize.Height - nameSize.Height) > 0.01)
                 throw new InvalidDataException("Crossing outline did not clear without a layout shift.");
             if (card.VisibleStats.Single(s=>s.Label==PracticeStatCatalog.Top2Consecutive).Value != 10.0.ToString("0.000"))
                 throw new InvalidDataException("Top 2 must show the sum only, not the lap-number suffix.");
