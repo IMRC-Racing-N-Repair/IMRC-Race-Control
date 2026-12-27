@@ -37,9 +37,9 @@ internal static class PracticeArchiveChecks
             pair.AddLap(new PracticeLapEntry {LapNumber=2,LapTime=TimeSpan.FromSeconds(8)});
             pair.AddLap(new PracticeLapEntry {LapNumber=3,LapTime=TimeSpan.FromSeconds(3.501)});
             pair.AddLap(new PracticeLapEntry {LapNumber=4,LapTime=TimeSpan.FromSeconds(3.503)});
-            Check(pair.VisibleStats.Single().Value==7.004.ToString("0.000")+" L3-4","Top 2 shows total of adjacent laps and correct lap numbers");
+            Check(pair.VisibleStats.Single().Value==7.004.ToString("0.000"),"Top 2 shows total of adjacent laps without the lap range");
             pair.AddLap(new PracticeLapEntry {LapNumber=5,LapTime=TimeSpan.FromSeconds(3)});
-            Check(pair.VisibleStats.Single().Value==6.503.ToString("0.000")+" L4-5","Top 2 updates when a faster consecutive pair arrives");
+            Check(pair.VisibleStats.Single().Value==6.503.ToString("0.000"),"Top 2 updates when a faster consecutive pair arrives");
             var legacy=Card("old","",time);
             var later=Card("new",track.Id,time.AddMinutes(20));
             var other=Card("other","venue-b",time);

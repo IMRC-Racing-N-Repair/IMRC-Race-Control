@@ -185,7 +185,7 @@ public sealed class PracticeCardViewModel : INotifyPropertyChanged
 
     private string GetStatValue(string id) => id switch
     {
-        PracticeStatCatalog.Top2Consecutive => BestConsecutive(2, combinedTime: true),
+        PracticeStatCatalog.Top2Consecutive => BestConsecutive(2, combinedTime: true, showLapRange: false),
         PracticeStatCatalog.Top3Consecutive => BestConsecutive(3),
         PracticeStatCatalog.Top5Consecutive => BestConsecutive(5),
         PracticeStatCatalog.AvgTop5 => AverageFastest(5),
@@ -199,7 +199,7 @@ public sealed class PracticeCardViewModel : INotifyPropertyChanged
         _ => "—"
     };
 
-    private string BestConsecutive(int count, bool combinedTime = false)
+    private string BestConsecutive(int count, bool combinedTime = false, bool showLapRange = true)
     {
         if (Laps.Count < count)
             return "—";
@@ -221,6 +221,7 @@ public sealed class PracticeCardViewModel : INotifyPropertyChanged
         }
 
         var result = TimeSpan.FromTicks(combinedTime ? bestTicks : bestTicks / count);
+        if (!showLapRange) return Format(result);
         var first = Laps[bestStart].LapNumber;
         var last = Laps[bestStart + count - 1].LapNumber;
         return $"{Format(result)} L{first}-{last}";

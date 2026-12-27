@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media.Imaging;
 using System.Windows.Media;
 using IMRCRaceControl.Controls;
 using IMRCRaceControl.Models;
@@ -61,14 +63,43 @@ public partial class MainWindow
             var last = Visuals(surface).OfType<TextBlock>().Single(t=>t.Name=="PracticeLastValue");
             if(last.FontSize<36)throw new InvalidDataException("Practice LAST timing is not prominent.");
             var classLabel = Visuals(surface).OfType<TextBlock>().Single(t => t.Name == "PracticeClassName");
-            if (classLabel.Text != "Red Stock" || classLabel.FontSize != 15 || classLabel.TextAlignment != TextAlignment.Center)
-                throw new InvalidDataException("Practice card class must be visible, centered, and the same size as secondary timing values.");
+            if (classLabel.Text != "Red Stock" || classLabel.FontSize != 17 || classLabel.TextAlignment != TextAlignment.Center || Grid.GetColumnSpan(classLabel) != 2)
+                throw new InvalidDataException("Practice card class must be visible, centered across the entire header and readable.");
             card.ResolveDriver("", "Unknown driver");
             Layout();
             if (classLabel.Text != "Unknown") throw new InvalidDataException("Unassigned practice card must show Unknown.");
             card.ResolveDriver("practice-driver", "Practice test", "Red Stock", "stock", "#EF5350");
             Layout();
             if (classLabel.Text != "Red Stock") throw new InvalidDataException("Class label did not update after driver assignment.");
+            var name = Visuals(surface).OfType<TextBlock>().Single(t=>t.Name=="PracticeDriverName");
+            var outline = Visuals(surface).OfType<Border>().Single(b=>b.Name=="PracticeNameOutline");
+            var glow = Visuals(content).OfType<Border>().Single(b=>b.Name=="PracticeGlowLayer");
+            if (glow.Effect is not System.Windows.Media.Effects.DropShadowEffect)
+                throw new InvalidDataException("Class glow must be isolated in a static layer.");
+            for (DependencyObject? node = name; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (node is UIElement el && el.Effect is not null)
+                    throw new InvalidDataException("Practice text is being rasterized by an ancestor effect.");
+            var origin = name.TranslatePoint(new Point(0, 0), surface);
+            var nameSize = name.RenderSize;
+            var thickness = outline.BorderThickness;
+            card.IsLastPassing = false;
+            Layout();
+            if (outline.BorderBrush is not SolidColorBrush initial || initial.Color.A != 0)
+                throw new InvalidDataException("Inactive crossing outline must be transparent.");
+            card.IsLastPassing = true;
+            Layout();
+            if (outline.BorderBrush is not SolidColorBrush crossing || crossing.Color.A == 0 ||
+                outline.BorderThickness != thickness || name.RenderSize != nameSize ||
+                (name.TranslatePoint(new Point(0, 0), surface) - origin).Length > 0.01 ||
+                name.Text != "Practice test")
+                throw new InvalidDataException("Crossing outline changed or obscured the name geometry.");
+            card.IsLastPassing = false;
+            Layout();
+            if (outline.BorderBrush is not SolidColorBrush cleared || cleared.Color.A != 0 || name.RenderSize != nameSize)
+                throw new InvalidDataException("Crossing outline did not clear without a layout shift.");
+            if (card.VisibleStats.Single(s=>s.Label==PracticeStatCatalog.Top2Consecutive).Value != 10.0.ToString("0.000"))
+                throw new InvalidDataException("Top 2 must show the sum only, not the lap-number suffix.");
+
             var full = scroll.ViewportHeight;
             if (full < 260) throw new InvalidDataException($"Full practice card has insufficient lap history space: {full}.");
             host.Height = 330;
@@ -90,8 +121,9 @@ public partial class MainWindow
             Layout();
             if (items.Items[0] is not PracticeLapEntry latest || latest.LapNumber != 31)
                 throw new InvalidDataException("New practice lap did not appear at the top.");
+            SavePracticeCardPreview(output, template);
             File.WriteAllText(Path.Combine(output,"Practice-Layout-Checks.txt"),
-                "PASS: 4/5/6-column thresholds, one/two/one row, full-height history, compact history, centered live class label and live newest-first laps.");
+                "PASS: 4/5/6-column thresholds, one/two/one row, full-height history, compact history, centered live class label, isolated class glow, fixed name outline, combined Top 2 without lap suffix, and live newest-first laps.");
         }
         finally { host.Close(); }
 
@@ -104,5 +136,41 @@ public partial class MainWindow
                 foreach (var nested in Visuals(child)) yield return nested;
             }
         }
+    }
+
+
+    private static void SavePracticeCardPreview(string output, DataTemplate template)
+    {
+        // Render the actual shared WPF template, not a design mockup.
+        var preview = new UniformGrid { Rows = 1, Columns = 5, Width = 1231, Height = 354 };
+        preview.SetResourceReference(Panel.BackgroundProperty, "DashboardBackgroundBrush");
+        var samples = new[]
+        {
+            ("Aaron Patterson", "2wd Sct", "#B078E8", new[]{3.565,3.591,3.510,3.502}),
+            ("Benton", "Edm Stock", "#00BFAE", new[]{3.556,3.537,3.507,3.502}),
+            ("Billy", "Sportsman", "#EF5350", new[]{3.576,3.537,3.533,3.503}),
+            ("Unknown driver", "", "", new[]{3.598,3.506,3.506}),
+            ("Unknown driver", "", "", new[]{3.595,3.506,3.507})
+        };
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var item = samples[i];
+            var card = new PracticeCardViewModel { DriverName = item.Item1 };
+            card.ResolveDriver(i < 3 ? "practice-preview-" + i : "", item.Item1, item.Item2, i < 3 ? "preview-class-" + i : null, item.Item3);
+            for (var j = 0; j < item.Item4.Length; j++)
+                card.AddLap(new PracticeLapEntry { LapNumber = j+1, LapTime = TimeSpan.FromSeconds(item.Item4[j]) });
+            card.IsLastPassing = i < 2;
+            preview.Children.Add(new ContentControl { Content = card, ContentTemplate = template,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch });
+        }
+        preview.Measure(new Size(1231, 354));
+        preview.Arrange(new Rect(0, 0, 1231, 354));
+        preview.UpdateLayout();
+        var bitmap = new RenderTargetBitmap(2462, 708, 192, 192, PixelFormats.Pbgra32);
+        bitmap.Render(preview);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(Path.Combine(output, "Practice-Cards-Preview.png"));
+        encoder.Save(stream);
     }
 }

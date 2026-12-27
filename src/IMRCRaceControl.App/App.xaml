@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:IMRCRaceControl.Controls">
     <Application.Resources>
         <loc:UiTextConverter x:Key="UiTextConverter"/>
+        <controls:PracticeClassAccentConverter x:Key="PracticeClassAccentConverter"/>
         <DataTemplate x:Key="LocalizedLabelTemplate">
             <TextBlock Text="{Binding Converter={StaticResource UiTextConverter}}" TextWrapping="Wrap"/>
         </DataTemplate>
@@ -977,201 +978,219 @@
             </Style.Triggers>
         </Style>
 <DataTemplate x:Key="SharedPracticeCardTemplate">
-                                                <Border Margin="3" BorderThickness="1" CornerRadius="12" Padding="6" SnapsToDevicePixels="True"
-                                                        Background="{DynamicResource DashboardPanelBrush}"
-                                                        BorderBrush="{DynamicResource BorderStrongBrush}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect Color="{Binding ClassGlowColor}" BlurRadius="12" ShadowDepth="{Binding ClassGlowDepth}" Opacity="{Binding ClassGlowOpacity}"/>
-                                                    </Border.Effect>
-                                                    <Grid>
-                                                        <!-- Translucent gradient over the active theme's surface:
-                                                             radiant on dark, soft on light; never hard-code blue. -->
-                                                        <Border CornerRadius="9" IsHitTestVisible="False">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                                    <GradientStop Color="#24FFFFFF" Offset="0"/>
-                                                                    <GradientStop Color="#08000000" Offset="0.52"/>
-                                                                    <GradientStop Color="#16000000" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                    <controls:PracticeCardSurface Stretch="Uniform"
-                                                             StretchDirection="Both"
-                                                             HorizontalAlignment="Stretch"
-                                                             VerticalAlignment="Stretch">
-                                                        <Grid Width="360" Margin="0" TextElement.Foreground="{DynamicResource DashboardTextBrush}">
-                                                            <Grid.RowDefinitions>
-                                                                <RowDefinition Height="54"/>
-                                                                <RowDefinition Height="72"/>
-                                                                <RowDefinition Height="0"/>
-                                                                <RowDefinition Height="*"/>
-                                                                <RowDefinition Height="16"/>
-                                                            </Grid.RowDefinitions>
+            <Grid Margin="4" SnapsToDevicePixels="True">
+                <!-- Only this static silhouette has an effect. Never rasterize the
+                     live text, crossing outline or scrolling lap rows into the glow. -->
+                <Border x:Name="PracticeGlowLayer" Background="{DynamicResource DashboardPanelBrush}"
+                        CornerRadius="11" IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect Color="{Binding ClassGlowColor}" BlurRadius="10"
+                                          ShadowDepth="{Binding ClassGlowDepth}" Opacity="{Binding ClassGlowOpacity}"/>
+                    </Border.Effect>
+                </Border>
+                <Border Background="{DynamicResource DashboardPanelBrush}" CornerRadius="11" IsHitTestVisible="False"/>
+                <controls:PracticeCardSurface Stretch="Uniform" StretchDirection="Both"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="2">
+                    <Grid Width="360" TextElement.Foreground="{DynamicResource DashboardTextBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="82"/>
+                            <RowDefinition Height="78"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="29"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="16"/>
+                        </Grid.RowDefinitions>
 
-                                                            <!-- Driver name, centered class, and lap count share one open header. -->
-                                                            <Border Grid.Row="0" CornerRadius="6" Background="{DynamicResource PanelAltBrush}" Margin="0,0,0,2"/>
+                        <!-- Keep the name, lap badge and class on independent tracks. -->
+                        <Border Grid.Row="0" CornerRadius="10,10,0,0" Background="{DynamicResource PanelAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="11,8,11,5">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="35"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="91"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid x:Name="PracticeNameRegion" Margin="0,0,8,0" ClipToBounds="True">
+                                    <TextBlock x:Name="PracticeDriverName" Text="{Binding DriverName}"
+                                               ToolTip="{Binding DriverName}" FontSize="23" FontWeight="Bold"
+                                               VerticalAlignment="Center" Margin="5,0,5,0" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource DashboardTextBrush}"/>
+                                    <!-- The crossing cue changes only its brush, not its size.
+                                         An overlay with a transparent center cannot hide the name. -->
+                                    <Border x:Name="PracticeNameOutline" BorderThickness="2" CornerRadius="5"
+                                            IsHitTestVisible="False">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLastPassing}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DriverCrossingBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                </Grid>
+                                <Border Grid.Column="1" Margin="0,2" CornerRadius="5"
+                                        Background="{DynamicResource DashboardPanelBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="6,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource MutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsLastPassing}" Value="True">
+                                                            <Setter Property="Fill" Value="{DynamicResource DriverCrossingBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <Viewbox Grid.Column="1" StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="PracticeLapCount" Text="{Binding LapCount, StringFormat='Laps {0}'}"
+                                                       FontSize="15" FontWeight="Bold"/>
+                                        </Viewbox>
+                                    </Grid>
+                                </Border>
+                                <TextBlock x:Name="PracticeClassName" Grid.Row="1" Grid.ColumnSpan="2"
+                                           Text="{Binding ClassName, TargetNullValue=Unknown}" FontSize="17" FontWeight="SemiBold"
+                                           TextAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding ClassName}" Tag="{DynamicResource PanelAltBrush}">
+                                    <TextBlock.Foreground>
+                                        <MultiBinding Converter="{StaticResource PracticeClassAccentConverter}">
+                                            <Binding Path="ClassColor"/>
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="Tag"/>
+                                        </MultiBinding>
+                                    </TextBlock.Foreground>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
 
-                                                            <!-- Driver -->
-                                                            <Grid Margin="4,0,6,2">
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                    <ColumnDefinition Width="Auto"/>
-                                                                </Grid.ColumnDefinitions>
+                        <!-- Primary timing values have their own stable row. -->
+                        <Grid Grid.Row="1" Margin="10,4,10,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.32*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="LAST" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                                <Viewbox StretchDirection="DownOnly" Margin="3,1">
+                                    <TextBlock x:Name="PracticeLastValue" Text="{Binding LastLapDisplay}" FontSize="42" FontWeight="Bold"/>
+                                </Viewbox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="BEST" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                                <Viewbox StretchDirection="DownOnly" Margin="3,2">
+                                    <TextBlock Text="{Binding BestLapDisplay}" FontSize="25" FontWeight="Bold"/>
+                                </Viewbox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="AVERAGE" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                                <Viewbox StretchDirection="DownOnly" Margin="3,2">
+                                    <TextBlock Text="{Binding AverageLapDisplay}" FontSize="25" FontWeight="Bold"/>
+                                </Viewbox>
+                            </StackPanel>
+                        </Grid>
 
-                                                                <StackPanel VerticalAlignment="Center">
-                                                                    <Border Style="{StaticResource DriverCrossingBorderStyle}" Padding="3,1"><TextBlock Text="{Binding DriverName}"
-                                                                               FontSize="24"
-                                                                               FontWeight="Bold"
-                                                                               TextTrimming="CharacterEllipsis"
-                                                                               Foreground="{DynamicResource DashboardTextBrush}"/></Border>
-                                                                    <TextBlock x:Name="PracticeClassName"
-                                                                               Text="{Binding ClassName, TargetNullValue=Unknown}"
-                                                                               FontSize="15"
-                                                                               FontWeight="SemiBold"
-                                                                               TextAlignment="Center"
-                                                                               TextTrimming="CharacterEllipsis"
-                                                                               Foreground="{DynamicResource DashboardTextBrush}"
-                                                                               ToolTip="{Binding ClassName}"/>
-                                                                </StackPanel>
+                        <!-- Three across by default; extra configured stats wrap rather than
+                             crowding the names/times into tiny columns. -->
+                        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,1">
+                            <ItemsControl ItemsSource="{Binding VisibleStats}" Margin="8,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Height="60" Padding="4,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <Viewbox StretchDirection="DownOnly">
+                                                    <TextBlock Text="{Binding DisplayLabel}" FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource MutedBrush}" TextAlignment="Center"/>
+                                                </Viewbox>
+                                                <Viewbox StretchDirection="DownOnly">
+                                                    <TextBlock Text="{Binding Value}" FontSize="21" FontWeight="Bold" TextAlignment="Center"/>
+                                                </Viewbox>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
 
-                                                                <TextBlock Grid.Column="1"
-                                                                           Text="{Binding LapCount, StringFormat='Laps {0}'}"
-                                                                           VerticalAlignment="Center"
-                                                                           FontSize="17"
-                                                                           FontWeight="Bold"
-                                                                           Margin="8,0,2,0"/>
-                                                            </Grid>
-
-                                                            <!-- LAST is dominant; secondary stats share a compact block. -->
-                                                            <Grid Grid.Row="1">
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="125"/>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                </Grid.ColumnDefinitions>
-                                                                <StackPanel VerticalAlignment="Center">
-                                                                    <TextBlock Text="LAST" FontSize="11" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                                                                    <Viewbox StretchDirection="DownOnly" Margin="2,0">
-                                                                        <TextBlock x:Name="PracticeLastValue" Text="{Binding LastLapDisplay}" FontSize="40" FontWeight="Bold" TextAlignment="Center"/>
-                                                                    </Viewbox>
-                                                                </StackPanel>
-                                                                <Grid Grid.Column="1" Margin="2,0">
-                                                                    <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="36"/></Grid.RowDefinitions>
-                                                                    <UniformGrid Columns="2">
-                                                                        <StackPanel VerticalAlignment="Center">
-                                                                            <TextBlock Text="BEST" FontSize="10" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                                                                            <TextBlock Text="{Binding BestLapDisplay}" FontSize="19" FontWeight="Bold" TextAlignment="Center"/>
-                                                                        </StackPanel>
-                                                                        <StackPanel VerticalAlignment="Center">
-                                                                            <TextBlock Text="AVERAGE" FontSize="10" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                                                                            <TextBlock Text="{Binding AverageLapDisplay}" FontSize="19" FontWeight="Bold" TextAlignment="Center"/>
-                                                                        </StackPanel>
-                                                                    </UniformGrid>
-                                                                    <ItemsControl Grid.Row="1" ItemsSource="{Binding VisibleStats}">
-                                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                                        <ItemsControl.ItemTemplate>
-                                                                            <DataTemplate>
-                                                                                <StackPanel VerticalAlignment="Center" Margin="1,0">
-                                                                                    <TextBlock Text="{Binding DisplayLabel}" FontSize="10" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}"/>
-                                                                                    <Viewbox StretchDirection="DownOnly">
-                                                                                        <TextBlock Text="{Binding Value}" FontSize="15" FontWeight="Bold" TextAlignment="Center"/>
-                                                                                    </Viewbox>
-                                                                                </StackPanel>
-                                                                            </DataTemplate>
-                                                                        </ItemsControl.ItemTemplate>
-                                                                    </ItemsControl>
-                                                                </Grid>
-                                                            </Grid>
-
-                                                            <!-- Lap history -->
-                                                            <Border Grid.Row="3"
-                                                                    Margin="0,1,0,1"
-                                                                    BorderBrush="{DynamicResource BorderBrush}"
-                                                                    BorderThickness="0"
-                                                                    CornerRadius="0"
-                                                                    ClipToBounds="True">
-                                                                <ScrollViewer x:Name="PracticeLapScroll" VerticalScrollBarVisibility="Auto"
-                                                                              HorizontalScrollBarVisibility="Disabled">
-                                                                    <ItemsControl ItemsSource="{Binding NewestLaps}"
-                                                                                  AlternationCount="2">
-                                                                        <ItemsControl.ItemContainerStyle>
-                                                                            <Style TargetType="ContentPresenter">
-                                                                                <Setter Property="HorizontalAlignment" Value="Stretch"/>
-                                                                            </Style>
-                                                                        </ItemsControl.ItemContainerStyle>
-
-                                                                        <ItemsControl.ItemTemplate>
-                                                                            <DataTemplate>
-                                                                                <Border Padding="4,2"
-                                                                                        BorderBrush="{DynamicResource BorderBrush}"
-                                                                                        BorderThickness="0,0,0,1">
-                                                                                    <Border.Style>
-                                                                                        <Style TargetType="Border">
-                                                                                            <Setter Property="Background"
-                                                                                                    Value="{DynamicResource DashboardRowBrush}"/>
-                                                                                            <Style.Triggers>
-                                                                                                <DataTrigger
-                                                                                                    Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}"
-                                                                                                    Value="1">
-                                                                                                    <Setter Property="Background"
-                                                                                                            Value="{DynamicResource DashboardAlternateRowBrush}"/>
-                                                                                                </DataTrigger>
-                                                                                            </Style.Triggers>
-                                                                                        </Style>
-                                                                                    </Border.Style>
-
-                                                                                    <Grid>
-                                                                                        <Grid.ColumnDefinitions>
-                                                                                            <ColumnDefinition Width="80"/>
-                                                                                            <ColumnDefinition Width="*"/>
-                                                                                            <ColumnDefinition Width="95"/>
-                                                                                        </Grid.ColumnDefinitions>
-
-                                                                                        <TextBlock Text="{Binding LapNumber, StringFormat='Lap {0}'}"
-                                                                                                   FontSize="15"
-                                                                                                   FontWeight="SemiBold"/>
-
-                                                                                        <TextBlock Grid.Column="1"
-                                                                                                   Text="{Binding LapTimeDisplay}"
-                                                                                                   TextAlignment="Center"
-                                                                                                   FontSize="17"
-                                                                                                   FontWeight="Bold"/>
-
-                                                                                        <TextBlock Grid.Column="2" Text="{Binding LapDeltaDisplay}"
-                                                                                                   TextAlignment="Right" FontSize="17" FontWeight="Bold"
-                                                                                                   ToolTip="Difference from previous lap (seconds)">
-                                                                                            <TextBlock.Style>
-                                                                                                <Style TargetType="TextBlock">
-                                                                                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                                                                                    <Style.Triggers>
-                                                                                                        <DataTrigger Binding="{Binding IsFaster}" Value="True">
-                                                                                                            <Setter Property="Foreground" Value="{DynamicResource GoodBrush}"/>
-                                                                                                        </DataTrigger>
-                                                                                                        <DataTrigger Binding="{Binding IsSlower}" Value="True">
-                                                                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                                                                                                        </DataTrigger>
-                                                                                                    </Style.Triggers>
-                                                                                                </Style>
-                                                                                            </TextBlock.Style>
-                                                                                        </TextBlock>
-                                                                                    </Grid>
-                                                                                </Border>
-                                                                            </DataTemplate>
-                                                                        </ItemsControl.ItemTemplate>
-                                                                    </ItemsControl>
-                                                                </ScrollViewer>
-                                                            </Border>
-
-                                                            <TextBlock Grid.Row="4"
-                                                                       Text="{Binding InactivityDisplay}"
-                                                                       HorizontalAlignment="Right"
-                                                                       VerticalAlignment="Center"
-                                                                       FontSize="9"
-                                                                       Foreground="{DynamicResource MutedBrush}"/>
-                                                        </Grid>
-                                                    </controls:PracticeCardSurface>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
+                        <!-- Fixed column labels, newest completed lap first. -->
+                        <Border Grid.Row="3" Background="{DynamicResource DashboardPanelBrush}" Padding="12,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="LAP" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="TIME" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="+/−" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" TextAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Row="4" x:Name="PracticeLapScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding NewestLaps}" AlternationCount="2">
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="12,4" MinHeight="32" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource DashboardRowBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="1">
+                                                            <Setter Property="Background" Value="{DynamicResource DashboardAlternateRowBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding LapNumber, StringFormat='Lap {0}'}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding LapTimeDisplay}" TextAlignment="Center" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding LapDeltaDisplay}" TextAlignment="Right" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
+                                                           ToolTip="Difference from previous lap (seconds)">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFaster}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoodBrush}"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsSlower}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock Grid.Row="5" Text="{Binding InactivityDisplay}" HorizontalAlignment="Right" Margin="0,0,9,0"
+                                   VerticalAlignment="Center" FontSize="9" Foreground="{DynamicResource MutedBrush}"/>
+                    </Grid>
+                </controls:PracticeCardSurface>
+                <!-- A persistent class-colored outline; unassigned drivers use the theme outline. -->
+                <Border x:Name="PracticeCardOutline" CornerRadius="11" BorderThickness="1.3"
+                        Opacity="0.75" IsHitTestVisible="False">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{Binding ClassColor}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ClassColor}" Value="{x:Null}">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </Grid>
+        </DataTemplate>
     </Application.Resources>
 </Application>
 
