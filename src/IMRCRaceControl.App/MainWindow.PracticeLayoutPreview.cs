@@ -40,6 +40,7 @@ public partial class MainWindow
         }
 
         var card = new PracticeCardViewModel { DriverName = "Practice test" };
+        card.ResolveDriver("practice-driver", "Practice test", "Red Stock", "stock", "#EF5350");
         for (var i = 1; i <= 30; i++)
             card.AddLap(new PracticeLapEntry { LapNumber = i, LapTime = TimeSpan.FromSeconds(5) });
         var template = (DataTemplate)Application.Current.FindResource("SharedPracticeCardTemplate");
@@ -59,6 +60,15 @@ public partial class MainWindow
             var scroll = Visuals(surface).OfType<ScrollViewer>().Single(v => v.Name == "PracticeLapScroll");
             var last = Visuals(surface).OfType<TextBlock>().Single(t=>t.Name=="PracticeLastValue");
             if(last.FontSize<36)throw new InvalidDataException("Practice LAST timing is not prominent.");
+            var classLabel = Visuals(surface).OfType<TextBlock>().Single(t => t.Name == "PracticeClassName");
+            if (classLabel.Text != "Red Stock" || classLabel.FontSize != 15 || classLabel.TextAlignment != TextAlignment.Center)
+                throw new InvalidDataException("Practice card class must be visible, centered, and the same size as secondary timing values.");
+            card.ResolveDriver("", "Unknown driver");
+            Layout();
+            if (classLabel.Text != "Unknown") throw new InvalidDataException("Unassigned practice card must show Unknown.");
+            card.ResolveDriver("practice-driver", "Practice test", "Red Stock", "stock", "#EF5350");
+            Layout();
+            if (classLabel.Text != "Red Stock") throw new InvalidDataException("Class label did not update after driver assignment.");
             var full = scroll.ViewportHeight;
             if (full < 260) throw new InvalidDataException($"Full practice card has insufficient lap history space: {full}.");
             host.Height = 330;
@@ -81,7 +91,7 @@ public partial class MainWindow
             if (items.Items[0] is not PracticeLapEntry latest || latest.LapNumber != 31)
                 throw new InvalidDataException("New practice lap did not appear at the top.");
             File.WriteAllText(Path.Combine(output,"Practice-Layout-Checks.txt"),
-                "PASS: 4/5/6-column thresholds, one/two/one row, full-height history, compact history and live newest-first laps.");
+                "PASS: 4/5/6-column thresholds, one/two/one row, full-height history, compact history, centered live class label and live newest-first laps.");
         }
         finally { host.Close(); }
 

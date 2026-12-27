@@ -2,6 +2,10 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.29
+- Remove the blue accent stripe from open-practice cards and show the assigned class, centered below the driver's name. Unknown transponders show Unknown; the existing class glow is unchanged.
+- Display Top 2 Cons. as the combined time of the two fastest consecutive laps, retaining their lap numbers (rather than the average). Other practice averages and race scoring remain unchanged.
+
 ## 0.17.28
 - Apply a subtle glow using the assigned class color on open-practice driver cards. Unknown transponders have no class color.
 - Save the class name, identity and color with each completed practice session; search Past Practice by driver, class or transponder. Existing sessions without recorded class metadata show Unknown.

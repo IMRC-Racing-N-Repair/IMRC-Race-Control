@@ -27,6 +27,19 @@ internal static class PracticeArchiveChecks
                 c.AddLap(new PracticeLapEntry{LapNumber=1,LapTime=TimeSpan.FromSeconds(6),Timestamp=start.AddSeconds(6),Source="private-source"});
                 return c;
             }
+            // The Top 2 Cons. stat measures the sum of the fastest adjacent pair,
+            // not the average or two non-consecutive fastest laps.
+            var pair = new PracticeCardViewModel();
+            pair.SetVisibleStats([PracticeStatCatalog.Top2Consecutive]);
+            Check(pair.VisibleStats.Single().Value=="—","Top 2 needs two laps");
+            pair.AddLap(new PracticeLapEntry {LapNumber=1,LapTime=TimeSpan.FromSeconds(3.5)});
+            Check(pair.VisibleStats.Single().Value=="—","Top 2 remains blank with one lap");
+            pair.AddLap(new PracticeLapEntry {LapNumber=2,LapTime=TimeSpan.FromSeconds(8)});
+            pair.AddLap(new PracticeLapEntry {LapNumber=3,LapTime=TimeSpan.FromSeconds(3.501)});
+            pair.AddLap(new PracticeLapEntry {LapNumber=4,LapTime=TimeSpan.FromSeconds(3.503)});
+            Check(pair.VisibleStats.Single().Value==7.004.ToString("0.000")+" L3-4","Top 2 shows total of adjacent laps and correct lap numbers");
+            pair.AddLap(new PracticeLapEntry {LapNumber=5,LapTime=TimeSpan.FromSeconds(3)});
+            Check(pair.VisibleStats.Single().Value==6.503.ToString("0.000")+" L4-5","Top 2 updates when a faster consecutive pair arrives");
             var legacy=Card("old","",time);
             var later=Card("new",track.Id,time.AddMinutes(20));
             var other=Card("other","venue-b",time);

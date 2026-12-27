@@ -2,7 +2,7 @@ name: Build draft release
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28]
+    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29]
     paths: ['src/**', 'tests/**', 'scripts/**', 'CHANGELOG.md', '.github/workflows/release.yml', '.config/**']
     tags: ['v*']
 permissions:

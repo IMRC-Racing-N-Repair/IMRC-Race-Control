@@ -1001,19 +1001,18 @@
                                                              VerticalAlignment="Stretch">
                                                         <Grid Width="360" Margin="0" TextElement.Foreground="{DynamicResource DashboardTextBrush}">
                                                             <Grid.RowDefinitions>
-                                                                <RowDefinition Height="40"/>
+                                                                <RowDefinition Height="54"/>
                                                                 <RowDefinition Height="72"/>
                                                                 <RowDefinition Height="0"/>
                                                                 <RowDefinition Height="*"/>
                                                                 <RowDefinition Height="16"/>
                                                             </Grid.RowDefinitions>
 
-                                                            <!-- Subtle accent band: the name and lap count sit on one open header, not nested cards. -->
+                                                            <!-- Driver name, centered class, and lap count share one open header. -->
                                                             <Border Grid.Row="0" CornerRadius="6" Background="{DynamicResource PanelAltBrush}" Margin="0,0,0,2"/>
-                                                            <Border Grid.Row="0" HorizontalAlignment="Left" Width="4" Background="{DynamicResource AccentBrush}" CornerRadius="2" Margin="0,3,0,5"/>
 
                                                             <!-- Driver -->
-                                                            <Grid Margin="8,0,6,2">
+                                                            <Grid Margin="4,0,6,2">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*"/>
                                                                     <ColumnDefinition Width="Auto"/>
@@ -1025,6 +1024,14 @@
                                                                                FontWeight="Bold"
                                                                                TextTrimming="CharacterEllipsis"
                                                                                Foreground="{DynamicResource DashboardTextBrush}"/></Border>
+                                                                    <TextBlock x:Name="PracticeClassName"
+                                                                               Text="{Binding ClassName, TargetNullValue=Unknown}"
+                                                                               FontSize="15"
+                                                                               FontWeight="SemiBold"
+                                                                               TextAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource DashboardTextBrush}"
+                                                                               ToolTip="{Binding ClassName}"/>
                                                                 </StackPanel>
 
                                                                 <TextBlock Grid.Column="1"
