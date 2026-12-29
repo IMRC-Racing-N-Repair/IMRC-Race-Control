@@ -101,13 +101,33 @@ internal static class LiveTimeImportChecks
             Check(encryptedBytes.SequenceEqual(File.ReadAllBytes(encrypted)) && !File.Exists(encrypted+"-wal") &&
                 !File.Exists(encrypted+"-shm") && !File.Exists(encrypted+"-journal"), "opening a backup never changes it or creates sidecars");
 
+            // Exercise both supported modern LiveTime schemas with real history.
+            foreach (var schema in new[] { 325, 327 })
+            {
+                var modernPath = Path.Combine(folder, $"history-schema-{schema}.db");
+                var modernSql = LargeHistorySql.Split("PRAGMA journal_mode=OFF;", StringSplitOptions.None)[0]
+                    .Replace("SET [Database]=325", $"SET [Database]={schema}");
+                CreateEncryptedFixture(modernPath, password, "sqlcipher", "legacy", 4, modernSql);
+                var modern = LiveTimeBackupReader.ReadEncryptedImport(modernPath, password);
+                Check(modern.Roster.SchemaVersion == schema &&
+                    modern.Venues.Any(v => v.Name == "Large test venue") &&
+                    modern.History.Single().Races.Single().Entries.Single().Laps.Count == 2,
+                    $"schema {schema} retains completed race results, laps and venue");
+                var modernRoster = LiveTimeRosterMerge.Preview(modern.Roster, [], [], []);
+                var modernIds = modern.History.Select(x => x.SourceId).ToList();
+                var modernEvents = LiveTimeHistoryMerge.Preview(modern, modernIds, [], modernRoster, includeLaps:true);
+                Check(modernEvents.Single().Sessions.Single().Laps.Count == 2 &&
+                    LiveTimeHistoryMerge.Preview(modern, modernIds, modernEvents, modernRoster, includeLaps:true).Count == 0,
+                    $"schema {schema} imports historical laps without duplicates");
+            }
+
             // Run a genuine near-1 GiB SQLCipher 4 database on release CI.
-            // Padding is synthetic only; actual schema-325 venues, results and laps
+            // Padding is synthetic only; actual schema-327 venues, results and laps
             // are read via the same encrypted connection as a track operator uses.
             if (Environment.GetEnvironmentVariable("IMRC_LIVETIME_LARGE_TEST") == "1")
             {
                 var largePath = Path.Combine(folder, "large synthetic encrypted.db");
-                CreateEncryptedFixture(largePath, password, "sqlcipher", "legacy", 4, LargeHistorySql);
+                CreateEncryptedFixture(largePath, password, "sqlcipher", "legacy", 4, LargeHistorySql.Replace("SET [Database]=325","SET [Database]=327"));
                 var largeSize = new FileInfo(largePath).Length;
                 Check(largeSize > 576655360L && largeSize <= LiveTimeBackupReader.MaxEncryptedBytes,
                     "real encrypted fixture exceeds the former ceiling and the reported 550 MiB file, within 1 GiB");
@@ -115,7 +135,7 @@ internal static class LiveTimeImportChecks
                     "large encrypted source is routed directly to the unlock flow");
                 var beforeHash = HashFile(largePath);
                 var largeSource = LiveTimeBackupReader.ReadEncryptedImport(largePath, password);
-                Check(largeSource.Roster.SchemaVersion == 325 && largeSource.Roster.Drivers.Count == 2 &&
+                Check(largeSource.Roster.SchemaVersion == 327 && largeSource.Roster.Drivers.Count == 2 &&
                     largeSource.Roster.Classes.Count == 1 && largeSource.Roster.Laps == 2,
                     "near-1 GiB encrypted source preserves roster and history counts");
                 Check(largeSource.Venues.Any(v => v.Name == "Large test venue") &&
@@ -130,7 +150,7 @@ internal static class LiveTimeImportChecks
                 Check(beforeHash.SequenceEqual(HashFile(largePath)) && !File.Exists(largePath+"-wal") &&
                     !File.Exists(largePath+"-shm") && !File.Exists(largePath+"-journal"),
                     "large source stays byte-identical and no SQLite sidecars are written");
-                Console.WriteLine($"PASS: real {largeSize:N0}-byte SQLCipher 4 fixture, schema-325 roster, venue, race results and laps; source hash unchanged.");
+                Console.WriteLine($"PASS: real {largeSize:N0}-byte SQLCipher 4 fixture, schema-327 roster, venue, race results and laps; source hash unchanged.");
                 File.Delete(largePath);
 
                 // The exact exclusive error threshold is exercised without

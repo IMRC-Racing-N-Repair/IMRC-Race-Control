@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.30
+- Import historical races, results, scored laps and venue data from LiveTime schema 327 (including newer N-Control backups), in addition to schema 325.
 - Recognize and import encrypted LiveTime SQLCipher 4 and RC4 backups up to 1 GiB, including databases that exceeded the previous 256 MiB limit.
 - Validate and query the encrypted source read-only through the existing cipher provider without serializing the whole database or creating a decrypted copy. Retain automatic bundled unlocking and manual password/key support.
 - Show a specific error for oversized encrypted sources and a large-backup progress message. Preserve the existing legacy page-mask reader, selective venue/driver/class/history import, and original source database.

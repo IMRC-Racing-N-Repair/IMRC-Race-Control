@@ -61,7 +61,8 @@ public static partial class LiveTimeBackupReader
     private static LiveTimeImportSource ReadImportSource(ILiveTimeQuery db)
     {
         var roster = ReadRoster(db);
-        if (roster.SchemaVersion != 325)
+        // Schema 327 uses the same completed-race and venue tables as 325.
+        if (roster.SchemaVersion is not (325 or 327))
             return new LiveTimeImportSource(roster, []);
         var (venues, eventTracks, timings) = ReadVenues(db);
         var history = ReadRaceHistory(db, eventTracks);
