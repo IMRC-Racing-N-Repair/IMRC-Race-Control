@@ -10,6 +10,45 @@ if (args.Contains("--rcsp-only"))
     return;
 }
 
+if (args is ["--probe-built-app-history", var probeAssembly, var probeDatabase])
+{
+    var assembly = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(probeAssembly));
+    System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(assembly, (name, _, __) =>
+    {
+        if (name is not ("sqlite3mc" or "e_sqlite3")) return IntPtr.Zero;
+        var library = Path.Combine(AppContext.BaseDirectory, $"lib{name}.so");
+        return File.Exists(library) ? System.Runtime.InteropServices.NativeLibrary.Load(library) : IntPtr.Zero;
+    });
+    var reader = assembly.GetType("IMRCRaceControl.Services.LiveTimeBackupReader",true)!;
+    const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+    object Unwrap(System.Reflection.MethodInfo m, params object?[] a) {
+        try { return m.Invoke(null,a)!; }
+        catch (System.Reflection.TargetInvocationException e) when (e.InnerException is not null) { throw e.InnerException; }
+    }
+    object Prop(object a,string name) => a.GetType().GetProperty(name)!.GetValue(a)!;
+    object[] Many(object a) => ((System.Collections.IEnumerable)a).Cast<object>().ToArray();
+    Func<object,string> inspect = db => {
+        var roster = Unwrap(reader.GetMethod("ReadRoster",flags)!,db,true);
+        Console.WriteLine($"Schema {Prop(roster,"SchemaVersion")}; source totals {Prop(roster,"Events")} events, {Prop(roster,"Races")} races, {Prop(roster,"Laps")} race lap rows.");
+        var venue = Unwrap(reader.GetMethod("ReadVenues",flags)!,db);
+        var trackMap = venue.GetType().GetField("Item2")!.GetValue(venue);
+        var history = Many(Unwrap(reader.GetMethod("ReadRaceHistory",flags)!,db,trackMap));
+        var venues = Many(venue.GetType().GetField("Item1")!.GetValue(venue)!);
+        var races = history.SelectMany(e=>Many(Prop(e,"Races"))).ToArray();
+        var results = races.SelectMany(e=>Many(Prop(e,"Entries"))).ToArray();
+        var laps = results.Sum(e=>Many(Prop(e,"Laps")).Length);
+        return $"PASS: existing read-only historical queries read {venues.Length} venue groups, {history.Length} events, {races.Length} completed races, {results.Length} result entries and {laps} scored laps.";
+    };
+    var queryType = reader.GetNestedType("ILiveTimeQuery",System.Reflection.BindingFlags.NonPublic)!;
+    var param = System.Linq.Expressions.Expression.Parameter(queryType,"db");
+    var del = System.Linq.Expressions.Expression.Lambda(typeof(Func<,>).MakeGenericType(queryType,typeof(string)),
+        System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(inspect),
+            System.Linq.Expressions.Expression.Convert(param,typeof(object))),param).Compile();
+    var output = Unwrap(reader.GetMethod("ReadWithBundledPassword",flags)!.MakeGenericMethod(typeof(string)),Path.GetFullPath(probeDatabase),null,del);
+    Console.WriteLine(output);
+    return;
+}
+
 if (args is ["--verify-built-app-import", var applicationAssembly, var sourceDatabase])
 {
     // Exercise the production assembly's public import API. Do not read or export
