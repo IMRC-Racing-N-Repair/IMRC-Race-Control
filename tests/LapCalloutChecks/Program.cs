@@ -10,6 +10,68 @@ if (args.Contains("--rcsp-only"))
     return;
 }
 
+if (args is ["--verify-built-app-import", var applicationAssembly, var sourceDatabase])
+{
+    // Exercise the production assembly's public import API. Do not read or export
+    // the embedded password resource. It remains inside the application's normal
+    // automatic unlock path.
+    var asm = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(applicationAssembly));
+    System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(asm, (name, _, __) =>
+    {
+        if (name is not ("sqlite3mc" or "e_sqlite3")) return IntPtr.Zero;
+        var library = Path.Combine(AppContext.BaseDirectory, $"lib{name}.so");
+        return File.Exists(library) ? System.Runtime.InteropServices.NativeLibrary.Load(library) : IntPtr.Zero;
+    });
+    Type AppType(string name) => asm.GetType("IMRCRaceControl." + name, throwOnError:true)!;
+    object Property(object instance, string name) => instance.GetType().GetProperty(name)!.GetValue(instance)!;
+    System.Collections.IEnumerable Items(object instance, string property) => (System.Collections.IEnumerable)Property(instance,property);
+    int Count(object instance,string property) => Items(instance,property).Cast<object>().Count();
+    object Invoke(Type type,string method,params object?[] arguments)
+    {
+        try { return type.GetMethod(method)!.Invoke(null,arguments)!; }
+        catch (System.Reflection.TargetInvocationException e) when (e.InnerException is not null) { throw e.InnerException; }
+    }
+    Console.WriteLine($"Testing application assembly {asm.GetName().Version} using the unchanged source file.");
+    var imported=Invoke(AppType("Services.LiveTimeBackupReader"),"ReadImport",Path.GetFullPath(sourceDatabase),null);
+    var roster=Property(imported,"Roster");
+    var history=Items(imported,"History").Cast<object>().ToArray();
+    Console.WriteLine($"PASS: production automatic unlock and database read. Schema {Property(roster,"SchemaVersion")}; {Count(roster,"Drivers")} drivers; {Count(roster,"Classes")} classes; {history.Length} historical events.");
+    var rosterPreview=AppType("Services.LiveTimeRosterMerge").GetMethod("Preview")!;
+    var rp=rosterPreview.GetParameters();
+    Array EmptyFor(Type t) => Array.CreateInstance(t.GetGenericArguments().Single(),0);
+    var plan=rosterPreview.Invoke(null,new object?[]{roster, EmptyFor(rp[1].ParameterType),EmptyFor(rp[2].ParameterType),EmptyFor(rp[3].ParameterType),null,Enum.Parse(rp[5].ParameterType,"All"),false})!;
+    var ids=history.Select(x=>(Guid)Property(x,"SourceId")).ToArray();
+    var historyPreview=AppType("Services.LiveTimeHistoryMerge").GetMethod("Preview")!;
+    var hp=historyPreview.GetParameters();
+    var events=historyPreview.Invoke(null,new object?[]{imported,ids,EmptyFor(hp[2].ParameterType),plan,true,null,null})!;
+    var repeat=historyPreview.Invoke(null,new object?[]{imported,ids,events,plan,true,null,null})!;
+    var list=((System.Collections.IEnumerable)events).Cast<object>().ToArray();
+    var sessions=list.SelectMany(x=>Items(x,"Sessions").Cast<object>()).ToArray();
+    int laps=sessions.Sum(x=>Count(x,"Laps"));
+    int results=sessions.Sum(x=>Count(x,"Results"));
+    if (((System.Collections.IEnumerable)repeat).Cast<object>().Any()) throw new Exception("Duplicate selection was not ignored.");
+    Console.WriteLine($"PASS: selective import planner produced {list.Length} events; {sessions.Length} completed races; {results} driver results; {laps} scored laps; duplicate replay suppressed.");
+    var settingsType=AppType("Models.AppSettings");
+    var settings=Activator.CreateInstance(settingsType)!;
+    foreach(var property in new[]{"Drivers","Classes"}) settingsType.GetProperty(property)!.SetValue(settings,Property(plan,property));
+    settingsType.GetProperty("DriverClassAssignments")!.SetValue(settings,Property(plan,"Assignments"));
+    settingsType.GetProperty("Events")!.SetValue(settings,events);
+    var isolated=Path.Combine(Path.GetTempPath(),"imrc30-import-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(isolated);
+    var dbType=AppType("Services.RaceControlDatabaseService");
+    var db=Activator.CreateInstance(dbType,Path.Combine(isolated,"race-control-test.db"),Path.Combine(isolated,"backups"))!;
+    await (Task)dbType.GetMethod("SaveApplicationStateAsync")!.Invoke(db,new[]{settings})!;
+    var reload=(Task)dbType.GetMethod("LoadApplicationStateAsync")!.Invoke(db,null)!;
+    await reload;
+    var loaded=Property(reload,"Result");
+    var reloaded=Items(loaded,"Events").Cast<object>().ToArray();
+    var reloadedRaces=reloaded.SelectMany(x=>Items(x,"Sessions").Cast<object>()).ToArray();
+    if(reloaded.Length!=list.Length||reloadedRaces.Length!=sessions.Length||reloadedRaces.Sum(x=>Count(x,"Laps"))!=laps||reloadedRaces.Sum(x=>Count(x,"Results"))!=results)
+        throw new Exception("Isolated database reload changed imported counts.");
+    Console.WriteLine("PASS: imported results and scored laps saved and reloaded in an isolated Race Control database.");
+    return;
+}
+
 if (args is ["--detect-race-import", var input])
 {
     var inspection = RaceImportDetector.Inspect(input);
