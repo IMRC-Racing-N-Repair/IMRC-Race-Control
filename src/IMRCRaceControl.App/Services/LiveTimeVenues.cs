@@ -1,5 +1,4 @@
 using IMRCRaceControl.Models;
-using Microsoft.Data.Sqlite;
 
 namespace IMRCRaceControl.Services;
 
@@ -16,7 +15,7 @@ internal sealed record LiveTimeEventClassTiming(long EventId, long ClassId, Live
 public static partial class LiveTimeBackupReader
 {
     private static (List<LiveTimeVenue> Venues, Dictionary<long, TrackProfile> EventTracks,
-        List<LiveTimeEventClassTiming> Timings) ReadVenues(SqliteConnection db)
+        List<LiveTimeEventClassTiming> Timings) ReadVenues(ILiveTimeQuery db)
     {
         var tables = Read(db, "SELECT name FROM sqlite_schema WHERE type='table'", r => r.GetString(0))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -81,7 +80,7 @@ public static partial class LiveTimeBackupReader
         return (venues, eventTracks, timings);
     }
 
-    private static List<LiveTimeEventClassTiming> ReadEventClassTimings(SqliteConnection db) => Read(db, """
+    private static List<LiveTimeEventClassTiming> ReadEventClassTimings(ILiveTimeQuery db) => Read(db, """
         SELECT s.EventLID,s.RaceClassLID,s.MinimumLapTimeSeconds,s.QualifyingStartTypeID,s.QualifyingLengthTypeID,
             s.QualifyingLengthSeconds,s.QualifyingLengthLaps,s.QualifyingNumberOfDriversPerRace,
             s.MainStartTypeID,s.MainLengthTypeID,s.MainDefaultMainLengthSeconds,s.MainDefaultMainLengthLaps,

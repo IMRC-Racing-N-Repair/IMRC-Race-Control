@@ -56,13 +56,15 @@ transponder numbers without moving numbers from other drivers or rentals.
 Choose the original `.db` in Race Control. Race Control supports both
 System.Data.SQLite RC4 and SQLCipher 4 backups. Enter the backup password when
 prompted. For a SQLCipher backup you can also select **Choose Unlock Key File**
-to open a matching `.livetime-key` file. Race Control previews the data in memory and does not save
-the password, key, or a decrypted copy. Choose a standalone backup without a
-pending journal. Encrypted backups up to 256 MiB are supported.
+to open a matching `.livetime-key` file. Race Control queries encrypted files read-only, directly through the existing cipher
+provider, and does not save the password, key, or a decrypted copy. Choose a
+standalone backup without a pending journal. Encrypted RC4 and SQLCipher 4
+backups up to 1 GiB (1,073,741,824 bytes) inclusive are supported. Large backups
+are verified before preview; race-history size still affects import time and memory.
 
 Plain SQLite and portable import copies also work. For the legacy 1 KiB page
 format, verified against schema 193, you can provide an older backup from the
-same installation as a reference. Older schemas support roster import.
+same installation as a reference. The separate legacy page-mask reader retains its 256 MiB limit. Older schemas support roster import.
 
 For encrypted backups, a valid backup password or matching key is required.
 Keep any unlock key private alongside its backup. Neither the original backup

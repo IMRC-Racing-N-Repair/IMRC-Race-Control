@@ -2,6 +2,12 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.30
+- Recognize and import encrypted LiveTime SQLCipher 4 and RC4 backups up to 1 GiB, including databases that exceeded the previous 256 MiB limit.
+- Validate and query the encrypted source read-only through the existing cipher provider without serializing the whole database or creating a decrypted copy. Retain automatic bundled unlocking and manual password/key support.
+- Show a specific error for oversized encrypted sources and a large-backup progress message. Preserve the existing legacy page-mask reader, selective venue/driver/class/history import, and original source database.
+- Retain all 0.17.29 practice-card and IMRC Live publishing changes.
+
 ## 0.17.29
 - Redesign open-practice cards with solid theme surfaces, a stationary class-colored glow/outline, a dedicated name and lap badge, a centered readable class label, separate timing rows and fixed lap-history headings. The configured crossing color outlines the driver name without changing its dimensions; the lap indicator updates independently. Unknown transponders show Unknown.
 - Display Top 2 Cons. as the combined time of the two fastest consecutive laps, without the lap-number suffix. Lap history, other practice averages and race scoring remain unchanged.

@@ -49,8 +49,13 @@ public static class RaceImportDetector
         // Probe only plausible database files, read-only, using the same supported
         // extraction paths and optional bundled password as the full importer.
         // Never classify arbitrary binary input solely on file extension/size.
+        if (IsLiveTimeExtension(path) && stream.Length > LiveTimeBackupReader.MaxEncryptedBytes)
+            return Unknown("This non-plain database exceeds the supported 1 GiB encrypted-backup limit (1,073,741,824 bytes). No data has been changed.");
         if (IsLiveTimeCandidate(path, stream.Length))
         {
+            if (stream.Length > LiveTimeBackupReader.MaxEncodedBytes)
+                return new(RaceImportFormat.LiveTime, "Potential large encrypted LiveTime database",
+                    [], ["The backup is within the 1 GiB limit. Unlock and verify its schema in the import preview."]);
             try
             {
                 var roster = LiveTimeBackupReader.ReadImportRoster(path);
@@ -76,7 +81,10 @@ public static class RaceImportDetector
     }
 
     private static bool IsLiveTimeCandidate(string path, long length) =>
-        length is >= 512 and <= 268435456 && length % 512 == 0 &&
+        length >= 512 && length <= LiveTimeBackupReader.MaxEncryptedBytes && length % 512 == 0 &&
+        IsLiveTimeExtension(path);
+
+    private static bool IsLiveTimeExtension(string path) =>
         (path.EndsWith(".db", StringComparison.OrdinalIgnoreCase) ||
          path.EndsWith(".bak", StringComparison.OrdinalIgnoreCase) ||
          path.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase) ||

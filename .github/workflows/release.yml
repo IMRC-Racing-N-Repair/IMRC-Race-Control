@@ -2,7 +2,7 @@ name: Build draft release
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29]
+    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29, draft/0.17.30]
     paths: ['src/**', 'tests/**', 'scripts/**', 'CHANGELOG.md', '.github/workflows/release.yml', '.config/**']
     tags: ['v*']
 permissions:
@@ -36,7 +36,9 @@ jobs:
             throw "CHANGELOG.md is missing the current version $version in commit $env:GITHUB_SHA. Refusing to package stale release notes."
           }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - name: Run regression checks
+      - name: Run regression checks (including near-1 GiB encrypted import)
+        env:
+          IMRC_LIVETIME_LARGE_TEST: "1"
         run: dotnet run --project tests/LapCalloutChecks/LapCalloutChecks.csproj -c Release
       - name: Compile Windows application and verify import checks
         shell: pwsh

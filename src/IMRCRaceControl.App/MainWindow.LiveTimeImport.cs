@@ -384,6 +384,8 @@ public partial class MainWindow
                 passwordBox.Clear();
             }
             status.Text=password is null ? "Reading backup…" : "Unlocking and reading backup…";
+            if (!rcsp && File.Exists(path) && new FileInfo(path).Length > LiveTimeBackupReader.MaxEncodedBytes)
+                status.Text = $"Reading and checking large backup ({new FileInfo(path).Length / (1024d * 1024d):N0} MiB)… This can take several minutes. The source stays read-only.";
             sourceLabel.Text=Path.GetFileName(sourcePath)+(referencePath is null ? "" : $" • Reference: {Path.GetFileName(referencePath)}");
             try
             {

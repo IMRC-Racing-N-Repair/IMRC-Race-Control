@@ -101,6 +101,60 @@ internal static class LiveTimeImportChecks
             Check(encryptedBytes.SequenceEqual(File.ReadAllBytes(encrypted)) && !File.Exists(encrypted+"-wal") &&
                 !File.Exists(encrypted+"-shm") && !File.Exists(encrypted+"-journal"), "opening a backup never changes it or creates sidecars");
 
+            // Run a genuine near-1 GiB SQLCipher 4 database on release CI.
+            // Padding is synthetic only; actual schema-325 venues, results and laps
+            // are read via the same encrypted connection as a track operator uses.
+            if (Environment.GetEnvironmentVariable("IMRC_LIVETIME_LARGE_TEST") == "1")
+            {
+                var largePath = Path.Combine(folder, "large synthetic encrypted.db");
+                CreateEncryptedFixture(largePath, password, "sqlcipher", "legacy", 4, LargeHistorySql);
+                var largeSize = new FileInfo(largePath).Length;
+                Check(largeSize > 576655360L && largeSize <= LiveTimeBackupReader.MaxEncryptedBytes,
+                    "real encrypted fixture exceeds the former ceiling and the reported 550 MiB file, within 1 GiB");
+                Check(RaceImportDetector.Inspect(largePath).Format == RaceImportFormat.LiveTime,
+                    "large encrypted source is routed directly to the unlock flow");
+                var beforeHash = HashFile(largePath);
+                var largeSource = LiveTimeBackupReader.ReadEncryptedImport(largePath, password);
+                Check(largeSource.Roster.SchemaVersion == 325 && largeSource.Roster.Drivers.Count == 2 &&
+                    largeSource.Roster.Classes.Count == 1 && largeSource.Roster.Laps == 2,
+                    "near-1 GiB encrypted source preserves roster and history counts");
+                Check(largeSource.Venues.Any(v => v.Name == "Large test venue") &&
+                    largeSource.History.Single().Races.Single().Entries.Single().Laps.Count == 2,
+                    "large encrypted source preserves venue, race, driver result and scored laps");
+                var largeRoster = LiveTimeRosterMerge.Preview(largeSource.Roster, [], [], []);
+                var largeIds = largeSource.History.Select(x => x.SourceId).ToList();
+                var largeEvents = LiveTimeHistoryMerge.Preview(largeSource, largeIds, [], largeRoster, includeLaps:true);
+                Check(largeEvents.Count == 1 && largeEvents[0].Sessions.Count == 1 &&
+                    largeEvents[0].Sessions[0].Laps.Count == 2,
+                    "large encrypted historical results are accepted by the selective import planner");
+                Check(beforeHash.SequenceEqual(HashFile(largePath)) && !File.Exists(largePath+"-wal") &&
+                    !File.Exists(largePath+"-shm") && !File.Exists(largePath+"-journal"),
+                    "large source stays byte-identical and no SQLite sidecars are written");
+                Console.WriteLine($"PASS: real {largeSize:N0}-byte SQLCipher 4 fixture, schema-325 roster, venue, race results and laps; source hash unchanged.");
+                File.Delete(largePath);
+
+                // The exact exclusive error threshold is exercised without
+                // generating another gigabyte of genuine encrypted rows.
+                var boundary = Path.Combine(folder, "size-boundary.db");
+                using (var file = File.Create(boundary))
+                {
+                    file.Write(RandomNumberGenerator.GetBytes(16));
+                    file.SetLength(LiveTimeBackupReader.MaxEncryptedBytes);
+                }
+                Check(RaceImportDetector.Inspect(boundary).Format == RaceImportFormat.LiveTime,
+                    "a page-aligned potential backup of exactly 1 GiB reaches unlock");
+                using (var file = File.OpenWrite(boundary)) file.SetLength(LiveTimeBackupReader.MaxEncryptedBytes + 4096);
+                var tooLarge = RaceImportDetector.Inspect(boundary);
+                Check(tooLarge.Format == RaceImportFormat.Unknown && tooLarge.Notes.Any(n=>n.Contains("1 GiB")),
+                    "one page above 1 GiB gives a specific size error");
+                var overLimitRejected = false;
+                try { LiveTimeBackupReader.ReadEncryptedRoster(boundary, password); }
+                catch (InvalidDataException ex) { overLimitRejected = ex.Message.Contains("1 GiB"); }
+                Check(overLimitRejected, "manual unlock enforces the same size limit");
+                File.Delete(boundary);
+                Console.WriteLine("PASS: exact 1 GiB detector boundary and oversized manual unlock rejection.");
+            }
+
             var rc4 = Path.Combine(folder, "rc4 fixture.db");
             CreateEncryptedFixture(rc4, password, "rc4", "legacy_page_size", 512);
             Check(RaceImportDetector.Inspect(rc4).Format == RaceImportFormat.LiveTime,
@@ -401,7 +455,13 @@ internal static class LiveTimeImportChecks
         }
     }
 
-    private static void CreateEncryptedFixture(string path, byte[] password, string cipherName, string option, int value)
+    private static byte[] HashFile(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return SHA256.HashData(stream);
+    }
+
+    private static void CreateEncryptedFixture(string path, byte[] password, string cipherName, string option, int value, string extraSql = "")
     {
         var result = NativeOpen(path, out var db, 6, IntPtr.Zero);
         try
@@ -410,7 +470,7 @@ internal static class LiveTimeImportChecks
             if (result != 0 || cipher <= 0 || NativeConfig(db, "cipher", cipher) != cipher ||
                 NativeConfigMode(db, cipherName, option, value) != value ||
                 NativeKey(db, password, password.Length) != 0 ||
-                NativeExec(db, FixtureSql, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0)
+                NativeExec(db, FixtureSql + extraSql, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0)
                 throw new InvalidOperationException($"Could not create the synthetic {cipherName} backup.");
         }
         finally { if (db != IntPtr.Zero) NativeClose(db); }
@@ -432,6 +492,65 @@ internal static class LiveTimeImportChecks
     private static extern int NativeKey(IntPtr db, byte[] key, int length);
     [DllImport(CipherLib, EntryPoint = "sqlite3_exec", CallingConvention = CallingConvention.Cdecl)]
     private static extern int NativeExec(IntPtr db, [MarshalAs(UnmanagedType.LPUTF8Str)] string sql, IntPtr callback, IntPtr arg, IntPtr error);
+
+    private const string LargeHistorySql = """
+            UPDATE SystemVersion SET [Database]=325;
+            CREATE TABLE Track (LID INTEGER PRIMARY KEY, GUID TEXT, Name TEXT);
+            INSERT INTO Track VALUES(1,'cab2982c-0ea5-40c3-88d3-c4b29d131106','Large test venue');
+            ALTER TABLE Event ADD COLUMN GUID TEXT;
+            ALTER TABLE Event ADD COLUMN Name TEXT;
+            ALTER TABLE Event ADD COLUMN EndDateTime TEXT;
+            ALTER TABLE Event ADD COLUMN TrackLID INTEGER;
+            UPDATE Event SET GUID='c6dda3b8-0498-4554-a1cd-b6b9f388e540', Name='Synthetic race day', EndDateTime='2025-01-03T12:00:00Z', TrackLID=1 WHERE LID=1;
+            UPDATE Event SET IsActive=0 WHERE LID=2;
+            CREATE TABLE [Round](LID INTEGER PRIMARY KEY, EventLID INTEGER, IsActive INTEGER, TypeOrderNumber INTEGER, OrderNumber INTEGER);
+            INSERT INTO [Round] VALUES(1,1,1,1,1);
+            ALTER TABLE Race ADD COLUMN RoundLID INTEGER;
+            ALTER TABLE Race ADD COLUMN GUID TEXT;
+            ALTER TABLE Race ADD COLUMN RaceClassLID INTEGER;
+            ALTER TABLE Race ADD COLUMN Name TEXT;
+            ALTER TABLE Race ADD COLUMN TypeID INTEGER;
+            ALTER TABLE Race ADD COLUMN IsActive INTEGER;
+            ALTER TABLE Race ADD COLUMN IsComplete INTEGER;
+            ALTER TABLE Race ADD COLUMN OrderNumber INTEGER;
+            ALTER TABLE Race ADD COLUMN RaceClassOrderNumber INTEGER;
+            ALTER TABLE Race ADD COLUMN MainLetter TEXT;
+            ALTER TABLE Race ADD COLUMN MainNumber INTEGER;
+            ALTER TABLE Race ADD COLUMN MultiMainCount INTEGER;
+            ALTER TABLE Race ADD COLUMN StartTypeID INTEGER;
+            ALTER TABLE Race ADD COLUMN LengthTypeID INTEGER;
+            ALTER TABLE Race ADD COLUMN LengthSeconds INTEGER;
+            ALTER TABLE Race ADD COLUMN LengthLaps INTEGER;
+            ALTER TABLE Race ADD COLUMN MinimumLapTimeSeconds REAL;
+            ALTER TABLE Race ADD COLUMN StartMicrosecondsUTC INTEGER;
+            ALTER TABLE Race ADD COLUMN EndMicrosecondsUTC INTEGER;
+            UPDATE Race SET RoundLID=1, GUID='2bcc7ebc-9281-4daa-b9a5-86c418c06237', RaceClassLID=1, Name='Synthetic qualifier',
+                TypeID=1, IsActive=1, IsComplete=1, OrderNumber=1, RaceClassOrderNumber=1, MainLetter='', MainNumber=0,
+                MultiMainCount=1, StartTypeID=1, LengthTypeID=1, LengthSeconds=240, LengthLaps=0, MinimumLapTimeSeconds=3,
+                StartMicrosecondsUTC=1735905600000000, EndMicrosecondsUTC=1735905840000000;
+            CREATE TABLE EventRegistration(LID INTEGER PRIMARY KEY, EventLID INTEGER, DriverLID INTEGER, RaceClassLID INTEGER, IsRegistered INTEGER);
+            INSERT INTO EventRegistration VALUES(1,1,1,1,1);
+            CREATE TABLE RaceEntry(LID INTEGER PRIMARY KEY, RaceLID INTEGER, EventRegistrationLID INTEGER, CarNumber INTEGER,
+                FinalPositionInClass INTEGER, CompletedLaps INTEGER, CompletedTime REAL, FastestLap REAL, AverageLap REAL,
+                Top5Average REAL, Top10Average REAL, Top15Average REAL, IsDidNotStart INTEGER, IsDidNotFinish INTEGER, IsDisqualified INTEGER, OrderNumber INTEGER);
+            INSERT INTO RaceEntry VALUES(1,1,1,1,1,2,8,4,4,0,0,0,0,0,0,1);
+            CREATE TABLE RaceTransponder(LID INTEGER PRIMARY KEY, RaceEntryLID INTEGER, TransponderNumber INTEGER);
+            INSERT INTO RaceTransponder VALUES(1,1,1234567);
+            ALTER TABLE RaceLap ADD COLUMN RaceEntryLID INTEGER;
+            ALTER TABLE RaceLap ADD COLUMN LapNumber INTEGER;
+            ALTER TABLE RaceLap ADD COLUMN LapTimeSeconds REAL;
+            ALTER TABLE RaceLap ADD COLUMN ElapsedTimeSeconds REAL;
+            ALTER TABLE RaceLap ADD COLUMN MicrosecondsUTC INTEGER;
+            ALTER TABLE RaceLap ADD COLUMN IsValid INTEGER;
+            ALTER TABLE RaceLap ADD COLUMN LapTypeID INTEGER;
+            UPDATE RaceLap SET RaceEntryLID=1,LapNumber=LID,LapTimeSeconds=4,ElapsedTimeSeconds=LID*4,
+                MicrosecondsUTC=1735905600000000+LID*4000000,IsValid=1,LapTypeID=1;
+            PRAGMA journal_mode=OFF;
+            PRAGMA synchronous=OFF;
+            CREATE TABLE SyntheticPadding (Payload BLOB);
+            WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<62)
+            INSERT INTO SyntheticPadding SELECT zeroblob(16777216) FROM n;
+            """;
 
     private const string FixtureSql = """
             CREATE TABLE SystemVersion ([Database] INTEGER);

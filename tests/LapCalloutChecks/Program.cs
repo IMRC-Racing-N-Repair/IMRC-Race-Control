@@ -10,6 +10,14 @@ if (args.Contains("--rcsp-only"))
     return;
 }
 
+if (args is ["--detect-race-import", var input])
+{
+    var inspection = RaceImportDetector.Inspect(input);
+    Console.WriteLine($"{inspection.Format}: {inspection.Description}");
+    foreach (var note in inspection.Notes) Console.WriteLine(note);
+    return;
+}
+
 if (args is ["--inspect-livetime-backup", var backup])
 {
     var source = LiveTimeBackupReader.Read(backup);

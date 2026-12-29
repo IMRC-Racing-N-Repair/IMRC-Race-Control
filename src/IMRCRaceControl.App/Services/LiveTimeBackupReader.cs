@@ -23,7 +23,8 @@ public sealed record LiveTimeRoster(int SchemaVersion, List<LiveTimeDriver> Driv
 public static partial class LiveTimeBackupReader
 {
     private const int LegacyPageSize = 1024;
-    private const int MaxEncodedBytes = 256 * 1024 * 1024;
+    internal const int MaxEncodedBytes = 256 * 1024 * 1024; // Legacy 1 KiB page-mask reader only.
+    internal const long MaxEncryptedBytes = 1024L * 1024 * 1024; // 1 GiB, inclusive.
     private static ReadOnlySpan<byte> Header => "SQLite format 3\0"u8;
 
     public static LiveTimeRoster Read(string path, string? referencePath = null) =>
@@ -35,7 +36,7 @@ public static partial class LiveTimeBackupReader
     public static LiveTimeImportSource ReadImport(string path, string? referencePath = null) =>
         ReadWithBundledPassword(path, referencePath, ReadImportSource);
 
-    private static T ReadWithBundledPassword<T>(string path, string? referencePath, Func<SqliteConnection, T> read)
+    private static T ReadWithBundledPassword<T>(string path, string? referencePath, Func<ILiveTimeQuery, T> read)
         where T : class
     {
         try
@@ -48,12 +49,7 @@ public static partial class LiveTimeBackupReader
             if (password is null) throw;
             try
             {
-                return ReadEncrypted(path, password, read);
-            }
-            catch (InvalidDataException)
-            {
-                // An unsupported or differently keyed backup can still be opened manually.
-                throw new LiveTimeBackupPasswordRequiredException();
+                return ReadEncrypted(path, password, read, automaticAttempt: true);
             }
             finally
             {
@@ -62,7 +58,7 @@ public static partial class LiveTimeBackupReader
         }
     }
 
-    private static LiveTimeImportSource ReadImportSource(SqliteConnection db)
+    private static LiveTimeImportSource ReadImportSource(ILiveTimeQuery db)
     {
         var roster = ReadRoster(db);
         if (roster.SchemaVersion != 325)
@@ -80,7 +76,7 @@ public static partial class LiveTimeBackupReader
         };
     }
 
-    private static T ReadFile<T>(string path, string? referencePath, Func<SqliteConnection,T> read, bool promptForPassword = true) where T : class
+    private static T ReadFile<T>(string path, string? referencePath, Func<ILiveTimeQuery,T> read, bool promptForPassword = true) where T : class
     {
         if (IsPlainDatabase(path))
         {
@@ -88,11 +84,15 @@ public static partial class LiveTimeBackupReader
             using var db = new SqliteConnection(new SqliteConnectionStringBuilder
                 { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
             db.Open();
-            return read(db);
+            return read(new ManagedLiveTimeQuery(db));
         }
 
         var length = new FileInfo(path).Length;
-        if (promptForPassword && length % LegacyPageSize != 0 && CouldBeEncryptedBackup(length))
+        if (length > MaxEncryptedBytes)
+            throw new InvalidDataException("Encrypted LiveTime backups may be up to 1 GiB (1,073,741,824 bytes). This file exceeds that limit.");
+        // Large encrypted files must never enter the legacy full-file decode path.
+        // The encrypted reader validates and queries the original file page by page.
+        if (promptForPassword && (length > MaxEncodedBytes || length % LegacyPageSize != 0) && CouldBeEncryptedBackup(length))
             throw new LiveTimeBackupPasswordRequiredException();
 
         var encoded = ReadEncoded(path);
@@ -142,7 +142,7 @@ public static partial class LiveTimeBackupReader
     // Repeated unused pages supply candidates. No vendor/user password or recovered
     // mask is stored. A candidate is accepted only after full SQLite integrity and
     // LiveTime schema checks; this does not assume newer backups use the same layout.
-    private static bool TryReadEncoded<T>(byte[] encoded, byte[] reference, Func<SqliteConnection,T> read, out T? roster) where T : class
+    private static bool TryReadEncoded<T>(byte[] encoded, byte[] reference, Func<ILiveTimeQuery,T> read, out T? roster) where T : class
     {
         roster = null;
         var signatures = new Dictionary<ulong, (int Offset, int Count)>();
@@ -168,7 +168,7 @@ public static partial class LiveTimeBackupReader
                 decoded = new byte[encoded.Length];
                 for (var i = 0; i < encoded.Length; i++) decoded[i] = (byte)(encoded[i] ^ mask[i % LegacyPageSize]);
                 using var db = OpenInMemory(decoded);
-                roster = read(db);
+                roster = read(new ManagedLiveTimeQuery(db));
                 return true;
             }
             catch (SqliteException) { }
@@ -219,11 +219,9 @@ public static partial class LiveTimeBackupReader
     private static extern int SqliteDeserialize(IntPtr db, [MarshalAs(UnmanagedType.LPUTF8Str)] string schema,
         IntPtr memory, long size, long capacity, uint flags);
 
-    private static LiveTimeRoster ReadRoster(SqliteConnection db, bool includeHistoryCounts = true)
+    private static LiveTimeRoster ReadRoster(ILiveTimeQuery db, bool includeHistoryCounts = true)
     {
-        using var cmd = db.CreateCommand();
-        cmd.CommandText = "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;";
-        cmd.ExecuteNonQuery();
+        db.Execute("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;");
 
         var tables = Read(db, "SELECT name FROM sqlite_schema WHERE type='table'", r => r.GetString(0))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -231,12 +229,10 @@ public static partial class LiveTimeBackupReader
             .Any(table => !tables.Contains(table)))
             throw new InvalidDataException("The file does not contain the expected LiveTime race tables.");
 
-        cmd.CommandText = "PRAGMA integrity_check(1);";
-        if (!string.Equals(cmd.ExecuteScalar() as string, "ok", StringComparison.Ordinal))
+        if (!db.IntegrityVerified && !string.Equals(db.Scalar("PRAGMA integrity_check(1);") as string, "ok", StringComparison.Ordinal))
             throw new InvalidDataException("The LiveTime backup did not pass its integrity check.");
 
-        cmd.CommandText = "SELECT [Database] FROM SystemVersion LIMIT 1";
-        var version = Convert.ToInt32(cmd.ExecuteScalar());
+        var version = Convert.ToInt32(db.Scalar("SELECT [Database] FROM SystemVersion LIMIT 1"));
         if (version <= 0) throw new InvalidDataException("The LiveTime backup has no database version.");
         var drivers = Read(db, "SELECT LID,GUID,FirstName,LastName,NickName,PhoneticName FROM Driver WHERE IsActive=1 ORDER BY LID",
             r => new LiveTimeDriver(r.GetInt64(0), GuidValue(r,1), TextValue(r,2), TextValue(r,3), TextValue(r,4), TextValue(r,5)));
@@ -273,8 +269,7 @@ public static partial class LiveTimeBackupReader
         long Count(string table)
         {
             if (!includeHistoryCounts || !tables.Contains(table)) return 0;
-            cmd.CommandText = $"SELECT count(*) FROM [{table}]";
-            return Convert.ToInt64(cmd.ExecuteScalar());
+            return Convert.ToInt64(db.Scalar($"SELECT count(*) FROM [{table}]"));
         }
 
         return new(version,drivers,classes,entries,Count("Event"),Count("Race"),Count("RaceLap"),
@@ -286,18 +281,62 @@ public static partial class LiveTimeBackupReader
         };
     }
 
-    private static List<T> Read<T>(SqliteConnection db, string query, Func<SqliteDataReader,T> row)
+    // Both providers use the exact same roster, venue and historical race SQL.
+    // The native cipher connection stays independent of the app's SQLite provider.
+    private interface ILiveTimeQuery
     {
-        using var command=db.CreateCommand();
-        command.CommandText=query;
-        using var reader=command.ExecuteReader();
-        var rows=new List<T>();
-        while(reader.Read())rows.Add(row(reader));
-        return rows;
+        bool IntegrityVerified { get; }
+        void Execute(string sql);
+        object? Scalar(string sql);
+        List<T> Read<T>(string sql, Func<ILiveTimeRow,T> row);
     }
+    private interface ILiveTimeRow
+    {
+        bool IsDBNull(int i);
+        long GetInt64(int i);
+        double GetDouble(int i);
+        string GetString(int i);
+        object GetValue(int i);
+    }
+    private sealed class ManagedLiveTimeQuery(SqliteConnection db) : ILiveTimeQuery
+    {
+        public bool IntegrityVerified => false;
+        public void Execute(string sql)
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+        public object? Scalar(string sql)
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = sql;
+            return command.ExecuteScalar();
+        }
+        public List<T> Read<T>(string sql, Func<ILiveTimeRow,T> row)
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = sql;
+            using var reader = command.ExecuteReader();
+            var rows = new List<T>();
+            var wrapped = new ManagedLiveTimeRow(reader);
+            while (reader.Read()) rows.Add(row(wrapped));
+            return rows;
+        }
+    }
+    private sealed class ManagedLiveTimeRow(SqliteDataReader reader) : ILiveTimeRow
+    {
+        public bool IsDBNull(int i) => reader.IsDBNull(i);
+        public long GetInt64(int i) => reader.GetInt64(i);
+        public double GetDouble(int i) => reader.GetDouble(i);
+        public string GetString(int i) => reader.GetString(i);
+        public object GetValue(int i) => reader.GetValue(i);
+    }
+    private static List<T> Read<T>(ILiveTimeQuery db, string query, Func<ILiveTimeRow,T> row) =>
+        db.Read(query, row);
 
-    private static string TextValue(SqliteDataReader r,int i) => r.IsDBNull(i) ? "" : r.GetString(i).Trim();
-    private static Guid GuidValue(SqliteDataReader r,int i) => r.GetValue(i) switch
+    private static string TextValue(ILiveTimeRow r,int i) => r.IsDBNull(i) ? "" : r.GetString(i).Trim();
+    private static Guid GuidValue(ILiveTimeRow r,int i) => r.GetValue(i) switch
     {
         byte[] {Length:16} bytes => new Guid(bytes),
         string value when Guid.TryParse(value,out var guid) => guid,

@@ -1,7 +1,6 @@
 using System.Globalization;
 using IMRCRaceControl.Core;
 using IMRCRaceControl.Models;
-using Microsoft.Data.Sqlite;
 
 namespace IMRCRaceControl.Services;
 
@@ -32,7 +31,7 @@ public sealed record LiveTimeRaceLapHistory(long Sequence, int Number, double Se
 
 public static partial class LiveTimeBackupReader
 {
-    private static List<LiveTimeEventHistory> ReadRaceHistory(SqliteConnection db, IReadOnlyDictionary<long, TrackProfile> eventTracks)
+    private static List<LiveTimeEventHistory> ReadRaceHistory(ILiveTimeQuery db, IReadOnlyDictionary<long, TrackProfile> eventTracks)
     {
         var tables = Read(db, "SELECT name FROM sqlite_schema WHERE type='table'", r => r.GetString(0))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -90,9 +89,9 @@ public static partial class LiveTimeBackupReader
             .OrderByDescending(e => e.Date).ToList();
     }
 
-    private static long Long(SqliteDataReader r,int i) => r.IsDBNull(i) ? 0 : r.GetInt64(i);
-    private static int Int(SqliteDataReader r,int i) => (int)Math.Clamp(Long(r,i),int.MinValue,int.MaxValue);
-    private static double Number(SqliteDataReader r,int i) => r.IsDBNull(i) ? 0 : r.GetDouble(i);
+    private static long Long(ILiveTimeRow r,int i) => r.IsDBNull(i) ? 0 : r.GetInt64(i);
+    private static int Int(ILiveTimeRow r,int i) => (int)Math.Clamp(Long(r,i),int.MinValue,int.MaxValue);
+    private static double Number(ILiveTimeRow r,int i) => r.IsDBNull(i) ? 0 : r.GetDouble(i);
     private static DateTimeOffset? Epoch(long microseconds) =>
         microseconds is > 0 and <= 253402300799999999L
             ? DateTimeOffset.UnixEpoch.AddTicks(microseconds*10) : null;

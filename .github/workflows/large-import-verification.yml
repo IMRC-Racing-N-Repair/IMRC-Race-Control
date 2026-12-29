@@ -1,0 +1,28 @@
+name: Portable importer verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [draft/0.17.30]
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run ordinary LiveTime import checks
+        run: dotnet run --project tests/LapCalloutChecks/LapCalloutChecks.csproj -c Release -- --livetime-import-only
+      - name: Compile offline uncredentialed import verifier
+        run: dotnet publish tests/LapCalloutChecks/LapCalloutChecks.csproj -c Release -r linux-x64 --self-contained true -o verifier
+      - name: Record source commit
+        run: echo "$GITHUB_SHA" > verifier/source.commit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imrc-linux-import-verifier
+          path: verifier/
+          retention-days: 1
+          if-no-files-found: error
