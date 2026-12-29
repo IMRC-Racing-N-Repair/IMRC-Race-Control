@@ -1,0 +1,33 @@
+name: Publish verified IMRC Race Control 0.17.30
+on:
+  push:
+    branches: ['release/publish-0.17.30']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_COMMIT: 3c4865d334dfae599a998b26d5650ea16ec64f9d
+    steps:
+      - name: Verify exact main commit, CI and completed draft before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          ref="$(gh api "repos/$repo/git/refs/heads/main" --jq '.object.sha')"
+          test "$ref" = "$EXPECTED_COMMIT"
+          for run in 52415709883 52415709979 52415709998; do
+            gh api "repos/$repo/actions/runs/$run" | jq -e --arg sha "$EXPECTED_COMMIT" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+          release="$(gh api "repos/$repo/releases/501647344")"
+          printf '%s' "$release" | jq -e --arg sha "$EXPECTED_COMMIT" '
+            .draft == true and .tag_name == "v0.17.30" and .target_commitish == $sha and
+            ([.assets[] | select(.state == "uploaded" and .size > 0) | .name] | sort) ==
+            (["IMRCRaceControl.App-0.17.30-full.nupkg","RaceControl-Installer.exe","RELEASES","releases.win.json","SHA256SUMS.txt"] | sort)' >/dev/null
+          gh api "repos/$repo/releases/501647344" --method PATCH -F draft=false -F prerelease=false -f make_latest=true --jq '{tag_name,draft,prerelease,html_url}'
+          gh api "repos/$repo/releases/latest" | jq -e '.tag_name == "v0.17.30" and .draft == false and .prerelease == false' >/dev/null
+          tag="$(gh api "repos/$repo/git/refs/tags/v0.17.30" --jq '.object.sha')"
+          test "$tag" = "$EXPECTED_COMMIT"
