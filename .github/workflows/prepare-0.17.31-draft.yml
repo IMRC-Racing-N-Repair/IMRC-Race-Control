@@ -1,0 +1,27 @@
+name: Prepare IMRC Race Control 0.17.31 draft
+on:
+  push:
+    branches: ['release/prepare-0.17.31-draft']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_COMMIT: fab92ee11eddf2ab905303ed9af09292f4b00392
+    steps:
+      - name: Create unpublished placeholder only if no release exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/git/refs/heads/draft/0.17.31" --jq .object.sha)" = "$EXPECTED_COMMIT"
+          release="$(gh release list --repo "$repo" --limit 100 --json tagName,isDraft | jq -c '[.[] | select(.tagName == "v0.17.31")]')"
+          if [ "$(jq length <<<"$release")" -gt 0 ]; then
+            jq -e '.[0].isDraft == true' <<<"$release" >/dev/null
+            echo 'Draft already exists; leave the current assets and notes untouched.'
+          else
+            gh release create v0.17.31 --repo "$repo" --draft --target "$EXPECTED_COMMIT" --title "IMRC Race Control 0.17.31" --notes "Windows build and spectator practice regression verification pending. Do not publish or install until the verified installer and update feed are attached."
+          fi
+          gh release view v0.17.31 --repo "$repo" --json isDraft,url,tagName | jq -e 'select(.isDraft == true)'
