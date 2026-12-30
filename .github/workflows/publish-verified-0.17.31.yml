@@ -1,0 +1,79 @@
+name: Publish verified IMRC Race Control 0.17.31
+on:
+  push:
+    branches: ['release/publish-0.17.31']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-verified-0.17.31
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_COMMIT: dd9b724a52337ce6cfdedeed9c1e419664c98f96
+      EXPECTED_MAIN: 3c4865d334dfae599a998b26d5650ea16ec64f9d
+      BUILD_RUN: '52804868209'
+      RELEASE_ID: '504240657'
+    steps:
+      - name: Wait for the specific Windows build and regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          deadline=$((SECONDS + 7200))
+          while true; do
+            run="$(gh api "repos/$repo/actions/runs/$BUILD_RUN")"
+            printf '%s' "$run" | jq -e --arg sha "$EXPECTED_COMMIT" '.head_sha == $sha and .head_branch == "draft/0.17.31" and .path == ".github/workflows/release.yml"' >/dev/null
+            status="$(printf '%s' "$run" | jq -r '.status')"
+            conclusion="$(printf '%s' "$run" | jq -r '.conclusion')"
+            echo "Windows release build: $status / $conclusion"
+            if [ "$status" = completed ]; then
+              test "$conclusion" = success
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Windows build did not complete in the publication wait window. Nothing published."
+              exit 1
+            fi
+            sleep 45
+          done
+      - name: Verify the exact draft and downloaded release checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          release="$(gh api "repos/$repo/releases/$RELEASE_ID")"
+          printf '%s' "$release" | jq -e --arg sha "$EXPECTED_COMMIT" '
+            .draft == true and .tag_name == "v0.17.31" and .target_commitish == $sha and
+            ([.assets[] | select(.state == "uploaded" and .size > 0) | .name] | sort) ==
+            (["IMRCRaceControl.App-0.17.31-full.nupkg","RaceControl-Installer.exe","RELEASES","releases.win.json","SHA256SUMS.txt"] | sort)' >/dev/null
+          dir="$(mktemp -d)"
+          gh release download v0.17.31 --repo "$repo" --dir "$dir"
+          cd "$dir"
+          for file in RaceControl-Installer.exe IMRCRaceControl.App-0.17.31-full.nupkg RELEASES releases.win.json; do
+            test -s "$file"
+            grep -Eq "^[a-fA-F0-9]{64}  $file"$'\r?$' SHA256SUMS.txt
+          done
+          sed 's/\r$//' SHA256SUMS.txt | sha256sum --strict --check -
+      - name: Fast-forward main and publish the verified 0.17.31 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          draft_head="$(gh api "repos/$repo/git/refs/heads/draft/0.17.31" --jq '.object.sha')"
+          test "$draft_head" = "$EXPECTED_COMMIT"
+          main="$(gh api "repos/$repo/git/refs/heads/main" --jq '.object.sha')"
+          if [ "$main" != "$EXPECTED_COMMIT" ]; then
+            test "$main" = "$EXPECTED_MAIN"
+            gh api "repos/$repo/compare/$EXPECTED_MAIN...$EXPECTED_COMMIT" | jq -e '.status == "ahead" and .behind_by == 0' >/dev/null
+            gh api "repos/$repo/git/refs/heads/main" --method PATCH -f sha="$EXPECTED_COMMIT" -F force=false --jq '.object.sha'
+          fi
+          test "$(gh api "repos/$repo/git/refs/heads/main" --jq '.object.sha')" = "$EXPECTED_COMMIT"
+          gh api "repos/$repo/releases/$RELEASE_ID" | jq -e --arg sha "$EXPECTED_COMMIT" '.draft == true and .tag_name == "v0.17.31" and .target_commitish == $sha' >/dev/null
+          gh api "repos/$repo/releases/$RELEASE_ID" --method PATCH -F draft=false -F prerelease=false -f make_latest=true --jq '{tag_name,draft,prerelease,html_url}'
+          gh api "repos/$repo/releases/latest" | jq -e '.tag_name == "v0.17.31" and .draft == false and .prerelease == false' >/dev/null
+          test "$(gh api "repos/$repo/git/refs/tags/v0.17.31" --jq '.object.sha')" = "$EXPECTED_COMMIT"
