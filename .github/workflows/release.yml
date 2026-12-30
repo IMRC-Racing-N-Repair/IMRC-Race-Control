@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   release:
-    runs-on: windows-latest
+    # Use the alternate Windows pool for this draft; main keeps the normal runner.
+    runs-on: ${{ github.ref == 'refs/heads/draft/0.17.31' && 'windows-2022' || 'windows-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
