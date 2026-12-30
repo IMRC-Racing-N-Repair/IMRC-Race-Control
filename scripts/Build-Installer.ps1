@@ -74,15 +74,24 @@ if (-not (Test-Path (Join-Path $branding 'Next-Race-Layout-Checks.txt'))) { thro
 foreach ($theme in @('Light','Dark','Blue')) {
     if (-not (Test-Path (Join-Path $branding "Transponder-$theme.png"))) { throw "Missing Transponder preview for $theme" }
 }
-$icon = Join-Path $branding 'IMRC-Race-Control.ico' 
+$renderedIcon = Join-Path $branding 'IMRC-Race-Control.ico'
 # The renderer validates animation frame dimensions and 80ms timing before packaging.
 $splash = Join-Path $branding 'Installer-Splash.gif'
 if (-not (Test-Path $splash)) { throw 'Branded installer animation was not rendered' }
-if (-not (Test-Path $icon)) { throw 'Brand icon was not rendered' }
-# Verify the committed application icon matches the Windows-rendered installer icon.
-if ((Get-FileHash $icon).Hash -ne (Get-FileHash "src/IMRCRaceControl.App/Assets/RC.ico").Hash) { throw "Application and installer icons differ" }
-# The already published application used the committed icon; the exact
-# hash comparison above proves the rendered installer icon is identical.
+if (-not (Test-Path $renderedIcon) -or (Get-Item $renderedIcon).Length -eq 0) { throw 'Brand icon was not rendered' }
+# WPF rasterization and ICO serialization can vary across Windows runner images.
+# Use the actual application icon for Velopack and verify the installer shell
+# references identical bytes. The rendered brand preview remains mandatory.
+$installerProject = 'src/IMRCRaceControl.Installer/IMRCRaceControl.Installer.csproj'
+[xml]$installerXml = Get-Content $installerProject
+$icon = (Resolve-Path -LiteralPath (Join-Path (Split-Path $project) ([string]$xml.Project.PropertyGroup.ApplicationIcon))).ProviderPath
+$shellIcon = (Resolve-Path -LiteralPath (Join-Path (Split-Path $installerProject) ([string]$installerXml.Project.PropertyGroup.ApplicationIcon))).ProviderPath
+$iconHash = (Get-FileHash -LiteralPath $icon -Algorithm SHA256).Hash
+if ((Get-FileHash -LiteralPath $shellIcon -Algorithm SHA256).Hash -ne $iconHash) { throw 'Application and installer shell icons differ' }
+if ((Get-FileHash -LiteralPath $renderedIcon -Algorithm SHA256).Hash -ne $iconHash) {
+    Write-Host 'Rendered preview icon differs from the committed icon; packaging the shared application/installer icon.'
+}
+Write-Host "Shared application and installer icon verified: $iconHash"
 Checked @('tool','run','vpk','--','pack','--packId','IMRCRaceControl.App','--packVersion',$version,'--packDir','artifacts/publish','--mainExe','IMRCRaceControl.exe','--packTitle','IMRC Race Control','--packAuthors','IMRC Racing N Repair','--icon',$icon,'--splashImage',$splash,'--splashProgressColor','None','--outputDir','artifacts/releases')
 $setup = @(Get-ChildItem 'artifacts/releases/*Setup.exe')
 if ($setup.Count -ne 1) { throw 'Expected exactly one installer' }

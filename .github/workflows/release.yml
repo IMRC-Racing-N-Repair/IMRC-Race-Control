@@ -211,3 +211,72 @@ jobs:
           foreach ($name in @('RaceControl-Installer.exe','releases.win.json','RELEASES','SHA256SUMS.txt',"IMRCRaceControl.App-$env:RELEASE_VERSION-full.nupkg")) {
             if ($name -notin $uploaded.assets.name) { throw "Release asset missing: $name" }
           }
+      # One-time publication authorization for 0.17.31 only. All preceding
+      # tests, packaging and draft upload must succeed on this same runner.
+      - name: Publish verified 0.17.31 and fast-forward main
+        if: github.ref == 'refs/heads/draft/0.17.31' && steps.version.outputs.version == '0.17.31'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_MAIN: 3c4865d334dfae599a998b26d5650ea16ec64f9d
+          BUILD_COMMIT: ${{ github.sha }}
+          RELEASE_ID: '504240657'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $expected = @('IMRCRaceControl.App-0.17.31-full.nupkg','RaceControl-Installer.exe','RELEASES','releases.win.json','SHA256SUMS.txt')
+          function Read-GhJson([string]$Endpoint) {
+            $raw = gh api $Endpoint
+            if ($LASTEXITCODE -ne 0) { throw "GitHub read failed: $Endpoint" }
+            return ($raw | ConvertFrom-Json)
+          }
+          $release = Read-GhJson "repos/$repo/releases/$env:RELEASE_ID"
+          if (-not $release.draft) {
+            if ($release.tag_name -ne 'v0.17.31') { throw 'Unexpected published release' }
+            Write-Host '0.17.31 is already public. No published release was changed.'
+            exit 0
+          }
+          if ($release.tag_name -ne 'v0.17.31' -or $release.target_commitish -ne $env:BUILD_COMMIT) {
+            throw 'Draft is not tied to this exact verified commit'
+          }
+          $uploaded = @($release.assets | Where-Object { $_.state -eq 'uploaded' -and $_.size -gt 0 } | ForEach-Object { $_.name })
+          if (Compare-Object $expected $uploaded -CaseSensitive) { throw 'Unexpected or missing release files' }
+          $checkDir = Join-Path $env:RUNNER_TEMP "verified-release-$([Guid]::NewGuid())"
+          New-Item -ItemType Directory -Path $checkDir | Out-Null
+          try {
+            gh release download v0.17.31 --repo $repo --dir $checkDir
+            if ($LASTEXITCODE -ne 0) { throw 'Could not download the draft assets for verification' }
+            foreach ($name in $expected) {
+              $local = Join-Path 'artifacts/releases' $name
+              $remote = Join-Path $checkDir $name
+              if (-not (Test-Path -LiteralPath $local) -or -not (Test-Path -LiteralPath $remote)) {
+                throw "Missing local or uploaded release file: $name"
+              }
+              if ((Get-FileHash -LiteralPath $local -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $remote -Algorithm SHA256).Hash) {
+                throw "Uploaded bytes failed checksum verification: $name"
+              }
+              Write-Host "Verified uploaded release file: $name"
+            }
+          } finally {
+            Remove-Item -LiteralPath $checkDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          $draftHead = (Read-GhJson "repos/$repo/git/refs/heads/draft/0.17.31").object.sha
+          if ($draftHead -ne $env:BUILD_COMMIT) { throw 'Draft branch changed after verification' }
+          $main = (Read-GhJson "repos/$repo/git/refs/heads/main").object.sha
+          if ($main -ne $env:BUILD_COMMIT) {
+            if ($main -ne $env:EXPECTED_MAIN) { throw 'Main changed; refusing an unexpected branch update' }
+            $comparison = Read-GhJson "repos/$repo/compare/$($env:EXPECTED_MAIN)...$($env:BUILD_COMMIT)"
+            if ($comparison.status -ne 'ahead' -or $comparison.behind_by -ne 0) { throw 'Main is not a fast-forward ancestor' }
+            gh api "repos/$repo/git/refs/heads/main" --method PATCH -f "sha=$env:BUILD_COMMIT" -F force=false --jq '.object.sha'
+            if ($LASTEXITCODE -ne 0) { throw 'Main fast-forward failed' }
+          }
+          if ((Read-GhJson "repos/$repo/git/refs/heads/main").object.sha -ne $env:BUILD_COMMIT) { throw 'Main did not reach the verified commit' }
+          $release = Read-GhJson "repos/$repo/releases/$env:RELEASE_ID"
+          if (-not $release.draft -or $release.tag_name -ne 'v0.17.31' -or $release.target_commitish -ne $env:BUILD_COMMIT) {
+            throw 'Draft changed during verification; refusing publication'
+          }
+          gh api "repos/$repo/releases/$env:RELEASE_ID" --method PATCH -F draft=false -F prerelease=false -f make_latest=true --jq '{tag_name,draft,prerelease,html_url}'
+          if ($LASTEXITCODE -ne 0) { throw 'Public release update failed' }
+          $latest = Read-GhJson "repos/$repo/releases/latest"
+          if ($latest.tag_name -ne 'v0.17.31' -or $latest.draft -or $latest.prerelease) { throw '0.17.31 is not the latest public release' }
+          if ((Read-GhJson "repos/$repo/git/refs/tags/v0.17.31").object.sha -ne $env:BUILD_COMMIT) { throw 'Published tag does not match verified commit' }
