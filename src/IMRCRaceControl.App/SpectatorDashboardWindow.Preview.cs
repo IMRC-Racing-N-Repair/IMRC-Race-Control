@@ -111,8 +111,9 @@ public partial class SpectatorDashboardWindow
             var shot=new RenderTargetBitmap((int)Math.Ceiling(screen.ActualWidth),(int)Math.Ceiling(screen.ActualHeight),96,96,PixelFormats.Pbgra32);
             shot.Render(screen);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(shot));
-            using var file=File.Create(Path.Combine(output,"Combined-Class-Displays.png"));
-            png.Save(file);
+            using (var file=File.Create(Path.Combine(output,"Combined-Class-Displays.png"))) png.Save(file);
+            race.CheckSpectatorPracticeTransition(screen);
+            Stage("PRACTICE-TRANSITION-PASSED");
         }
         finally {screen.Close(); race.Close();}
     }

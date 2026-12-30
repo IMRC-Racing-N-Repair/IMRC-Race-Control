@@ -2,6 +2,10 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.31
+- Show open practice immediately on the second-screen and LAN spectator boards even when completed results are held or the race director is editing the lineup.
+- Cancel between-race/pre-race countdowns when open practice starts. When it ends, prepare the first unfinished race from the current lineup without starting it or taking the director away from event setup.
+
 ## 0.17.30
 - Import historical races, results, scored laps and venue data from LiveTime schema 327 (including newer N-Control backups), in addition to schema 325.
 - Recognize and import encrypted LiveTime SQLCipher 4 and RC4 backups up to 1 GiB, including databases that exceeded the previous 256 MiB limit.

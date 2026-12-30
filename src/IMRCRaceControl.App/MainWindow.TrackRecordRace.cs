@@ -43,7 +43,7 @@ public partial class MainWindow
         ? _trackRecordRace?.Latest?.Banner ?? "" : "";
 
     private bool SpectatorRecordEligible => _settings.AllowMainsTrackRecords ||
-        (_finishedSpectatorFrame?.Type ?? _raceEngine.SessionType) != SessionType.Race;
-    internal string SpectatorTrackRecordNotice => SpectatorRecordEligible
-        ? _finishedSpectatorFrame?.TrackRecord ?? LiveTrackRecordNotice : "";
+        (VisibleFinishedSpectatorFrame?.Type ?? _raceEngine.SessionType) != SessionType.Race;
+    internal string SpectatorTrackRecordNotice => !SpectatorIsPractice && SpectatorRecordEligible
+        ? VisibleFinishedSpectatorFrame?.TrackRecord ?? LiveTrackRecordNotice : "";
 }

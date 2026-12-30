@@ -7,7 +7,7 @@ namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
-    // Spectator output stays independent of operator navigation until NEXT RACE.
+    // Spectator output stays independent of operator navigation until NEXT RACE or open practice.
     private sealed record FinishedSpectatorFrame(string Header, string Subheader, SpectatorHeaderDetails Details, string Event, SessionType Type,
         string Clock, string State, string Fastest, string Projection, string TrackRecord,
         ObservableCollection<StandingRow> Rows, ObservableCollection<RoundProjectionRow> Positions,

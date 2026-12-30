@@ -68,7 +68,7 @@ public partial class MainWindow
     }
     private string BuildWebSnapshot()
     {
-        if (_finishedSpectatorFrame is not null) return ApplyWebDisplayPreferences(_finishedSpectatorFrame.WebJson);
+        if (VisibleFinishedSpectatorFrame is { } frame) return ApplyWebDisplayPreferences(frame.WebJson);
         string Color(string key) => (TryFindResource(key) as System.Windows.Media.SolidColorBrush)?.Color.ToString() is string c ? "#"+c[^6..] : "#ffffff";
         var keys = new[]{"AccentDarkBrush","DashboardBackgroundBrush","DashboardPanelBrush","DashboardRowBrush","DashboardAlternateRowBrush","DashboardTextBrush","DashboardCheckInGlowBrush","DashboardMinimumLapGlowBrush","DriverCrossingBrush","DashboardFastestLapHighlightBrush","DashboardFastestLapHighlightTextBrush","DashboardNewBestLapHighlightBrush","DashboardNewBestLapHighlightTextBrush","FinishedDriverBrush","FinishedDriverContrastBrush","DashboardPositionUpBrush","DashboardPositionDownBrush","DashboardPositionSameBrush"};
         var header = SpectatorHeader;

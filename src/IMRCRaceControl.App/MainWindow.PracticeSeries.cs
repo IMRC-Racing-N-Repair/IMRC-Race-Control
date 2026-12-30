@@ -125,8 +125,11 @@ public partial class MainWindow
 
         _lapSpeech.Stop();
         CancelPreRace();
+        CancelRaceDirectorCountdown();
         _practiceRentalAssignments.Clear();
         _practiceActive = true;
+        // Open practice replaces held finished results immediately.
+        ReleaseFinishedSpectatorFrame();
         PracticeToggleButton.Content = "STOP PRACTICE";
         PracticeToggleButton.SetResourceReference(Control.BackgroundProperty, "AccentDarkBrush");
         PracticeToggleButton.SetResourceReference(Control.ForegroundProperty, "TextBrush");
@@ -139,36 +142,58 @@ public partial class MainWindow
         _practiceTimer.Start();
 
         UpdateRaceDashboardAvailability();
+        _spectatorDashboardWindow?.RefreshHeader();
         FooterStatusText.Text = "Practice started. Driver cards appear on their first crossing.";
+    }
+
+    private void EndPracticeTimingAndShowNextRace()
+    {
+        // Stop receiving practice laps before storage or loading another race.
+        // Read the lineup now: it may have been edited during practice.
+        _practiceActive = false;
+        _lapSpeech.Stop();
+        _practiceTimer.Stop();
+        ReleaseFinishedSpectatorFrame();
+        var next = _activeEvent?.Status == EventStatus.Active
+            ? RaceSchedule.NextAfterPractice(GetQueueSessions()) : null;
+        if (next is not null)
+            LoadSessionIntoRaceControl(next);
+        // Loading prepares timing and the roster without navigating or starting.
+        // With no unfinished races, retain the existing operator selection.
+        RefreshCompactNextRaceLabel();
+        _spectatorDashboardWindow?.RefreshHeader();
     }
 
     private async Task StopPracticeAsync()
     {
-        // Close ingress before awaiting storage so no crossings/callouts arrive during stop.
-        _practiceActive = false;
-        _lapSpeech.Stop();
-        _practiceTimer.Stop();
+        PracticeToggleButton.IsEnabled = false;
+        try
+        {
+            EndPracticeTimingAndShowNextRace();
+            foreach (var card in PracticeCards.ToList())
+                await FinalizePracticeCardAsync(card, DateTimeOffset.Now);
 
-        foreach (var card in PracticeCards.ToList())
-            await FinalizePracticeCardAsync(card, DateTimeOffset.Now);
+            PracticeToggleButton.Content = "START PRACTICE";
+            PracticeToggleButton.SetResourceReference(Control.BackgroundProperty, "GoodBrush");
+            PracticeToggleButton.Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(16, 19, 24));
+            PracticeManualDriverCombo.IsEnabled = false;
+            PracticeManualPassButton.IsEnabled = false;
+            PracticeStatusText.Text = "Practice is off";
 
-        _practiceActive = false;
-        PracticeToggleButton.Content = "START PRACTICE";
-        PracticeToggleButton.SetResourceReference(Control.BackgroundProperty, "GoodBrush");
-        PracticeToggleButton.Foreground = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(16, 19, 24));
-        PracticeManualDriverCombo.IsEnabled = false;
-        PracticeManualPassButton.IsEnabled = false;
-        PracticeStatusText.Text = "Practice is off";
+            UpdateRaceDashboardAvailability();
+            HeaderRaceStateText.Text = _activeEvent is null ? "NO EVENT" : "READY";
+            HeaderMessageText.Text = _activeEvent is null
+                ? "Create an event and build a race-day schedule."
+                : $"Event ready: {_activeEvent.Name}";
 
-        UpdateRaceDashboardAvailability();
-        HeaderRaceStateText.Text = _activeEvent is null ? "NO EVENT" : "READY";
-        HeaderMessageText.Text = _activeEvent is null
-            ? "Create an event and build a race-day schedule."
-            : $"Event ready: {_activeEvent.Name}";
-
-        await RefreshPracticeHistoryAsync();
-        FooterStatusText.Text = "Practice stopped. Active practice stints were saved locally.";
+            await RefreshPracticeHistoryAsync();
+            FooterStatusText.Text = "Practice stopped. Active practice stints were saved locally.";
+        }
+        finally
+        {
+            PracticeToggleButton.IsEnabled = true;
+        }
     }
 
     private void PracticeManualPass_Click(object sender, RoutedEventArgs e)

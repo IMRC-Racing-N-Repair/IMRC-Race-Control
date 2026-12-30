@@ -685,26 +685,28 @@ public partial class MainWindow
         _spectatorDashboardWindow.Show();
     }
 
-    internal bool SpectatorIsPractice => _finishedSpectatorFrame is null && _practiceActive;
-    internal ObservableCollection<StandingRow> SpectatorStandings => _finishedSpectatorFrame?.Rows ?? Standings;
-    internal ObservableCollection<RoundProjectionRow> SpectatorRoundPositions => _finishedSpectatorFrame?.Positions ?? RoundProjectionRows;
+    // Practice has priority even if a previous race still has a results frame.
+    internal bool SpectatorIsPractice => _practiceActive;
+    private FinishedSpectatorFrame? VisibleFinishedSpectatorFrame => SpectatorIsPractice ? null : _finishedSpectatorFrame;
+    internal ObservableCollection<StandingRow> SpectatorStandings => VisibleFinishedSpectatorFrame?.Rows ?? Standings;
+    internal ObservableCollection<RoundProjectionRow> SpectatorRoundPositions => VisibleFinishedSpectatorFrame?.Positions ?? RoundProjectionRows;
 
-    internal SpectatorHeaderDetails SpectatorHeader => _finishedSpectatorFrame?.Details ??
+    internal SpectatorHeaderDetails SpectatorHeader => VisibleFinishedSpectatorFrame?.Details ??
         (SpectatorIsPractice ? SpectatorHeaderDetails.Practice(VisiblePracticeCards.Count) : SpectatorHeaderDetails.ForSession(_loadedSession));
 
-    internal string SpectatorRaceHeader => _finishedSpectatorFrame?.Header ?? (
+    internal string SpectatorRaceHeader => SpectatorIsPractice ? "PRACTICE" : VisibleFinishedSpectatorFrame?.Header ?? (
         _loadedSession is null
             ? "NO RACE SELECTED"
             : $"{_loadedSession.RoundLabel}  •  RACE {_loadedSession.RaceNumber}  •  " + (_loadedSession.SessionType == SessionType.Race ? $"{_loadedSession.HeatMainDisplay}-MAIN" : $"HEAT {_loadedSession.Heat}"));
 
-    internal string SpectatorRaceSubheader => _finishedSpectatorFrame?.Subheader ??
+    internal string SpectatorRaceSubheader => SpectatorIsPractice ? SpectatorHeader.Detail : VisibleFinishedSpectatorFrame?.Subheader ??
         _loadedSession?.Name ?? "Load a race from Race Control";
 
-    internal string SpectatorEventText => _finishedSpectatorFrame?.Event ?? _activeEvent?.Name ?? "IMRC Race Control";
+    internal string SpectatorEventText => VisibleFinishedSpectatorFrame?.Event ?? _activeEvent?.Name ?? "IMRC Race Control";
     internal bool SpectatorBetweenRaceCountdown => _preRace != null || _betweenRaceCountdown is not null && IsDirectorContext && _settings.AutoAdvanceRaceEnabled;
-    internal string SpectatorMasterClock => SpectatorBetweenRaceCountdown ? RaceDirectorDisplayClock() : _finishedSpectatorFrame?.Clock ?? RaceClockText?.Text ?? "0:00.0";
+    internal string SpectatorMasterClock => SpectatorBetweenRaceCountdown ? RaceDirectorDisplayClock() : VisibleFinishedSpectatorFrame?.Clock ?? RaceClockText?.Text ?? "0:00.0";
     internal bool SpectatorShowsLapProgress => !SpectatorBetweenRaceCountdown && (_loadedSession?.RaceFormat == RaceFormat.Laps || _raceEngine.IsLappedRace);
-    internal string SpectatorRaceState => _finishedSpectatorFrame?.State ?? RaceStateText?.Text ?? "READY";
-    internal string SpectatorFastestText => _finishedSpectatorFrame?.Fastest ?? FastestSessionText?.Text ?? "Fastest: —";
-    internal string SpectatorProjectionText => _finishedSpectatorFrame?.Projection ?? RoundProjectionInfoText?.Text ?? string.Empty;
+    internal string SpectatorRaceState => SpectatorIsPractice ? "PRACTICE" : VisibleFinishedSpectatorFrame?.State ?? RaceStateText?.Text ?? "READY";
+    internal string SpectatorFastestText => VisibleFinishedSpectatorFrame?.Fastest ?? FastestSessionText?.Text ?? "Fastest: —";
+    internal string SpectatorProjectionText => VisibleFinishedSpectatorFrame?.Projection ?? RoundProjectionInfoText?.Text ?? string.Empty;
 }

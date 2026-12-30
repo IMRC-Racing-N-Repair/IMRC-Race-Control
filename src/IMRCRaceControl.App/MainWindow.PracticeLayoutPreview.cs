@@ -5,12 +5,104 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using System.Windows.Media;
 using IMRCRaceControl.Controls;
+using IMRCRaceControl.Core;
+using System.Collections.ObjectModel;
+using System.Text.Json;
 using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
+    // Test the real second-screen window, practice toggle, held result and
+    // updated lineup in the same isolated application used by the UI checks.
+    internal void CheckSpectatorPracticeTransition(SpectatorDashboardWindow screen)
+    {
+        void Assert(bool condition, string message)
+        {
+            if (!condition) throw new InvalidDataException("Spectator practice transition: " + message);
+        }
+        var completedClass = new ClassDefinition { Name = "Finished stock" };
+        var firstClass = new ClassDefinition { Name = "Original next" };
+        var changedClass = new ClassDefinition { Name = "Reordered next" };
+        foreach (var cls in new[] { completedClass, firstClass, changedClass }) Classes.Add(cls);
+        EventSessionDefinition Session(ClassDefinition cls, int order, EventSessionStatus progress) => new()
+        {
+            ClassId = cls.Id, ClassName = cls.Name, Name = cls.Name + " Q1",
+            SessionType = SessionType.Qualifying, Round = 1, Heat = 1,
+            QueueOrder = order, RaceNumber = order, ProgressStatus = progress,
+            Entrants = [new SessionEntrant { CarNumber = 1, DriverId = "practice-check-"+order, DriverName = cls.Name+" driver" }]
+        };
+        var completed = Session(completedClass, 1, EventSessionStatus.Completed);
+        var skipped = Session(completedClass, 2, EventSessionStatus.Skipped);
+        var originalNext = Session(firstClass, 3, EventSessionStatus.Planned);
+        var reordered = Session(changedClass, 4, EventSessionStatus.Planned);
+        var ev = new RaceDayEventDefinition { Name = "Practice display test",
+            ClassIds = [completedClass.Id, firstClass.Id, changedClass.Id],
+            Sessions = [completed, skipped, originalNext, reordered] };
+        Events.Add(ev);
+        _activeEvent = ev;
+        _loadedSession = completed;
+        _spectatorDashboardWindow = screen;
+        MainTabs.SelectedItem = EventTab;
+        try
+        {
+            var snapshot = BuildWebSnapshot();
+            _finishedSpectatorFrame = new(SpectatorRaceHeader, SpectatorRaceSubheader,
+                SpectatorHeaderDetails.ForSession(completed), ev.Name, SessionType.Qualifying,
+                "0:00", "COMPLETE", "", "", "",
+                new ObservableCollection<StandingRow>(Standings),
+                new ObservableCollection<RoundProjectionRow>(RoundProjectionRows), snapshot);
+            screen.RefreshHeader();
+            Assert(screen.RaceHeaderText.Text == completedClass.Name && screen.RaceBoard.Visibility == Visibility.Visible,
+                "completed results remain held before practice");
+            _betweenRaceCountdown = new RaceDirectorCountdown(Environment.TickCount64, 120);
+            PracticeToggleButton_Click(PracticeToggleButton, new RoutedEventArgs());
+            Assert(_practiceActive && _finishedSpectatorFrame is null && _betweenRaceCountdown is null,
+                "starting open practice clears held results and cancels the countdown");
+            Assert(screen.SpectatorPracticeCards.Visibility == Visibility.Visible &&
+                screen.RaceBoard.Visibility == Visibility.Collapsed && screen.RaceHeaderText.Text == "PRACTICE" &&
+                screen.PracticeEmptyText.Visibility == Visibility.Visible,
+                "open practice appears immediately, even without drivers");
+            Assert(MainTabs.SelectedItem == EventTab && QualRoundBuilderPanel.IsEnabled && !RaceTab.IsEnabled,
+                "the director remains on the event page and can edit the lineup");
+            PracticeCards.Add(new PracticeCardViewModel { DriverName = "Practice driver" });
+            RefreshVisiblePracticeCards();
+            originalNext.QueueOrder = 4;
+            reordered.QueueOrder = 3;
+            reordered.Entrants[0].DriverName = "Edited lineup driver";
+            RefreshRaceDayQueue();
+            screen.RefreshHeader();
+            Assert(screen.RaceHeaderText.Text == "PRACTICE" && screen.PracticeEmptyText.Visibility == Visibility.Collapsed,
+                "lineup edits and a practice card do not switch away from practice");
+            using (var web = JsonDocument.Parse(BuildWebSnapshot()))
+                Assert(web.RootElement.GetProperty("practice").GetBoolean() &&
+                    web.RootElement.GetProperty("className").GetString() == "PRACTICE",
+                    "LAN board prioritizes practice");
+            EndPracticeTimingAndShowNextRace();
+            Assert(!_practiceActive && _loadedSession?.Id == reordered.Id && _raceEngine.State == RaceState.Ready &&
+                reordered.ProgressStatus == EventSessionStatus.Loaded && completed.ProgressStatus == EventSessionStatus.Completed &&
+                skipped.ProgressStatus == EventSessionStatus.Skipped,
+                "practice stop prepares the new first pending race without starting it or altering finished results");
+            Assert(screen.RaceBoard.Visibility == Visibility.Visible &&
+                screen.SpectatorPracticeCards.Visibility == Visibility.Collapsed && screen.RaceHeaderText.Text == changedClass.Name &&
+                Standings.Any(row => row.DriverName == "Edited lineup driver") && MainTabs.SelectedItem == EventTab,
+                "second screen immediately shows edited lineup while director stays on event page");
+            using (var web = JsonDocument.Parse(BuildWebSnapshot()))
+                Assert(!web.RootElement.GetProperty("practice").GetBoolean() &&
+                    web.RootElement.GetProperty("className").GetString() == changedClass.Name,
+                    "LAN board follows stop transition");
+        }
+        finally
+        {
+            _practiceTimer.Stop();
+            _practiceActive = false;
+            PracticeCards.Clear();
+            RefreshVisiblePracticeCards();
+            _spectatorDashboardWindow = null;
+        }
+    }
+
     private void CheckPracticeCardLayout(string output)
     {
         var originalColumns = _settings.PracticeCardsPerRow;

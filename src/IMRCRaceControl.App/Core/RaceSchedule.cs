@@ -39,6 +39,11 @@ public static class RaceSchedule
         ?? sessions.FirstOrDefault(s => s.ProgressStatus == EventSessionStatus.Planned)
         ?? sessions.FirstOrDefault(s => s.ProgressStatus != EventSessionStatus.Skipped);
 
+    // Open practice ends on the current physical lineup, not the old selection.
+    public static EventSessionDefinition? NextAfterPractice(IEnumerable<EventSessionDefinition> sessions) =>
+        sessions.Where(s => s.ProgressStatus is EventSessionStatus.Planned or EventSessionStatus.Loaded)
+            .OrderBy(s => s.QueueOrder > 0 ? s.QueueOrder : int.MaxValue).FirstOrDefault();
+
     public static void AssignRaceNumbers(IEnumerable<EventSessionDefinition> sessions)
     {
         // A class/heat slot has one number across qualifying rounds. Each class/main

@@ -30,6 +30,17 @@ public static class RaceScheduleChecks
         Eq(queues,string.Join(',',ev.Sessions.Select(s=>s.QueueOrder)),"Numbering never changes event running order");
         Eq("Q1,Q2,M1,M2",string.Join(',',RaceSchedule.AvailableRounds(ev.Sessions).Select(r=>r.Label)),"Only created rounds appear in selector");
         Eq(0,RaceSchedule.AvailableRounds([]).Count,"Empty event has no rounds");
+        var done = Qual("a",1,1,1); done.ProgressStatus = EventSessionStatus.Completed;
+        var omitted = Qual("a",1,2,2); omitted.ProgressStatus = EventSessionStatus.Skipped;
+        var firstPending = Qual("b",1,1,3);
+        var alreadyLoaded = Qual("a",1,3,4); alreadyLoaded.ProgressStatus = EventSessionStatus.Loaded;
+        Eq(firstPending, RaceSchedule.NextAfterPractice([alreadyLoaded, omitted, done, firstPending]),
+            "Practice stop uses earliest unfinished lineup, not the old loaded race");
+        alreadyLoaded.QueueOrder = 3; firstPending.QueueOrder = 4;
+        Eq(alreadyLoaded, RaceSchedule.NextAfterPractice([firstPending, alreadyLoaded, done, omitted]),
+            "Practice stop honors reorder during practice and includes loaded races");
+        Eq<EventSessionDefinition?>(null, RaceSchedule.NextAfterPractice([done, omitted]), "Practice stop never reloads a finished or skipped race");
+        Eq<EventSessionDefinition?>(null, RaceSchedule.NextAfterPractice([]), "Practice with no race queue ends safely");
         Eq(3,RaceSchedule.InRound(ev.Sessions,new(SessionType.Qualifying,2)).Count,"Q2 filters only its races");
         Eq(2,RaceSchedule.InRound(ev.Sessions,new(SessionType.Race,2)).Count,"M2 uses main leg, not qualifying round field");
         Eq(m2b,RaceSchedule.InRound(ev.Sessions,new(SessionType.Race,2)).First(),"M2 keeps existing queue order");

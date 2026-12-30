@@ -47,7 +47,7 @@ public partial class SpectatorDashboardWindow : Window
     private void PopoutZoomSliderOut_Click(object sender, RoutedEventArgs e) => PopoutZoomSlider.Value -= 5;
     private void PopoutZoomSliderIn_Click(object sender, RoutedEventArgs e) => PopoutZoomSlider.Value += 5;
 
-    private void RefreshHeader()
+    internal void RefreshHeader()
     {
         SpectatorStandingsGrid.ItemsSource = _raceControl.SpectatorStandings;
         SpectatorProjectionGrid.ItemsSource = _raceControl.SpectatorRoundPositions;
