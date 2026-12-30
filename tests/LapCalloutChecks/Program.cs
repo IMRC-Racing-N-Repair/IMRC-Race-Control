@@ -1042,6 +1042,7 @@ checks += await RaceScheduleChecks.Run(args.Contains("--isolated-database"));
 checks += DashboardWorkflowChecks.Run();
 checks += await DecoderChecks.Run();
 checks += await TrackmateChecks.Run();
+checks += AmbRcStartupChecks.Run();
 checks += NextRaceChecks.Run();
 checks += await V140Checks.Run(args.Contains("--isolated-database"));
 checks += await V141Checks.Run();

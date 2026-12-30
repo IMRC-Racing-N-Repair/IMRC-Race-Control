@@ -33,3 +33,11 @@ Connection is confirmed after the first OpenStint message; no initial data after
 - NetMQ subscriber documentation: https://netmq.readthedocs.io/en/latest/pub-sub/ . Dependency pinned to 4.0.4.3.
 
 Tests use independent documented I-Lap/OpenStint vectors and a local ZeroMQ publisher. Physical hardware is not certified by those tests.
+
+## AMB / MyLaps RC2 (COM) — 0.17.31 draft
+
+The legacy RC2 can boot in AMB20 stopped mode. Select **AMB / MyLaps RC2 (COM)**, select its Windows COM port, and connect with the default 9600 baud, 8-N-1, no flow control (baud is independently remembered). This is an opt-in serial profile, including USB-to-RS232 adapters or a driver exposing a COM port. Native AMBUSB devices that expose no COM port require a separate vendor USB interface; this profile does not install or implement it.
+
+On connection/reconnection the profile listens for valid enhanced/P3 timing first (up to 6.5 seconds). If silent, it probes for the decoder's own numeric identification, retries the probe once if unanswered, and only after a valid response sends the addressed full-ID mode selection and clock-start commands. Starting an inactive decoder can reset its legacy clock; no reset or startup command is sent when a valid timing stream is already detected. No memory erase, arbitrary ID, other decoder startup, or periodic polling is added. The existing parser and traffic logging receive all bytes; the explicit RC2 profile suppresses short legacy AMB20 identities so they cannot become incorrect laps while switching modes. Generic USB continues to support AMB20. The serial startup runs off the UI thread. If the clock-start response is silent, the status explicitly reports that timing traffic is not yet confirmed. OPEN LOGS contains the exact sent commands and outcome.
+
+Protocol evidence: AMBrc2 manual, Appendix B (initial stopped legacy mode), https://www.transponderservices.com/docs/AMBrc2_manual.pdf ; Flip Side Racing, https://github.com/scattyv/FlipSide-Racing/blob/master/Classes/SerialLapCounters.rbbas (selfOpen, ReadAMBrcData, resetTimer); independent status/passing vectors, https://habr.com/ru/articles/196514/ . These are protocol facts, not copied application code. The serial driver and physical cold-start procedure require real RC2 testing.

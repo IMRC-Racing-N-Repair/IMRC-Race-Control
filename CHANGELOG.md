@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.31
+- Add an explicit AMB / MyLaps RC2 COM-port startup profile with device identification, full-ID mode selection and clock start for a silent decoder. Preserve an already active timing stream, log startup results, and leave other connection modes unchanged. Physical RC2 cold-start verification is pending.
 - Show open practice immediately on the second-screen and LAN spectator boards even when completed results are held or the race director is editing the lineup.
 - Cancel between-race/pre-race countdowns when open practice starts. When it ends, prepare the first unfinished race from the current lineup without starting it or taking the director away from event setup.
 

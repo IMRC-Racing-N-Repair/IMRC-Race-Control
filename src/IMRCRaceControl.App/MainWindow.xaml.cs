@@ -212,7 +212,7 @@ public partial class MainWindow : Window
         if (mode.StartsWith("Simulator", StringComparison.OrdinalIgnoreCase)) return;
         var serial = mode.StartsWith("USB", StringComparison.OrdinalIgnoreCase) ||
                      mode.StartsWith("I-Lap", StringComparison.OrdinalIgnoreCase) ||
-                     mode.StartsWith("Trackmate", StringComparison.OrdinalIgnoreCase);
+                     mode.StartsWith("Trackmate", StringComparison.OrdinalIgnoreCase) || AmbRcStartup.IsProfile(mode);
         if (serial && string.IsNullOrWhiteSpace(_settings.LastComPort)) return;
         try
         {
@@ -266,7 +266,8 @@ public partial class MainWindow : Window
         OpenStintPortText.Text = _settings.OpenStintPort.ToString();
         SelectComboByText(ConnectionTypeCombo, _settings.LastConnectionType);
         BaudCombo.Text = (TrackmateProtocol.IsProfile(SelectedText(ConnectionTypeCombo))
-            ? PreferredTrackmateBaudRate() : _settings.LastBaudRate).ToString();
+            ? PreferredTrackmateBaudRate() : AmbRcStartup.IsProfile(SelectedText(ConnectionTypeCombo))
+                ? _settings.LastAmbRcBaudRate ?? AmbRcStartup.BaudRate : _settings.LastBaudRate).ToString();
         SelectComboByText(DataBitsCombo, _settings.LastDataBits);
         SelectComboByText(ParityCombo, _settings.LastParity);
         SelectComboByText(StopBitsCombo, _settings.LastStopBits);
@@ -343,6 +344,8 @@ public partial class MainWindow : Window
             {
                 if (TrackmateProtocol.IsProfile(_settings.LastConnectionType))
                     _settings.LastTrackmateBaudRate = baud;
+                else if (AmbRcStartup.IsProfile(_settings.LastConnectionType))
+                    _settings.LastAmbRcBaudRate = baud;
                 else if (_settings.LastConnectionType.StartsWith("USB", StringComparison.OrdinalIgnoreCase) ||
                          _settings.LastConnectionType.StartsWith("I-Lap", StringComparison.OrdinalIgnoreCase))
                     _settings.LastBaudRate = baud;
@@ -2889,20 +2892,27 @@ public partial class MainWindow : Window
 
         var wasTrackmate = e.RemovedItems.OfType<ComboBoxItem>()
             .Any(item => TrackmateProtocol.IsProfile(item.Content?.ToString() ?? string.Empty));
-        if (wasTrackmate && int.TryParse(EditableComboText(BaudCombo), out var previousBaud) && previousBaud > 0)
-            _settings.LastTrackmateBaudRate = previousBaud;
+        var wasAmbRc = e.RemovedItems.OfType<ComboBoxItem>()
+            .Any(item => AmbRcStartup.IsProfile(item.Content?.ToString() ?? string.Empty));
+        if (int.TryParse(EditableComboText(BaudCombo), out var previousBaud) && previousBaud > 0)
+        {
+            if (wasTrackmate) _settings.LastTrackmateBaudRate = previousBaud;
+            if (wasAmbRc) _settings.LastAmbRcBaudRate = previousBaud;
+        }
 
         var mode = SelectedText(ConnectionTypeCombo);
         var isTrackmate = TrackmateProtocol.IsProfile(mode);
-        if (isTrackmate || mode.StartsWith("I-Lap", StringComparison.Ordinal))
+        var isAmbRc = AmbRcStartup.IsProfile(mode);
+        if (isTrackmate || isAmbRc || mode.StartsWith("I-Lap", StringComparison.Ordinal))
         {
-            BaudCombo.Text = isTrackmate ? PreferredTrackmateBaudRate().ToString() : "9600";
+            BaudCombo.Text = isTrackmate ? PreferredTrackmateBaudRate().ToString() :
+                isAmbRc ? (_settings.LastAmbRcBaudRate ?? AmbRcStartup.BaudRate).ToString() : "9600";
             SelectComboByText(DataBitsCombo, "8");
             SelectComboByText(ParityCombo, "None");
             SelectComboByText(StopBitsCombo, "1");
             SelectComboByText(HandshakeCombo, "None");
         }
-        else if (wasTrackmate)
+        else if (wasTrackmate || wasAmbRc)
         {
             BaudCombo.Text = _settings.LastBaudRate.ToString();
         }
@@ -2914,7 +2924,7 @@ public partial class MainWindow : Window
         if (SerialGroup is null || LanGroup is null)
             return;
         var mode = SelectedText(ConnectionTypeCombo);
-        SerialGroup.Visibility = (mode.StartsWith("USB", StringComparison.OrdinalIgnoreCase) || mode.StartsWith("I-Lap", StringComparison.Ordinal) || mode.StartsWith("Trackmate", StringComparison.Ordinal)) ? Visibility.Visible : Visibility.Collapsed;
+        SerialGroup.Visibility = (mode.StartsWith("USB", StringComparison.OrdinalIgnoreCase) || mode.StartsWith("I-Lap", StringComparison.Ordinal) || mode.StartsWith("Trackmate", StringComparison.Ordinal) || AmbRcStartup.IsProfile(mode)) ? Visibility.Visible : Visibility.Collapsed;
         OpenStintGroup.Visibility = mode.StartsWith("OpenStint", StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
         LanGroup.Visibility = mode.StartsWith("LAN", StringComparison.OrdinalIgnoreCase) ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -2961,7 +2971,7 @@ public partial class MainWindow : Window
     private Func<IByteTransport> BuildTransportFactory()
     {
         var mode = SelectedText(ConnectionTypeCombo);
-        if (mode.StartsWith("USB", StringComparison.OrdinalIgnoreCase) || mode.StartsWith("I-Lap", StringComparison.Ordinal) || mode.StartsWith("Trackmate", StringComparison.Ordinal))
+        if (mode.StartsWith("USB", StringComparison.OrdinalIgnoreCase) || mode.StartsWith("I-Lap", StringComparison.Ordinal) || mode.StartsWith("Trackmate", StringComparison.Ordinal) || AmbRcStartup.IsProfile(mode))
         {
             var portName = PortCombo.SelectedItem?.ToString();
             if (string.IsNullOrWhiteSpace(portName))
@@ -2973,7 +2983,7 @@ public partial class MainWindow : Window
             var parity = Enum.Parse<Parity>(SelectedText(ParityCombo), true);
             var stopBits = ParseStopBits(SelectedText(StopBitsCombo));
             var handshake = Enum.Parse<Handshake>(SelectedText(HandshakeCombo), true);
-            return () => new SerialUsbTransport(portName, baud, dataBits, parity, stopBits, handshake, mode.StartsWith("I-Lap", StringComparison.Ordinal), mode.StartsWith("Trackmate", StringComparison.Ordinal));
+            return () => new SerialUsbTransport(portName, baud, dataBits, parity, stopBits, handshake, mode.StartsWith("I-Lap", StringComparison.Ordinal), mode.StartsWith("Trackmate", StringComparison.Ordinal), AmbRcStartup.IsProfile(mode));
         }
 
         if (mode.StartsWith("LAN", StringComparison.OrdinalIgnoreCase))

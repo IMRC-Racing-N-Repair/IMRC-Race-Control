@@ -4,7 +4,7 @@ using System.Text;
 namespace IMRCRaceControl.Core;
 
 /// <summary>Passive protocol recognition on the selected transport. Never treats arbitrary digits as IDs.</summary>
-public sealed class AutomaticDecoder(bool trackmateMode = false)
+public sealed class AutomaticDecoder(bool trackmateMode = false, bool allowAmb20 = true)
 {
     private readonly P3StreamDecoder _p3 = new();
     private readonly StringBuilder _line = new();
@@ -109,6 +109,8 @@ public sealed class AutomaticDecoder(bool trackmateMode = false)
                 (int)Math.Min(strength, int.MaxValue), "AMB enhanced", passings, notes, now);
             return;
         }
+        // An explicit RC2 session requires full IDs; do not score legacy truncated IDs.
+        if (!allowAmb20) return;
         if (line == "@00000001") { Protocol = "AMB20"; _amb20Epoch++; _anchors.Remove("AMB20:0"); notes.Add("AMB20 initialization"); return; }
         if (line.Length != 11 || line[0] != '@' || !line.AsSpan(1).ToArray().All(char.IsAsciiDigit)) return;
         var id = uint.Parse(line.AsSpan(1, 2), CultureInfo.InvariantCulture);
