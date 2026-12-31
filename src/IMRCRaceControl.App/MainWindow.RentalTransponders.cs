@@ -8,7 +8,7 @@ public partial class MainWindow
     private void RefreshRentalContext()
     {
         _settings.Events = Events.ToList(); _settings.Drivers = Drivers.ToList(); _settings.Classes = Classes.ToList();
-        RentalView.Configure(_settings, DetectedTransponders, Events, ExecuteRentalChangeAsync, _activeEvent?.Id);
+        RentalView.Configure(_settings, DetectedTransponders, Events, ExecuteRentalChangeAsync, _activeEvent?.Id, _practiceTransponderDates.Values);
     }
     private async Task ExecuteRentalChangeAsync(Action mutation, bool changesAssignments)
     {

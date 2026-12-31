@@ -41,6 +41,7 @@ public sealed class EventRegistrationView : UserControl
     private RaceDayEventDefinition? _event;
     private List<DriverProfile> _profiles=[]; private List<ClassDefinition> _definitions=[]; private List<DriverClassAssignment> _defaults=[];
     private List<RaceDayEventDefinition> _events=[];
+    private IEnumerable<TransponderPracticeUse> _practiceUses=[];
     private List<string> _allDriverTransponders=[];
     private Func<string,string,string,bool,string,Task>? _save;
     private bool _refreshing, _changingTileState;
@@ -241,10 +242,11 @@ public sealed class EventRegistrationView : UserControl
 
     public void Configure(RaceDayEventDefinition? ev,IEnumerable<DriverProfile> drivers,IEnumerable<ClassDefinition> classes,IEnumerable<DriverClassAssignment> defaults,
         Func<string,string,string,bool,string,Task> save,Action newDriver,Action? addClass = null,
-        IEnumerable<RaceDayEventDefinition>? events = null, Action<string>? editDriver = null)
+        IEnumerable<RaceDayEventDefinition>? events = null, Action<string>? editDriver = null, IEnumerable<TransponderPracticeUse>? practiceUses = null)
     {
         _event=ev;_profiles=drivers.ToList();_definitions=classes.ToList();_defaults=defaults.ToList();_save=save;
         _events=(events ?? (ev is null ? [] : [ev])).ToList();
+        _practiceUses=practiceUses ?? [];
         _newDriver.Command=null;
         NewDriver=newDriver;
         AddClass=addClass;
@@ -443,6 +445,7 @@ public sealed class EventRegistrationView : UserControl
     private void PopulateTransponderMenu(ContextMenu menu, ClassTile tile, string eventId, string driver, string cls)
     {
         menu.Items.Clear();
+        var dates=EventRegistration.TransponderUsageDates(_events,driver,_practiceUses);
         var classOptions=EventRegistration.MergeTransponderChoices(tile.Choices.Concat(EventRegistration.TransponderTags(tile.Number.Text)));
         var otherOptions=_allDriverTransponders.Where(t=>!classOptions.Contains(t,StringComparer.OrdinalIgnoreCase)).ToList();
         var editable=_event?.Id==eventId && _event.Status==EventStatus.Active && (_drivers.SelectedItem as DriverRow)?.Id==driver;
@@ -450,7 +453,8 @@ public sealed class EventRegistrationView : UserControl
         void AddHeading(string text) => menu.Items.Add(new MenuItem { Header=Localization.UiLanguage.T(text),IsEnabled=false,FontWeight=FontWeights.Bold });
         void AddOption(string tag)
         {
-            var item=new MenuItem { Header=tag,IsCheckable=true,IsChecked=string.Equals(tag,tile.Number.Text.Trim(),StringComparison.OrdinalIgnoreCase),IsEnabled=editable };
+            var date=dates.GetValueOrDefault(tag) ?? new TransponderUsageDate(null,null);
+            var item=new MenuItem { Header=$"{tag}   ·   {date.Detail}",Tag=tag,IsCheckable=true,IsChecked=string.Equals(tag,tile.Number.Text.Trim(),StringComparison.OrdinalIgnoreCase),IsEnabled=editable };
             item.Click+=async(_,_) =>
             {
                 if(_event?.Id!=eventId || _event.Status!=EventStatus.Active || (_drivers.SelectedItem as DriverRow)?.Id!=driver) return;
@@ -630,16 +634,18 @@ public sealed class EventRegistrationView : UserControl
         var menu=ready.Border.ContextMenu;
         view.PopulateTransponderMenu(menu,ready,ev.Id,driver.Id,"stock");
         var numericItems=menu.Items.OfType<MenuItem>().Where(m=>m.IsCheckable).ToList();
-        if(!numericItems.Select(m=>(string)m.Header).SequenceEqual(new[]{"1000001","1000002","6001201"}) || !numericItems[0].IsChecked ||
+        if(!numericItems.Select(m=>(string)m.Tag).SequenceEqual(new[]{"1000001","1000002","6001201"}) || !numericItems[0].IsChecked ||
             ev.DriverAssignments[0].TransponderId!="1000001;1000002")
             throw new InvalidOperationException("Right-click must expose class tags first and then other driver tags without changing routing.");
+        if(!((string)numericItems[0].Header).Contains("Last registered") || !((string)numericItems[0].Header).StartsWith("1000001"))
+            throw new InvalidOperationException("Transponder date must be visible beside the tag without changing its value.");
         numericItems[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         if(ready.Number.Text!="1000002" || ready.TxStar.Visibility!=Visibility.Visible ||
             ev.DriverAssignments[0].TransponderId!="1000002" ||
             !ev.DriverAssignments[0].TransponderHistory.Contains("1000001"))
             throw new InvalidOperationException("Selecting an alternative must update the active number, retain the old one, and never store the star.");
         view.PopulateTransponderMenu(menu,ready,ev.Id,driver.Id,"stock");
-        if((string)menu.Items.OfType<MenuItem>().First(m=>m.IsCheckable).Header!="1000002")
+        if((string)menu.Items.OfType<MenuItem>().First(m=>m.IsCheckable).Tag!="1000002")
             throw new InvalidOperationException("The selected tag must become the most recent class option.");
         var stockColor=((SolidColorBrush)ready.Border.BorderBrush).Color;
         view._addClass.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -650,7 +656,7 @@ public sealed class EventRegistrationView : UserControl
         if(novice.Number.Text!="" || novice.TxStar.Visibility!=Visibility.Collapsed)
             throw new InvalidOperationException("Unassigned classes must not guess a tag from another class.");
         view.PopulateTransponderMenu(novice.Border.ContextMenu,novice,ev.Id,driver.Id,"novice");
-        var crossClass=novice.Border.ContextMenu.Items.OfType<MenuItem>().Single(m=>m.IsCheckable && (string)m.Header=="6001201");
+        var crossClass=novice.Border.ContextMenu.Items.OfType<MenuItem>().Single(m=>m.IsCheckable && (string)m.Tag=="6001201");
         crossClass.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         if(novice.Number.Text!="6001201" || novice.Check.IsChecked==true ||
             ev.DriverAssignments.Any(a=>a.DriverId==driver.Id && a.ClassId=="novice"))

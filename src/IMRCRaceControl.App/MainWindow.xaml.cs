@@ -808,6 +808,7 @@ public partial class MainWindow : Window
 
         _ratingResult = ratingResult ?? DriverRatingCalculator.Calculate(Events, Drivers, _settings.DriverRatingSettings, _settings.DriverRatingReviews);
         var ratings = _ratingResult.Standings.Where(row => row.DriverId == _editingDriver.Id).ToDictionary(row => row.ClassId);
+        var dates = EventRegistration.TransponderUsageDates(Events,_editingDriver.Id,_practiceTransponderDates.Values);
         var rows = _driverAssignments
             .Where(a => a.DriverId == _editingDriver.Id)
             .Select(a =>
@@ -824,6 +825,7 @@ public partial class MainWindow : Window
                     ClassId = cls.Id,
                     ClassName = cls.Name,
                     TransponderId = a.TransponderId,
+                    LastUsedDisplay = EventRegistration.TransponderDatesDisplay(a.TransponderId,dates),
                     RatingDisplay = ratings.GetValueOrDefault(cls.Id)?.RatingDisplay ?? "1500",
                     SofDisplay = ratings.TryGetValue(cls.Id, out var rating) ? rating.LastStrengthOfField.ToString("0") : "—",
                     SafetyDisplay = ratings.GetValueOrDefault(cls.Id)?.SafetyDisplay ?? "3.00",

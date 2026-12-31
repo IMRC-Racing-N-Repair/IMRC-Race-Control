@@ -17,12 +17,16 @@ public partial class RentalTransponderView : UserControl
     private string? _dragNumber;
     private bool _refreshing;
     private const string DragFormat = "IMRC.RentalTransponderNumber";
-    private sealed record RentalRow(string Id, string Number, string Nickname, string LabelHex);
-    public RentalTransponderView() { InitializeComponent(); }
+    private IEnumerable<RaceDayEventDefinition> _usageEvents = [];
+    private IEnumerable<TransponderPracticeUse> _practiceUses = [];
+    private sealed record RentalRow(string Id, string Number, string Nickname, string LabelHex, string LastUsedDisplay);
+    public RentalTransponderView() { InitializeComponent(); IsVisibleChanged += (_,_) => { if(IsVisible) Refresh(); }; }
     public void Configure(AppSettings settings, ObservableCollection<DetectedTransponder> decoded, IEnumerable<RaceDayEventDefinition> events,
-        Func<Action, bool, Task> commit, string? activeEventId)
+        Func<Action, bool, Task> commit, string? activeEventId, IEnumerable<TransponderPracticeUse>? practiceUses = null)
     {
         _settings = settings; _commit = commit;
+        _usageEvents=events;
+        _practiceUses=practiceUses ?? [];
         DecoderGrid.ItemsSource = decoded;
         Refresh();
     }
@@ -34,7 +38,8 @@ public partial class RentalTransponderView : UserControl
         _refreshing = true;
         try
         {
-            InventoryGrid.ItemsSource = _settings.RentalTransponders.Inventory.Select(r => new RentalRow(r.Id, r.Number, r.Nickname, r.LabelHex)).ToList();
+            var usageDates=EventRegistration.TransponderUsageDates(_usageEvents,practice:_practiceUses);
+            InventoryGrid.ItemsSource = _settings.RentalTransponders.Inventory.Select(r => new RentalRow(r.Id, r.Number, r.Nickname, r.LabelHex, EventRegistration.TransponderDatesDisplay(r.Number,usageDates))).ToList();
             InventoryGrid.SelectedItem = ((IEnumerable<RentalRow>)InventoryGrid.ItemsSource).FirstOrDefault(x => x.Id == selectedId);
         }
         finally { _refreshing = false; }

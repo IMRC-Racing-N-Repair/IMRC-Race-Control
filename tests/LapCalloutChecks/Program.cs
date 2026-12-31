@@ -154,6 +154,24 @@ var txChoices = EventRegistration.RecentTransponders("tx-driver",[txOlder,txRece
      new(){DriverId="tx-driver",ClassId="tx-c",TransponderId="5555555"}],out var txAll);
 Equal("2222222,1111111,4444444",string.Join(",",txChoices["tx-a"]),"Class choices ordered by most recent use with no duplicates");
 Equal("3333333,2222222,1111111,4444444,5555555",string.Join(",",txAll),"Driver-wide choices include other classes and omit unrelated or planned race tags");
+// A saved race result or positive-lap practice stint dates the exact tag;
+// copied registrations, undated alternatives, multi-tag entrants and other drivers do not.
+txOlder.Sessions.Add(new(){ClassId="tx-a",ProgressStatus=EventSessionStatus.Completed,
+    Entrants=[new(){DriverId="tx-driver",CarNumber=1,TransponderId="1111111"}],
+    Results=[new(){CarNumber=1,Laps=3}]});
+txRecent.Sessions.Add(new(){ClassId="tx-a",ProgressStatus=EventSessionStatus.Completed,
+    Entrants=[new(){DriverId="tx-driver",CarNumber=2,TransponderId="0222222;7777777"}],
+    Results=[new(){CarNumber=2,Laps=5}]});
+var usageDates=EventRegistration.TransponderUsageDates([txRecent,txOlder],"tx-driver",
+    [new("tx-driver","1111111",new DateTime(2026,1,10)),new("other-driver","1111111",new DateTime(2026,1,11))]);
+Equal("01/10/2026",usageDates["1111111"].Display,"Latest confirmed practice wins over earlier race date");
+Equal("Reg. 01/09/2026",usageDates["2222222"].Display,"Registration without a recorded lap is distinguished");
+Equal("Reg. 01/09/2026",usageDates["0222222"].Display,"Ambiguous multi-tag race does not invent use dates");
+Equal(false,usageDates.ContainsKey("8888888") || usageDates.ContainsKey("9999999"),"Planned races and unrelated drivers excluded");
+Equal("—",EventRegistration.TransponderDatesDisplay("5555555",usageDates),"Undated alternatives have no invented date");
+Equal("01/10/2026",EventRegistration.TransponderDatesDisplay("2222222;1111111",usageDates),"Multi-tag grid displays latest confirmed use");
+var raceDates=EventRegistration.TransponderUsageDates([txRecent,txOlder],"tx-driver");
+Equal("01/02/2026",raceDates["1111111"].Display,"Actual completed race date is not overwritten by copied history");
 var txEntry=new EventDriverAssignment { TransponderId="2222222;1111111" };
 EventRegistration.SetTransponder(txEntry,"3333333");
 Equal("3333333",txEntry.TransponderId,"Explicit transponder choice sets only the selected routing tag");
@@ -864,6 +882,8 @@ if (args.Contains("--isolated-database"))
     Equal(originalStint, savedPractice.StintId, "Assigned practice stint is saved under the selected driver");
     var savedPracticeLaps = await practiceHistory.LoadLapsAsync(savedPractice.StintId);
     Equal(2, savedPracticeLaps.Count, "History includes laps recorded before and after assignment");
+    var practiceUsage = (await practiceHistory.LoadTransponderUsageDatesAsync()).Single(x=>x.DriverId==practiceDriver.Id && x.TransponderId=="987654");
+    Equal(new DateTime(2026,11,9),practiceUsage.Date,"SQLite practice date is loaded without reading lap details");
 }
 // Separate dashboard switches and selected voice survive upgrade and save/reload.
 var preferences = new AppSettings { LapAnnouncementsEnabled = true };

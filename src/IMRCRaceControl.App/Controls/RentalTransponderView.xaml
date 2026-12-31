@@ -10,9 +10,10 @@
     <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="{loc:Tr Text=Custom%20nickname%20override%20%28optional%29}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4"/><TextBox x:Name="NicknameInput" ToolTip="Leave blank to use your saved rental naming preferences"/></StackPanel>
     <Button Grid.Column="2" Content="Add rental" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="AddClicked" VerticalAlignment="Bottom"/>
    </Grid>
-   <DataGrid x:Name="InventoryGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" MouseDoubleClick="EditNicknameClicked" SelectionChanged="RentalSelected" AllowDrop="True" DragOver="NumberDragOver" Drop="NumberDropped" EnableRowVirtualization="True" EnableColumnVirtualization="True">
+   <DataGrid x:Name="InventoryGrid" ToolTip="Last used is the latest recorded race or practice; Reg. means registration only." Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" MouseDoubleClick="EditNicknameClicked" SelectionChanged="RentalSelected" AllowDrop="True" DragOver="NumberDragOver" Drop="NumberDropped" EnableRowVirtualization="True" EnableColumnVirtualization="True">
     <DataGrid.Columns>
      <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="125"/>
+     <DataGridTextColumn Header="Last used" Binding="{Binding LastUsedDisplay}" Width="112"/>
      <DataGridTemplateColumn Header="Nickname" Width="*" MinWidth="140"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Background="{Binding LabelHex}" BorderBrush="#9AA4B1" BorderThickness="1" Width="7" Margin="2,2,8,2"/><TextBlock Text="{Binding Nickname}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" VerticalAlignment="Center" FontWeight="SemiBold"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
     </DataGrid.Columns>
    </DataGrid>

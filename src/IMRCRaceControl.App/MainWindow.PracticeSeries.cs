@@ -12,6 +12,14 @@ namespace IMRCRaceControl;
 public partial class MainWindow
 {
     private readonly PracticeHistoryService _practiceHistoryService = new();
+    private readonly Dictionary<(string Driver,string Tag),TransponderPracticeUse> _practiceTransponderDates = new();
+
+    private void RememberPracticeTransponder(TransponderPracticeUse use)
+    {
+        var key=(use.DriverId,use.TransponderId);
+        if(!_practiceTransponderDates.TryGetValue(key,out var old) || use.Date>old.Date)
+            _practiceTransponderDates[key]=use;
+    }
     private readonly DispatcherTimer _practiceTimer = new(DispatcherPriority.Background)
     {
         Interval = TimeSpan.FromMilliseconds(500)
@@ -41,6 +49,9 @@ public partial class MainWindow
         try
         {
             await _practiceHistoryService.InitializeAsync();
+            foreach(var use in await Task.Run(_practiceHistoryService.LoadTransponderUsageDatesAsync))
+                RememberPracticeTransponder(use);
+            RefreshRentalContext();
         }
         catch (Exception ex)
         {
@@ -303,6 +314,12 @@ public partial class MainWindow
         try
         {
             await _practiceHistoryService.SaveStintAsync(card, endedAt);
+            if(card.LapCount>0 && !string.IsNullOrWhiteSpace(card.TransponderId))
+            {
+                var date=DateTime.TryParseExact(card.PracticeDate,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var practiceDate)
+                    ? practiceDate : card.StartedAt.Date;
+                RememberPracticeTransponder(new(card.DriverId,card.TransponderId,date));
+            }
         }
         catch (Exception ex)
         {

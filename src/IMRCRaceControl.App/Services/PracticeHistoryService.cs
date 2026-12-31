@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 using IMRCRaceControl.Models;
+using IMRCRaceControl.Core;
+using System.Globalization;
 
 namespace IMRCRaceControl.Services;
 
@@ -72,6 +74,27 @@ public sealed class PracticeHistoryService
                 ON PracticeLaps(StintId, LapNumber);
             """;
         await schema.ExecuteNonQueryAsync();
+    }
+
+    // Read only one aggregate per driver/tag, without loading historical lap lists.
+    public async Task<List<TransponderPracticeUse>> LoadTransponderUsageDatesAsync()
+    {
+        await using var connection = new SqliteConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT s.DriverId, s.TransponderId,
+                   MAX(COALESCE(NULLIF(t.PracticeDate,''),substr(s.StartedAt,1,10)))
+            FROM PracticeStints s LEFT JOIN PracticeStintTracks t ON t.StintId=s.StintId
+            WHERE s.LapCount>0 AND s.TransponderId<>''
+            GROUP BY s.DriverId,s.TransponderId;
+            """;
+        var results = new List<TransponderPracticeUse>();
+        await using var reader=await command.ExecuteReaderAsync();
+        while(await reader.ReadAsync())
+            if(!reader.IsDBNull(2) && DateTime.TryParseExact(reader.GetString(2),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))
+                results.Add(new(reader.GetString(0),reader.GetString(1),date));
+        return results;
     }
 
     public async Task SaveStintAsync(PracticeCardViewModel card, DateTimeOffset endedAt)

@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.33
+- Show the last recorded race/practice date beside saved transponder choices and in driver assignments and rental inventory. Registration-only dates are identified separately; the number and multi-tag star remain unchanged.
 - LAN database pilot: auto-detect the paired Host on the local IPv4 network, with manual IP fallback, encrypted pairing and per-record change exchange. Database indicator shows local, connected, transferring or readable error status. Conflicts retain both copies instead of silently overwriting.
 - Up to five configured physical track tabs, stable track UUIDs, separate class rules and local website registration settings. Existing imported venues remain available for historical records.
 - LAN race engines remain local; synchronized saved roster, class, assignment, event and series records are exchanged outside the timing thread. Incoming model updates wait for an idle point. Practice-history replication and public website complex grouping require further integration and testing. Use this as a testing draft only.

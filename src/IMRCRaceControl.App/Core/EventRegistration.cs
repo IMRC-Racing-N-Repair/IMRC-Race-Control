@@ -2,8 +2,72 @@ using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Core;
 public sealed record EventRegistrationSummary(int Drivers, int Entries, int MissingTransponders, int ScheduledRaces);
 
+public sealed record TransponderPracticeUse(string DriverId, string TransponderId, DateTime Date);
+public sealed record TransponderUsageDate(DateTime? Used, DateTime? Registered)
+{
+    // A registration (especially a copied event or a multi-tag entrant) is not proof of a lap.
+    public string Display => Used is DateTime used ? used.ToString("MM/dd/yyyy",System.Globalization.CultureInfo.InvariantCulture)
+        : Registered is DateTime registered ? "Reg. " + registered.ToString("MM/dd/yyyy",System.Globalization.CultureInfo.InvariantCulture) : "—";
+    public string Detail => Used is DateTime used ? "Last used " + used.ToString("MM/dd/yyyy",System.Globalization.CultureInfo.InvariantCulture)
+        : Registered is DateTime registered ? "Last registered " + registered.ToString("MM/dd/yyyy",System.Globalization.CultureInfo.InvariantCulture) : "No recorded use date";
+}
+
 public static class EventRegistration
 {
+    // Use race summaries (not every lap) and compact practice history. Never assign a
+    // date to an undated alternative simply because it was retained in tag history.
+    public static Dictionary<string,TransponderUsageDate> TransponderUsageDates(
+        IEnumerable<RaceDayEventDefinition> events, string? driverId = null,
+        IEnumerable<TransponderPracticeUse>? practice = null)
+    {
+        var dates = new Dictionary<string,TransponderUsageDate>(StringComparer.OrdinalIgnoreCase);
+        bool Matches(string id) => driverId is null || string.Equals(id,driverId,StringComparison.OrdinalIgnoreCase);
+        static DateTime? Newer(DateTime? old, DateTime date) => old is null || date > old.Value ? date : old;
+        void Record(string tag,DateTime date,bool used)
+        {
+            if(date == default || string.IsNullOrWhiteSpace(tag)) return;
+            date=date.Date;
+            var prior=dates.GetValueOrDefault(tag) ?? new TransponderUsageDate(null,null);
+            dates[tag]=used ? prior with { Used=Newer(prior.Used,date) }
+                : prior with { Registered=Newer(prior.Registered,date) };
+        }
+        foreach(var ev in events)
+        {
+            foreach(var entry in ev.DriverAssignments.Where(a=>Matches(a.DriverId)))
+                foreach(var tag in TransponderTags(entry.TransponderId)) Record(tag,ev.EventDate,false);
+            foreach(var session in ev.Sessions.Where(s=>s.ProgressStatus==EventSessionStatus.Completed))
+            {
+                var entrants=session.Entrants.Where(e=>Matches(e.DriverId)).ToList();
+                if(entrants.Count==0) continue;
+                var cars=session.Results.Where(r=>r.Laps>0).Select(r=>r.CarNumber).ToHashSet();
+                foreach(var entrant in entrants)
+                {
+                    var tags=TransponderTags(entrant.TransponderId);
+                    foreach(var tag in tags)
+                    {
+                        Record(tag,ev.EventDate,false);
+                        if(tags.Count==1 && cars.Contains(entrant.CarNumber)) Record(tag,ev.EventDate,true);
+                    }
+                }
+            }
+        }
+        foreach(var stint in practice ?? [])
+        {
+            if(!Matches(stint.DriverId)) continue;
+            var tags=TransponderTags(stint.TransponderId);
+            if(tags.Count==1) Record(tags[0],stint.Date,true);
+        }
+        return dates;
+    }
+
+    public static string TransponderDatesDisplay(string numbers, IReadOnlyDictionary<string,TransponderUsageDate> dates)
+    {
+        var known=TransponderTags(numbers).Where(dates.ContainsKey).Select(t=>dates[t]).ToList();
+        var used=known.Select(d=>d.Used).Max();
+        var registered=known.Select(d=>d.Registered).Max();
+        return new TransponderUsageDate(used,registered).Display;
+    }
+
     // Count distinct drivers and driver/class entries, rather than profile defaults
     // or race lineups (which can be out of date while registrations are edited).
     public static EventRegistrationSummary Summarize(RaceDayEventDefinition? ev)
