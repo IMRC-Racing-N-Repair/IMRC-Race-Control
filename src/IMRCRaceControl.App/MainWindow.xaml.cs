@@ -1066,7 +1066,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new Dialogs.EventEditorDialog(Classes, CreateStagedEventClass) { Owner = this };
+        var dialog = new Dialogs.EventEditorDialog(Classes, CreateStagedEventClass, previousEvents: Events, drivers: Drivers) { Owner = this };
         if (dialog.ShowDialog() != true)
             return;
 
@@ -1078,7 +1078,8 @@ public partial class MainWindow : Window
             CreatedAt = DateTimeOffset.Now,
             Status = EventStatus.Active,
             QualificationOrder = QualificationOrder.Random,
-            ClassIds = dialog.SelectedClassIds.ToList()
+            ClassIds = dialog.SelectedClassIds.ToList(),
+            DriverAssignments = dialog.SelectedCopiedEntries.ToList()
         };
 
         foreach (var cls in dialog.SelectedNewClasses) Classes.Add(cls);
@@ -1096,7 +1097,7 @@ public partial class MainWindow : Window
         RefreshRaceDayFlow();
         await CaptureAndSaveSettingsAsync();
 
-        FooterStatusText.Text = $"Created '{ev.Name}' with {ev.ClassIds.Count} selected classes. Register drivers, then build rounds or mains.";
+        FooterStatusText.Text = $"Created '{ev.Name}' with {ev.ClassIds.Count} selected classes and {ev.DriverAssignments.Count} copied entries. Review registrations, then build rounds or mains.";
     }
 
     private async void SaveEvent_Click(object sender, RoutedEventArgs e)

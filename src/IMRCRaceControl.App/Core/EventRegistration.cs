@@ -37,6 +37,48 @@ public static class EventRegistration
         return definitions.Where(c => ids.Contains(c.Id)).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    // The last race day is the default, but any completed event can be used.
+    public static List<RaceDayEventDefinition> CopySources(IEnumerable<RaceDayEventDefinition> events) =>
+        events.Where(ev => ev.Status == EventStatus.Completed)
+            .OrderByDescending(ev => ev.EventDate.Date).ThenByDescending(ev => ev.CreatedAt)
+            .ThenBy(ev => ev.Id, StringComparer.Ordinal).ToList();
+
+    public static List<string> OrderCopiedClasses(RaceDayEventDefinition? source, IEnumerable<string> selected)
+    {
+        var ids = selected.Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
+        return ClassIdsForEvent(source).Where(ids.ContainsKey).Select(id => ids[id])
+            .Concat(ids.Values).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Only current driver/class IDs are accepted. Duplicate source entries cannot
+    // produce duplicate registrations, and no historical sessions are copied.
+    private static IEnumerable<(EventDriverAssignment Entry, string DriverId, string ClassId)> CopyEligible(
+        RaceDayEventDefinition? source, IEnumerable<string> selectedClasses, IEnumerable<DriverProfile> drivers)
+    {
+        if (source is null) yield break;
+        var classes = selectedClasses.Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
+        var roster = drivers.Where(d => !string.IsNullOrWhiteSpace(d.Id)).Select(d => d.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<(string, string)>();
+        foreach (var entry in source.DriverAssignments)
+            if (classes.TryGetValue(entry.ClassId ?? "", out var cls) &&
+                roster.TryGetValue(entry.DriverId ?? "", out var driver) && seen.Add((driver, cls)))
+                yield return (entry, driver, cls);
+    }
+
+    public static int CountCopyEntries(RaceDayEventDefinition? source, IEnumerable<string> selectedClasses,
+        IEnumerable<DriverProfile> drivers) => CopyEligible(source, selectedClasses, drivers).Count();
+
+    public static List<EventDriverAssignment> CopyEntries(RaceDayEventDefinition? source, IEnumerable<string> selectedClasses,
+        IEnumerable<DriverProfile> drivers) => CopyEligible(source, selectedClasses, drivers)
+        .Select(row => new EventDriverAssignment
+        {
+            DriverId = row.DriverId, ClassId = row.ClassId,
+            TransponderId = row.Entry.TransponderId, SeedRank = row.Entry.SeedRank
+        }).ToList();
+
     // Append without altering the existing order, entered drivers or saved races.
     public static int AddClasses(RaceDayEventDefinition ev, IEnumerable<string> requested)
     {

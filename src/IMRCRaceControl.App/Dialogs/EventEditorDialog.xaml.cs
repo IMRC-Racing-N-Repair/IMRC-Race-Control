@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using IMRCRaceControl.Localization;
+using IMRCRaceControl.Core;
 using IMRCRaceControl.Models;
 
 namespace IMRCRaceControl.Dialogs;
@@ -15,23 +16,48 @@ public partial class EventEditorDialog : Window
     private readonly bool _addOnly;
     private readonly List<ClassDefinition> _staged = [];
     private readonly List<ToggleButton> _cards = [];
+    private readonly List<DriverProfile> _drivers;
+    private bool _copyReady, _applyingCopySelection;
+    private HashSet<string> _manualSelection = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record CopyEventChoice(RaceDayEventDefinition Event)
+    {
+        public string Label => $"{Event.EventDate:MM/dd/yyyy} • {Event.Name}" +
+            (string.IsNullOrWhiteSpace(Event.Track?.Name) ? "" : $" • {Event.Track.Name}");
+    }
+
     public string EventName { get; private set; } = "Race Day";
     public DateTime EventDate { get; private set; } = DateTime.Today;
-    public IReadOnlyList<string> SelectedClassIds => _cards.Where(c => c.IsChecked == true)
-        .Select(c => ((ClassDefinition)c.Tag).Id).ToList();
+    private IEnumerable<string> RawSelectedClassIds => _cards.Where(c => c.IsChecked == true)
+        .Select(c => ((ClassDefinition)c.Tag).Id);
+    private RaceDayEventDefinition? CopySource => _copyReady && CopyEventCheck.IsChecked == true &&
+        CopyEventCombo.SelectedItem is CopyEventChoice choice ? choice.Event : null;
+    public IReadOnlyList<string> SelectedClassIds => EventRegistration.OrderCopiedClasses(CopySource, RawSelectedClassIds);
+    public IReadOnlyList<EventDriverAssignment> SelectedCopiedEntries => CopySource is { } source && CopyDriversCheck.IsChecked == true
+        ? EventRegistration.CopyEntries(source, SelectedClassIds, _drivers) : [];
     public IReadOnlyList<ClassDefinition> SelectedNewClasses => _staged.Where(c => SelectedClassIds.Contains(c.Id, StringComparer.OrdinalIgnoreCase)).ToList();
 
     public EventEditorDialog() : this(null) { }
 
     public EventEditorDialog(IEnumerable<ClassDefinition>? classes,
-        Func<Window, IReadOnlyList<ClassDefinition>, ClassDefinition?>? createClass = null, bool addOnly = false)
+        Func<Window, IReadOnlyList<ClassDefinition>, ClassDefinition?>? createClass = null, bool addOnly = false,
+        IEnumerable<RaceDayEventDefinition>? previousEvents = null, IEnumerable<DriverProfile>? drivers = null)
     {
         _createClass = createClass;
         _addOnly = addOnly;
+        _drivers = (drivers ?? []).ToList();
         InitializeComponent();
         Width = Math.Min(720, SystemParameters.WorkArea.Width * .95);
         MaxHeight = SystemParameters.WorkArea.Height * .94;
-        ClassCardScroll.MaxHeight = Math.Max(100, Math.Min(300, SystemParameters.WorkArea.Height - 320));
+        var copyChoices = addOnly ? new List<CopyEventChoice>() :
+            EventRegistration.CopySources(previousEvents ?? []).Select(ev => new CopyEventChoice(ev)).ToList();
+        if (copyChoices.Count > 0)
+        {
+            CopyEventPanel.Visibility = Visibility.Visible;
+            CopyEventCombo.ItemsSource = copyChoices;
+            CopyEventCombo.SelectedIndex = 0;
+        }
+        _copyReady = true;
+        AdjustCardHeight();
         EventDateText.Text = DateTime.Now.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
         NewClassButton.Visibility = createClass is null ? Visibility.Collapsed : Visibility.Visible;
         foreach (var cls in (classes ?? []).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase)
@@ -67,11 +93,63 @@ public partial class EventEditorDialog : Window
         ClassCards.Children.Add(card);
     }
 
+    private void AdjustCardHeight()
+    {
+        var overhead = CopySource is not null ? 440 : CopyEventPanel.Visibility == Visibility.Visible ? 385 : 320;
+        ClassCardScroll.MaxHeight = Math.Max(64, Math.Min(300, SystemParameters.WorkArea.Height * .94 - overhead));
+    }
+
+    private void CopyEventMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_copyReady) return;
+        var copying = CopyEventCheck.IsChecked == true;
+        if (copying) _manualSelection = RawSelectedClassIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        CopyEventCombo.IsEnabled = copying;
+        CopyOptionsPanel.Visibility = copying ? Visibility.Visible : Visibility.Collapsed;
+        ApplyCopySelection(copying ? EventRegistration.ClassIdsForEvent(CopySource) : _manualSelection);
+        AdjustCardHeight();
+    }
+
+    private void CopyEventCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_copyReady && CopyEventCheck.IsChecked == true)
+            ApplyCopySelection(EventRegistration.ClassIdsForEvent(CopySource));
+    }
+
+    private void CopyDrivers_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_copyReady) RefreshCount();
+    }
+
+    private void ApplyCopySelection(IEnumerable<string> requested)
+    {
+        var ids = requested.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var stagedIds = _staged.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _applyingCopySelection = true;
+        try
+        {
+            foreach (var card in _cards)
+            {
+                var id = ((ClassDefinition)card.Tag).Id;
+                if (stagedIds.Contains(id)) continue;
+                card.IsChecked = ids.Contains(id);
+            }
+        }
+        finally { _applyingCopySelection = false; }
+        RefreshCount();
+    }
+
     private void RefreshCount()
     {
-        if (SelectionCount is null) return;
-        SelectionCount.Text = $"{UiLanguage.T("Selected classes")}: {SelectedClassIds.Count} / {_cards.Count}";
-        AcceptButton.IsEnabled = !_addOnly || SelectedClassIds.Count > 0;
+        if (SelectionCount is null || AcceptButton is null || _applyingCopySelection) return;
+        var selected = SelectedClassIds;
+        SelectionCount.Text = $"{UiLanguage.T("Selected classes")}: {selected.Count} / {_cards.Count}";
+        AcceptButton.IsEnabled = !_addOnly || selected.Count > 0;
+        if (CopySource is { } source && CopyEntryCount is not null)
+        {
+            var count = CopyDriversCheck.IsChecked == true ? EventRegistration.CountCopyEntries(source, selected, _drivers) : 0;
+            CopyEntryCount.Text = $"{UiLanguage.T("Driver entries to copy")}: {count}";
+        }
     }
 
     private void RefreshCardFilter()
@@ -90,12 +168,18 @@ public partial class EventEditorDialog : Window
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
         // The search is visual only: bulk select applies to the visible cards.
-        foreach (var card in _cards.Where(c => c.Visibility == Visibility.Visible)) card.IsChecked = true;
+        _applyingCopySelection = true;
+        try { foreach (var card in _cards.Where(c => c.Visibility == Visibility.Visible)) card.IsChecked = true; }
+        finally { _applyingCopySelection = false; }
+        RefreshCount();
     }
 
     private void ClearAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var card in _cards) card.IsChecked = false;
+        _applyingCopySelection = true;
+        try { foreach (var card in _cards) card.IsChecked = false; }
+        finally { _applyingCopySelection = false; }
+        RefreshCount();
     }
 
     private void NewClass_Click(object sender, RoutedEventArgs e)

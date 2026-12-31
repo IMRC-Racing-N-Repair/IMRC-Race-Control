@@ -66,6 +66,55 @@ public partial class MainWindow
         }), DispatcherPriority.ApplicationIdle);
         if(picker.ShowDialog()!=true || !picker.SelectedClassIds.ToHashSet().SetEquals(new[]{classes[0].Id,classes[2].Id,staged.Id}))
             throw new InvalidDataException("New event confirmation did not return exactly the selected class IDs.");
+        // Test the actual Copy controls and a real confirmation without touching the old event.
+        var older = new RaceDayEventDefinition { Name="Older event", EventDate=DateTime.Today.AddDays(-14),
+            Status=EventStatus.Completed,ClassIds=[classes[4].Id] };
+        var last = new RaceDayEventDefinition { Name="Last event", EventDate=DateTime.Today.AddDays(-7),
+            Status=EventStatus.Completed, ClassIds=[classes[2].Id,classes[0].Id], DriverAssignments=[
+                new(){DriverId=drivers[0].Id,ClassId=classes[2].Id,TransponderId="1234567",SeedRank=1},
+                new(){DriverId=drivers[1].Id,ClassId=classes[0].Id,TransponderId="2345678"},
+                new(){DriverId="deleted-driver",ClassId=classes[0].Id,TransponderId="7654321"}],
+            Sessions=[new(){ClassId=classes[0].Id,ProgressStatus=EventSessionStatus.Completed}] };
+        var copyPicker = new Dialogs.EventEditorDialog(classes, (_,_)=>staged, previousEvents:[older,last], drivers:drivers) { Owner=this };
+        if(copyPicker.CopyEventCombo.SelectedIndex!=0 || copyPicker.CopyEventCheck.IsChecked==true || copyPicker.SelectedClassIds.Count!=0)
+            throw new InvalidDataException("Copy should be optional with the latest event preselected.");
+        var manualCard = copyPicker.ClassCards.Children.OfType<ToggleButton>().Single(c=>ReferenceEquals(c.Tag,classes[5]));
+        manualCard.IsChecked=true;
+        copyPicker.CopyEventCheck.IsChecked=true;
+        if(!copyPicker.SelectedClassIds.SequenceEqual(last.ClassIds) || copyPicker.SelectedCopiedEntries.Count!=2)
+            throw new InvalidDataException("Copy must preselect the last event classes and current driver entries.");
+        var copiedCard=copyPicker.ClassCards.Children.OfType<ToggleButton>().Single(c=>ReferenceEquals(c.Tag,classes[0]));
+        copiedCard.IsChecked=false;
+        if(copyPicker.SelectedCopiedEntries.Count!=1)throw new InvalidDataException("Deselecting a copied class must exclude its entries.");
+        copiedCard.IsChecked=true;
+        copyPicker.CopyDriversCheck.IsChecked=false;
+        if(copyPicker.SelectedCopiedEntries.Count!=0 || copyPicker.SelectedClassIds.Count!=2)
+            throw new InvalidDataException("Classes-only copy must not copy driver entries.");
+        copyPicker.CopyDriversCheck.IsChecked=true;
+        copyPicker.CopyEventCombo.SelectedIndex=1;
+        if(!copyPicker.SelectedClassIds.SequenceEqual(older.ClassIds) || copyPicker.SelectedCopiedEntries.Count!=0)
+            throw new InvalidDataException("Choosing an older event must update selected classes and entry preview.");
+        copyPicker.CopyEventCheck.IsChecked=false;
+        if(!copyPicker.SelectedClassIds.SequenceEqual(new[]{classes[5].Id}))
+            throw new InvalidDataException("Disabling copy must restore the manual class selection.");
+        copyPicker.CopyEventCombo.SelectedIndex=0;
+        copyPicker.CopyEventCheck.IsChecked=true;
+        copyPicker.NewClassButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(!copyPicker.SelectedClassIds.SequenceEqual(last.ClassIds.Append(staged.Id)) || copyPicker.SelectedCopiedEntries.Count!=2)
+            throw new InvalidDataException("A new class can be staged in addition to copied classes.");
+        copyPicker.EventNameText.Text="Fresh race day";
+        copyPicker.Loaded += (_,_)=>copyPicker.Dispatcher.BeginInvoke(new Action(()=>
+        {
+            copyPicker.UpdateLayout();
+            var image=new RenderTargetBitmap((int)Math.Ceiling(copyPicker.ActualWidth),(int)Math.Ceiling(copyPicker.ActualHeight),96,96,PixelFormats.Pbgra32);
+            image.Render(copyPicker);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
+            using(var file=File.Create(Path.Combine(output,"Event-Workspace-CopyEvent.png")))encoder.Save(file);
+            copyPicker.AcceptButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }),DispatcherPriority.ApplicationIdle);
+        if(copyPicker.ShowDialog()!=true || copyPicker.EventName!="Fresh race day" || copyPicker.EventDate!=DateTime.Today ||
+            copyPicker.SelectedCopiedEntries.Count!=2 || last.DriverAssignments.Count!=3 || last.Sessions.Count!=1 ||
+            copyPicker.SelectedCopiedEntries.Any(a=>last.DriverAssignments.Any(old=>old.Id==a.Id)))
+            throw new InvalidDataException("Copy confirmation must use a new event name/date and fresh registrations without modifying history.");
         var addPicker = new Dialogs.EventEditorDialog(classes.Skip(4), (_,_)=>staged, addOnly:true) { Owner=this };
         if(addPicker.AcceptButton.IsEnabled)throw new InvalidDataException("Adding classes requires at least one selection.");
         addPicker.ClassCards.Children.OfType<ToggleButton>().First().IsChecked=true;

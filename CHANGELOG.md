@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.32
+- New Event can copy a previous completed race day, defaulting to the latest event. Preselect its classes in original run order, optionally copy registrations and transponders, and adjust classes before creation. Keeps the new event date and leaves past races/results untouched.
 - Add independent first-name and last-name A–Z/Z–A sorting in the Drivers directory, with names in separate columns, search and selection retained.
 - Choose event classes using colored toggle cards when creating a race day. Both registration layouts show only event classes; Add Class can append a saved or newly created class without changing existing entries or rounds. New class creation is staged until confirmation.
 - Reduce the RAM and processing required to preview LiveTime historical imports. Read scored laps directly into their source race entries and convert accepted laps only after review is confirmed; preserve all results and lap ordering.

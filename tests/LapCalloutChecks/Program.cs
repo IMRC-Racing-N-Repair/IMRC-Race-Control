@@ -96,6 +96,40 @@ void Equal<T>(T expected, T actual, string label)
         throw new Exception($"{label}: expected {expected}, got {actual}");
     checks++;
 }
+// Copying a previous race day uses current identities, preserves class run order and
+// generates fresh registration IDs, with no saved races/archives copied.
+var copyOlderFixture = new RaceDayEventDefinition { EventDate=new DateTime(2026,1,3), Status=EventStatus.Completed };
+var copyLatestFixture = new RaceDayEventDefinition
+{
+    EventDate=new DateTime(2026,1,10), Status=EventStatus.Completed, ClassIds=["copy-b","copy-a"],
+    DriverAssignments=[
+        new(){Id="original-entry",DriverId="DRIVER-A",ClassId="COPY-B",TransponderId="12345",SeedRank=2},
+        new(){DriverId="driver-a",ClassId="copy-b",TransponderId="99999"},
+        new(){DriverId="driver-a",ClassId="copy-a",TransponderId="45678"},
+        new(){DriverId="driver-deleted",ClassId="copy-b",TransponderId="10000"}],
+    Sessions=[new(){ClassId="copy-historical",ProgressStatus=EventSessionStatus.Completed}],
+    LastArchivePath="original-archive"
+};
+var copyDriversFixture = new[]{new DriverProfile{Id="driver-a"}};
+Equal(copyLatestFixture.Id,EventRegistration.CopySources([copyOlderFixture,new RaceDayEventDefinition(),copyLatestFixture])[0].Id,"Most recent completed event is the default copy source");
+Equal("copy-b,copy-a,copy-new",string.Join(",",EventRegistration.OrderCopiedClasses(copyLatestFixture,["copy-a","copy-new","copy-b","COPY-B"])),"Copied class order preserved, new class appended");
+Equal(1,EventRegistration.CountCopyEntries(copyLatestFixture,["copy-b"],copyDriversFixture),"Copy preview excludes deleted drivers, unchecked classes and duplicates");
+var copyEntriesFixture = EventRegistration.CopyEntries(copyLatestFixture,["copy-b"],copyDriversFixture);
+Equal(1,copyEntriesFixture.Count,"Same eligible registrations copied as previewed");
+Equal("driver-a",copyEntriesFixture[0].DriverId,"Copy canonical driver ID");
+Equal("copy-b",copyEntriesFixture[0].ClassId,"Copy canonical class ID");
+Equal("12345",copyEntriesFixture[0].TransponderId,"Copy event-specific transponder");
+Equal(2,copyEntriesFixture[0].SeedRank,"Copy event-specific seed");
+Equal(false,copyEntriesFixture[0].Id==copyLatestFixture.DriverAssignments[0].Id,"Copied registration gets new identity");
+var freshCopyFixture = new RaceDayEventDefinition { ClassIds=["copy-b"], DriverAssignments=copyEntriesFixture };
+Equal(0,freshCopyFixture.Sessions.Count,"Fresh event has no historical races");
+Equal(0,freshCopyFixture.Rankings.Count,"Fresh event has no historical rankings");
+Equal("",freshCopyFixture.LastArchivePath,"Fresh event has no historical archive");
+Equal(EventStatus.Active,freshCopyFixture.Status,"Fresh event is active");
+Equal(false,freshCopyFixture.Id==copyLatestFixture.Id,"Fresh event gets its own ID");
+copyEntriesFixture[0].TransponderId="changed";
+Equal("12345",copyLatestFixture.DriverAssignments[0].TransponderId,"Copy edits cannot change original registration");
+
 // Selected class membership is independent of the master catalogue.
 var selectedClassFixture = new[] { new ClassDefinition {Id="scope-a"}, new ClassDefinition {Id="scope-b"},
     new ClassDefinition {Id="scope-c"}, new ClassDefinition {Id="scope-d"} };
