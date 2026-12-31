@@ -1128,10 +1128,14 @@
                                                               HorizontalAlignment="Center"
                                                               VerticalAlignment="Center"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
-                                                               FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                                               ToolTip="{loc:Tr Text=Double-click%20a%20driver%20to%20edit%20their%20details}"
+                                                               PreviewMouseLeftButtonDown="EventDriverName_PreviewMouseLeftButtonDown"/>
                                                     <TextBlock Grid.Column="2" Text="{Binding FullName}"
                                                                Foreground="{DynamicResource MutedBrush}"
-                                                               VerticalAlignment="Center"/>
+                                                               VerticalAlignment="Center"
+                                                               ToolTip="{loc:Tr Text=Double-click%20a%20driver%20to%20edit%20their%20details}"
+                                                               PreviewMouseLeftButtonDown="EventDriverName_PreviewMouseLeftButtonDown"/>
                                                     <TextBox Grid.Column="3"
                                                              Text="{Binding TransponderId, UpdateSourceTrigger=PropertyChanged}"
                                                              Tag="{Binding DriverId}"

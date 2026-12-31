@@ -131,6 +131,12 @@ public sealed class EventRegistrationView : UserControl
         _drivers.Columns.Add(new DataGridTextColumn { Header="LAST NAME",Binding=new Binding(nameof(DriverRow.Last)),SortMemberPath=nameof(DriverRow.Last),Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
         _drivers.Columns.Add(new DataGridTextColumn { Header="CLASSES",Binding=new Binding(nameof(DriverRow.Count)),Width=57,CanUserSort=false });
         _drivers.RowHeight=24;
+        _drivers.ToolTip=Localization.UiLanguage.T("Double-click a driver to edit their details");
+        _drivers.PreviewMouseLeftButtonDown+=(_,e)=>
+        {
+            if(e.ClickCount==2 && TryEditDriverFromRow(e.OriginalSource as DependencyObject))
+                e.Handled=true;
+        };
         _drivers.Sorting+=(_,e)=>
         {
             e.Handled=true;
@@ -235,13 +241,14 @@ public sealed class EventRegistrationView : UserControl
 
     public void Configure(RaceDayEventDefinition? ev,IEnumerable<DriverProfile> drivers,IEnumerable<ClassDefinition> classes,IEnumerable<DriverClassAssignment> defaults,
         Func<string,string,string,bool,string,Task> save,Action newDriver,Action? addClass = null,
-        IEnumerable<RaceDayEventDefinition>? events = null)
+        IEnumerable<RaceDayEventDefinition>? events = null, Action<string>? editDriver = null)
     {
         _event=ev;_profiles=drivers.ToList();_definitions=classes.ToList();_defaults=defaults.ToList();_save=save;
         _events=(events ?? (ev is null ? [] : [ev])).ToList();
         _newDriver.Command=null;
         NewDriver=newDriver;
         AddClass=addClass;
+        EditDriver=editDriver;
         _addClass.IsEnabled=ev?.Status==EventStatus.Active && addClass is not null;
         if(!_wired) { _wired=true;_newDriver.Click+=(_,_)=>NewDriver?.Invoke(); }
         _newDriver.IsEnabled=ev?.Status==EventStatus.Active;
@@ -251,6 +258,32 @@ public sealed class EventRegistrationView : UserControl
         RefreshDrivers();
     }
     private bool _wired;private Action? NewDriver;private Action? AddClass;
+    private Action<string>? EditDriver;
+
+    private bool TryEditDriverFromRow(DependencyObject? source)
+    {
+        // Headers, empty space and other controls must never invoke the editor.
+        if(_event?.Status!=EventStatus.Active || EditDriver is null || source is null ||
+            ItemsControl.ContainerFromElement(_drivers,source) is not DataGridRow { Item: DriverRow driver }) return false;
+        _drivers.SelectedItem=driver;
+        EditDriver(driver.Id);
+        return true;
+    }
+
+    // Preserve sort/filter/search whenever the edited name still matches.
+    // If the rename invalidated the search, clear just the search and reselect.
+    public void ReselectEditedDriver(string id)
+    {
+        var row=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id);
+        if(row is null && !string.IsNullOrWhiteSpace(_search.Text))
+        {
+            _search.Clear();
+            row=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id);
+        }
+        if(row is null)return;
+        _drivers.SelectedItem=row;
+        _drivers.ScrollIntoView(row);
+    }
     public void SelectDriver(string id) { SetFilter(0);_search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); if(_drivers.SelectedItem is { } row) _drivers.ScrollIntoView(row); }
     private void RefreshDrivers()
     {
@@ -534,9 +567,21 @@ public sealed class EventRegistrationView : UserControl
         var classes=new[] { new ClassDefinition { Id="stock",Name="21.5 Stock",PrintColor="#009FE3" },new ClassDefinition { Id="mod",Name="Modified Touring",PrintColor="#EF5350" },new ClassDefinition { Id="novice",Name="Novice",PrintColor="#24BD60" },new ClassDefinition { Id="truck",Name="25.5 Foam Tire Truck",PrintColor="#ED54A4" },new ClassDefinition { Id="open",Name="Open",PrintColor="#F2D000" },new ClassDefinition { Id="nascar",Name="Losi NASCAR",PrintColor="#F58A1F" } };
         var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001;1000002" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" },new() { DriverId=second.Id,ClassId="stock",TransponderId="" }] };
         var view=new EventRegistrationView();
+        string? editRequested=null;
+        bool acceptEdit=false;
+        void EditPreviewDriver(string id)
+        {
+            editRequested=id;
+            if(!acceptEdit)return;
+            var profile=new[]{driver,second}.Single(d=>d.Id==id);
+            profile.FirstName="Jamie";
+            profile.SyncLegacyName();
+            Configure();
+            view.ReselectEditedDriver(id);
+        }
         void Configure() => view.Configure(ev,[driver,second],classes,[],
             (eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{},
-            () => { EventRegistration.AddClasses(ev,["novice"]); Configure(); });
+            () => { EventRegistration.AddClasses(ev,["novice"]); Configure(); }, editDriver:EditPreviewDriver);
         Configure();
         var window=new Window { Width=1100,Height=560,Content=view };window.Show();
         void Layout() { window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout(); }
@@ -631,8 +676,27 @@ public sealed class EventRegistrationView : UserControl
            view._classZoomLabel.Text!="List")
             throw new InvalidOperationException("Compact list must retain class colors, counts and tight rows.");
         Capture("Event-Driver-Registration-List.png");
+
+        // Use a realized WPF row, rather than a selected-item fallback, to verify
+        // that only an actual driver row invokes the editor with the stable ID.
+        view.SetFilter(1);view._search.Text="Jordan";Layout();
+        var editRow=view._drivers.ItemContainerGenerator.ContainerFromItem(view._drivers.Items.Cast<DriverRow>().Single()) as DataGridRow;
+        if(editRow is null || view.TryEditDriverFromRow(view._drivers) || !view.TryEditDriverFromRow(editRow) ||
+            editRequested!=second.Id || second.FirstName!="Jordan")
+            throw new InvalidOperationException("Double-click editing must target the clicked driver and leave canceled edits unchanged.");
+        var assignmentsBefore=ev.DriverAssignments.Select(a=>(a.Id,a.DriverId,a.ClassId,a.TransponderId)).ToArray();
+        acceptEdit=true;
+        if(!view.TryEditDriverFromRow(editRow) || second.FirstName!="Jamie" || view._search.Text!="" ||
+            view._filterIndex!=1 || (view._drivers.SelectedItem as DriverRow)?.Id!=second.Id ||
+            view._selected.Text!="Jamie Lee" ||
+            !ev.DriverAssignments.Select(a=>(a.Id,a.DriverId,a.ClassId,a.TransponderId)).SequenceEqual(assignmentsBefore))
+            throw new InvalidOperationException("Renaming a driver must refresh/reselect by ID without changing registrations, filters or transponders.");
+        ev.Status=EventStatus.Completed;Configure();Layout();
+        var completedRow=view._drivers.ItemContainerGenerator.ContainerFromItem(view._drivers.SelectedItem) as DataGridRow;
+        if(completedRow is null || view.TryEditDriverFromRow(completedRow))
+            throw new InvalidOperationException("Completed event registration must remain read-only.");
         System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Event-Registration-Checks.txt"),
-            "PASS: only selected event classes displayed, late class addition, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators, independent multi-tag star, right-click class and all-driver transponder selection, legacy routing preserved until explicit selection.");
+            "PASS: only selected event classes displayed, late class addition, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators, independent multi-tag star, right-click class and all-driver transponder selection, legacy routing preserved until explicit selection; double-click driver editing targets the clicked row, preserves registration IDs and transponders, retains filters and selection, honors cancel and completed-event read-only mode.");
         }
         finally { window.Close(); }
     }

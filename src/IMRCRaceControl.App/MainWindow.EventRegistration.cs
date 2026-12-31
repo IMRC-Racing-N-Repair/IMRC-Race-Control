@@ -10,7 +10,7 @@ public partial class MainWindow
         if(DriverRegistrationView is null || ClassFirstRegistrationPanel is null)return;
         DriverRegistrationView.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Visible : Visibility.Collapsed;
         ClassFirstRegistrationPanel.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Collapsed : Visibility.Visible;
-        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,AddEventClasses,Events);
+        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,AddEventClasses,Events,EditRegistrationDriver);
         RefreshEventSummary();
     }
     private void ShowRegistrationLineupWarning() => MessageBox.Show(this,
@@ -82,6 +82,33 @@ public partial class MainWindow
         var driver=ShowDriverEditor();if(driver is null)return;
         await CaptureAndSaveSettingsAsync();RefreshEventRegistrationView();DriverRegistrationView.SelectDriver(driver.Id);
     }
+    private async void EditRegistrationDriver(string driverId)
+    {
+        if(_activeEvent?.Status!=EventStatus.Active)return;
+        var driver=Drivers.FirstOrDefault(d=>d.Id==driverId);
+        if(driver is null || ShowDriverEditor(driver) is null)return;
+
+        // ShowDriverEditor updates the existing profile (not a replacement ID)
+        // and refreshes registration choices, including the edited display name.
+        if(_settings.EventRegistrationDriverFirst) DriverRegistrationView.ReselectEditedDriver(driver.Id);
+        else if(!EventDriverChoices.Any(c=>c.DriverId==driver.Id))
+        {
+            EventDriverSearchText.Clear();
+            RefreshEventDriverChoices(driver.Id);
+        }
+        RefreshAssignmentRows();
+        await CaptureAndSaveSettingsAsync();
+        FooterStatusText.Text=$"Driver '{driver.DisplayName}' updated.";
+    }
+
+    private void EventDriverName_PreviewMouseLeftButtonDown(object sender,System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if(e.ClickCount!=2 || _activeEvent?.Status!=EventStatus.Active ||
+            sender is not System.Windows.Controls.TextBlock { DataContext: EventDriverChoice choice }) return;
+        e.Handled=true;
+        EditRegistrationDriver(choice.DriverId);
+    }
+
     private void RefreshEventSummary()
     {
         if (EventSummaryPanel is null) return;
