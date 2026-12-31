@@ -2,6 +2,13 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.32
+- Reduce the RAM and processing required to preview LiveTime historical imports. Read scored laps directly into their source race entries and convert accepted laps only after review is confirmed; preserve all results and lap ordering.
+- Index driver/class identity and transponder matching instead of repeatedly scanning the growing roster. Show import preview and lap-conversion progress, with safe cancellation and retry before changes are saved.
+- Reduce full-snapshot copies and reuse SQLite lap insert statements to improve large database saves while keeping atomic persistence and backups intact.
+- Add a separate constrained-memory, file-backed regression with 216 events, 648 races, 570 drivers, 39 classes and 259,200 actual scored laps. Keep the existing near-1 GiB encrypted-file regression. Physical Windows 10/4 GB/HDD validation remains required.
+- Retain the 0.17.31 RC2 decoder startup and spectator-practice changes.
+
 ## 0.17.31
 - Add an explicit AMB / MyLaps RC2 COM-port startup profile with device identification, full-ID mode selection and clock start for a silent decoder. Preserve an already active timing stream, log startup results, and leave other connection modes unchanged. Physical RC2 cold-start verification is pending.
 - Show open practice immediately on the second-screen and LAN spectator boards even when completed results are held or the race director is editing the lineup.

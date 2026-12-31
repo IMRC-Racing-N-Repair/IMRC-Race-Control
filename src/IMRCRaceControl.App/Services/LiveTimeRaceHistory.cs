@@ -59,16 +59,6 @@ public static partial class LiveTimeBackupReader
             $"WHERE t.TransponderNumber>0 AND t.RaceEntryLID IN (SELECT x.LID {entryScope}) ORDER BY t.LID",
             r => (Entry:r.GetInt64(0), Tag:r.GetInt64(1).ToString(CultureInfo.InvariantCulture)))
             .ToLookup(t => t.Entry,t => t.Tag);
-        var laps = Read(db, $"""
-            SELECT l.RaceEntryLID,l.LID,l.LapNumber,l.LapTimeSeconds,l.ElapsedTimeSeconds,l.MicrosecondsUTC
-            FROM RaceLap l WHERE l.IsValid=1 AND l.LapTypeID=1 AND l.LapNumber>0 AND l.LapTimeSeconds>0
-                AND l.RaceEntryLID IN (SELECT x.LID {entryScope})
-            ORDER BY l.MicrosecondsUTC,l.LID
-            """, r => (Entry:r.GetInt64(0), Lap:new LiveTimeRaceLapHistory(r.GetInt64(1),Int(r,2),Number(r,3),Number(r,4),
-                Epoch(Long(r,5)) ?? DateTimeOffset.UnixEpoch)))
-            .Where(x => x.Lap.Time > DateTimeOffset.UnixEpoch && x.Lap.Seconds is > 0 and < 86400 && x.Lap.Elapsed is >= 0 and < 604800)
-            .ToLookup(x => x.Entry,x => x.Lap);
-
         var entries = Read(db, $"""
             SELECT x.RaceLID,x.LID,g.DriverLID,x.CarNumber,x.FinalPositionInClass,x.CompletedLaps,x.CompletedTime,
                 x.FastestLap,x.AverageLap,x.Top5Average,x.Top10Average,x.Top15Average,x.IsDidNotStart,x.IsDidNotFinish,x.IsDisqualified
@@ -79,9 +69,34 @@ public static partial class LiveTimeBackupReader
                 var id = r.GetInt64(1);
                 return (Race:r.GetInt64(0), Entry:new LiveTimeRaceEntryHistory(id, Long(r,2), Int(r,3), Int(r,4),
                     Int(r,5), Number(r,6), Number(r,7), Number(r,8), Number(r,9), Number(r,10), Number(r,11),
-                    Int(r,12)!=0, Int(r,13)!=0, Int(r,14)!=0, string.Join(";",tagLookup[id].Distinct()), laps[id].ToList()));
-            }).ToLookup(e => e.Race,e => e.Entry);
-        var byEvent = races.ToLookup(r => r.EventId, r => r.Race with { Entries = entries[r.Race.LocalId].ToList() });
+                    Int(r,12)!=0, Int(r,13)!=0, Int(r,14)!=0, string.Join(";",tagLookup[id].Distinct()), []));
+            });
+        // Store each valid lap directly in its entry. Avoid a global SQLite
+        // timestamp sort (which can use a large native temporary buffer) and
+        // multiple managed collections containing the same entire lap table.
+        var byEntry = entries.ToDictionary(e => e.Entry.LocalId, e => e.Entry);
+        db.Visit($"""
+            SELECT l.RaceEntryLID,l.LID,l.LapNumber,l.LapTimeSeconds,l.ElapsedTimeSeconds,l.MicrosecondsUTC
+            FROM RaceLap l WHERE l.IsValid=1 AND l.LapTypeID=1 AND l.LapNumber>0 AND l.LapTimeSeconds>0
+                AND l.RaceEntryLID IN (SELECT x.LID {entryScope})
+            """, r =>
+        {
+            if (!byEntry.TryGetValue(r.GetInt64(0), out var entry)) return;
+            var time = Epoch(Long(r,5));
+            var seconds = Number(r,3);
+            var elapsed = Number(r,4);
+            if (time is not { } timestamp || timestamp <= DateTimeOffset.UnixEpoch ||
+                seconds is not (> 0 and < 86400) || elapsed is not (>= 0 and < 604800)) return;
+            entry.Laps.Add(new LiveTimeRaceLapHistory(r.GetInt64(1),Int(r,2),seconds,elapsed,timestamp));
+        });
+        foreach (var entry in byEntry.Values)
+            entry.Laps.Sort((a,b) =>
+            {
+                var byTime = a.Time.CompareTo(b.Time);
+                return byTime != 0 ? byTime : a.Sequence.CompareTo(b.Sequence);
+            });
+        var entriesByRace = entries.ToLookup(e => e.Race,e => e.Entry);
+        var byEvent = races.ToLookup(r => r.EventId, r => r.Race with { Entries = entriesByRace[r.Race.LocalId].ToList() });
         return Read(db, "SELECT LID,GUID,Name,StartDateTime,EndDateTime FROM Event WHERE IsActive=1",
                 r => new LiveTimeEventHistory(r.GetInt64(0),GuidValue(r,1),TextValue(r,2),Date(TextValue(r,3)) ?? DateTimeOffset.UnixEpoch,
                     Date(TextValue(r,4)),byEvent[r.GetInt64(0)].ToList()) { Track = eventTracks.GetValueOrDefault(r.GetInt64(0)) })
@@ -115,15 +130,20 @@ public static class LiveTimeHistoryMerge
 
     public static List<RaceDayEventDefinition> Preview(LiveTimeImportSource source, IEnumerable<Guid> chosen,
         IReadOnlyCollection<RaceDayEventDefinition> existing, LiveTimeRosterPlan roster, bool includeLaps,
-        TrackProfile? savedTrack = null, IReadOnlyDictionary<string,TrackProfile?>? trackMap = null)
+        TrackProfile? savedTrack = null, IReadOnlyDictionary<string,TrackProfile?>? trackMap = null,
+        Dictionary<EventSessionDefinition,LiveTimeRaceHistory>? deferredLaps = null,
+        CancellationToken cancellationToken = default, Action<string>? report = null)
     {
         var selection = chosen.ToHashSet();
         var eventIds = existing.Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var drivers = source.Roster.Drivers.Concat(source.HistoryDrivers).ToDictionary(d => d.LocalId);
         var classes = source.Roster.Classes.Concat(source.HistoryClasses).ToDictionary(c => c.LocalId);
         var output = new List<RaceDayEventDefinition>();
+        var processed = 0;
         foreach (var history in source.History.Where(h => selection.Contains(h.SourceId)))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (processed++ % 8 == 0) report?.Invoke($"Preparing event {processed:N0} of {selection.Count:N0}…");
             if (!eventIds.Add(EventId(history.SourceId))) continue;
             var ev = new RaceDayEventDefinition
             {
@@ -135,6 +155,7 @@ public static class LiveTimeHistoryMerge
             var sessionIds = new HashSet<Guid>();
             foreach (var race in history.Races.OrderBy(r => r.RoundOrder).ThenBy(r => r.Order).ThenBy(r => r.LocalId))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (race.SourceId == Guid.Empty || !sessionIds.Add(race.SourceId) ||
                     race.Entries.Any(e => e.Car < 1) || race.Entries.Select(e => e.Car).Distinct().Count()!=race.Entries.Count)
                     continue;
@@ -179,20 +200,43 @@ public static class LiveTimeHistoryMerge
                         Average5=Lap(entry.Top5), Average10=Lap(entry.Top10), Average15=Lap(entry.Top15),
                         Status=entry.Dq ? "DQ" : entry.Dns ? "DNS" : entry.Dnf ? "DNF" : "FINISHED"
                     });
-                    if (includeLaps)
-                    {
-                        foreach (var lap in entry.Laps)
-                            session.Laps.Add(new(lap.Sequence,entry.Car,entrant.DisplayName,lap.Number,TimeSpan.FromSeconds(lap.Seconds),
-                                TimeSpan.FromSeconds(lap.Elapsed),lap.Time,"LiveTime",lap==last && !entry.Dnf && !entry.Dns && !entry.Dq));
-                    }
                 }
-                session.Laps = session.Laps.OrderBy(l => l.Timestamp).ThenBy(l => l.Sequence).ToList();
+                if (includeLaps) MaterializeLaps(session, race, cancellationToken);
+                else deferredLaps?.Add(session, race);
                 if (!ev.ClassIds.Contains(classId)) ev.ClassIds.Add(classId);
                 ev.Sessions.Add(session);
             }
             if (ev.Sessions.Count > 0 || (history.Races.Count == 0 && history.End.HasValue)) output.Add(ev);
         }
         return output;
+    }
+
+    // The same conversion is used by eager imports and confirmed reviewed imports.
+    // Build one session at a time; preview retains references to the source, not a second lap history.
+    internal static void MaterializeLaps(EventSessionDefinition session, LiveTimeRaceHistory race, CancellationToken cancellationToken)
+    {
+        var laps = new List<LapRecord>(race.Entries.Sum(e => e.Laps.Count));
+        for (var i = 0; i < race.Entries.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var entry = race.Entries[i];
+            var name = session.Entrants[i].DisplayName;
+            var last = entry.Laps.LastOrDefault();
+            foreach (var lap in entry.Laps)
+            {
+                if ((laps.Count & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
+                laps.Add(new(lap.Sequence, entry.Car, name, lap.Number, TimeSpan.FromSeconds(lap.Seconds),
+                    TimeSpan.FromSeconds(lap.Elapsed), lap.Time, "LiveTime", lap==last && !entry.Dnf && !entry.Dns && !entry.Dq));
+            }
+        }
+        // Sort in place to avoid the OrderBy/ToList copy of the complete session.
+        laps.Sort((a,b) =>
+        {
+            var byTime = a.Timestamp.CompareTo(b.Timestamp);
+            return byTime != 0 ? byTime : a.Sequence.CompareTo(b.Sequence);
+        });
+        cancellationToken.ThrowIfCancellationRequested();
+        session.Laps = laps;
     }
 
     public static List<(RaceDayEventDefinition Event, TrackProfile Track)> MissingTrackLinks(LiveTimeImportSource source,

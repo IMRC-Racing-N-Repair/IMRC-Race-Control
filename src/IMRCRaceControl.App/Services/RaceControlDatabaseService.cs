@@ -553,8 +553,12 @@ public sealed class RaceControlDatabaseService
             previous.CommandText = "SELECT Json FROM AppState WHERE StateKey = 'Current' LIMIT 1;";
             previousState = await previous.ExecuteScalarAsync() as string;
         }
-        // One complete snapshot is retained so startup/recovery is atomic.
-        var stateJson = JsonSerializer.Serialize(settings, JsonOptions);
+        // Read the old JSON once, without cloning every historical event. Release
+        // that document before constructing the new canonical snapshot, so large
+        // imports do not hold both full documents and multiple copies at once.
+        var (rewriteDrivers, rewriteAssignments, rewriteSeries, changedClassIds, removedClassIds,
+            changedEventIds, removedEventIds) = CompareState(previousState, settings);
+        previousState = null;
         await ExecuteAsync(
             connection,
             transaction,
@@ -565,79 +569,9 @@ public sealed class RaceControlDatabaseService
                 Json = excluded.Json,
                 UpdatedAt = excluded.UpdatedAt;
             """,
-            ("$json", stateJson),
+            ("$json", JsonSerializer.Serialize(settings, JsonOptions)),
             ("$updatedAt", DateTimeOffset.Now.ToString("O")));
 
-        // Compare the previous atomic snapshot by section. Only rewrite groups
-        // whose source data actually changed; settings-only saves must not
-        // delete/reinsert thousands of completed laps and historical results.
-        // A missing/old snapshot forces one complete rebuild. Everything stays
-        // inside the same SQLite transaction as the canonical AppState JSON.
-        bool Changed(string property, string current)
-        {
-            if (string.IsNullOrEmpty(previousState)) return true;
-            try
-            {
-                using var json = JsonDocument.Parse(previousState);
-                return !json.RootElement.TryGetProperty(property, out var old) ||
-                    !string.Equals(old.GetRawText(), current, StringComparison.Ordinal);
-            }
-            catch (JsonException) { return true; }
-        }
-        var rewriteDrivers = Changed("Drivers", JsonSerializer.Serialize(settings.Drivers, JsonOptions));
-        // Track changed classes individually; historic imported classes remain untouched.
-        var previousClasses = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        if (!string.IsNullOrEmpty(previousState))
-        {
-            try
-            {
-                using var savedClasses = JsonDocument.Parse(previousState);
-                if (savedClasses.RootElement.TryGetProperty("Classes", out var array) &&
-                    array.ValueKind == JsonValueKind.Array)
-                    foreach (var item in array.EnumerateArray())
-                        if (item.TryGetProperty("Id", out var id) && id.GetString() is { Length: > 0 } value)
-                            previousClasses[value] = item.Clone();
-            }
-            catch (JsonException) { previousClasses.Clear(); }
-        }
-        var changedClassIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var cls in settings.Classes)
-        {
-            var current = JsonSerializer.SerializeToElement(cls, JsonOptions);
-            if (!previousClasses.TryGetValue(cls.Id, out var old) || !JsonElement.DeepEquals(old, current))
-                changedClassIds.Add(cls.Id);
-        }
-        var currentClassIds = settings.Classes.Select(c => c.Id)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var removedClassIds = previousClasses.Keys.Where(id => !currentClassIds.Contains(id)).ToArray();
-        var rewriteAssignments = Changed("DriverClassAssignments", JsonSerializer.Serialize(settings.DriverClassAssignments, JsonOptions));
-        // Diff events by stable ID rather than replacing all race history.
-        // A class edit or a single active heat must not rewrite historical laps.
-        var previousEvents = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        if (!string.IsNullOrEmpty(previousState))
-        {
-            try
-            {
-                using var saved = JsonDocument.Parse(previousState);
-                if (saved.RootElement.TryGetProperty("Events", out var array) &&
-                    array.ValueKind == JsonValueKind.Array)
-                    foreach (var item in array.EnumerateArray())
-                        if (item.TryGetProperty("Id", out var id) && id.GetString() is { Length: > 0 } value)
-                            previousEvents[value] = item.Clone();
-            }
-            catch (JsonException) { previousEvents.Clear(); }
-        }
-        var changedEventIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var ev in settings.Events)
-        {
-            var current = JsonSerializer.SerializeToElement(ev, JsonOptions);
-            if (!previousEvents.TryGetValue(ev.Id, out var old) || !JsonElement.DeepEquals(old, current))
-                changedEventIds.Add(ev.Id);
-        }
-        var currentEventIds = settings.Events.Select(e => e.Id)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var removedEventIds = previousEvents.Keys.Where(id => !currentEventIds.Contains(id)).ToArray();
-        var rewriteSeries = Changed("Series", JsonSerializer.Serialize(settings.Series, JsonOptions));
         foreach (var (table, rewrite) in new (string Table, bool Rewrite)[]
         {
             ("Drivers", rewriteDrivers),
@@ -757,6 +691,28 @@ public sealed class RaceControlDatabaseService
                 ("$seed", assignment.SeedRank),
                 ("$json", JsonSerializer.Serialize(assignment, JsonOptions)));
         }
+
+        // All lap inserts remain within the same atomic save transaction. Reusing
+        // a prepared statement avoids compiling SQL and allocating parameters for every lap.
+        await using var insertLap = connection.CreateCommand();
+        insertLap.Transaction = transaction;
+        insertLap.CommandText = """
+            INSERT INTO EventSessionLaps
+                (EventId, SessionId, Sequence, CarNumber, DriverName, LapNumber,
+                 LapTimeSeconds, ElapsedSeconds, Timestamp, Source, Json)
+            VALUES
+                ($eventId, $sessionId, $sequence, $car, $driverName, $lapNumber,
+                 $lapTime, $elapsed, $timestamp, $source, $json);
+            """;
+        foreach (var (parameter, type) in new (string, SqliteType)[]
+        {
+            ("$eventId", SqliteType.Text), ("$sessionId", SqliteType.Text),
+            ("$sequence", SqliteType.Integer), ("$car", SqliteType.Integer),
+            ("$driverName", SqliteType.Text), ("$lapNumber", SqliteType.Integer),
+            ("$lapTime", SqliteType.Real), ("$elapsed", SqliteType.Real),
+            ("$timestamp", SqliteType.Text), ("$source", SqliteType.Text), ("$json", SqliteType.Text)
+        }) insertLap.Parameters.Add(parameter, type);
+        insertLap.Prepare();
 
         foreach (var ev in settings.Events.Where(e => changedEventIds.Contains(e.Id)))
         {
@@ -891,30 +847,20 @@ public sealed class RaceControlDatabaseService
                         ("$json", JsonSerializer.Serialize(result, JsonOptions)));
                 }
 
+                insertLap.Parameters["$eventId"].Value = ev.Id;
+                insertLap.Parameters["$sessionId"].Value = session.Id;
                 foreach (var lap in session.Laps)
                 {
-                    await ExecuteAsync(
-                        connection,
-                        transaction,
-                        """
-                        INSERT INTO EventSessionLaps
-                            (EventId, SessionId, Sequence, CarNumber, DriverName, LapNumber,
-                             LapTimeSeconds, ElapsedSeconds, Timestamp, Source, Json)
-                        VALUES
-                            ($eventId, $sessionId, $sequence, $car, $driverName, $lapNumber,
-                             $lapTime, $elapsed, $timestamp, $source, $json);
-                        """,
-                        ("$eventId", ev.Id),
-                        ("$sessionId", session.Id),
-                        ("$sequence", lap.Sequence),
-                        ("$car", lap.CarNumber),
-                        ("$driverName", lap.DriverName),
-                        ("$lapNumber", lap.LapNumber),
-                        ("$lapTime", lap.LapTime.TotalSeconds),
-                        ("$elapsed", lap.Elapsed.TotalSeconds),
-                        ("$timestamp", lap.Timestamp.ToString("O")),
-                        ("$source", lap.Source),
-                        ("$json", JsonSerializer.Serialize(lap, JsonOptions)));
+                    insertLap.Parameters["$sequence"].Value = lap.Sequence;
+                    insertLap.Parameters["$car"].Value = lap.CarNumber;
+                    insertLap.Parameters["$driverName"].Value = (object?)lap.DriverName ?? DBNull.Value;
+                    insertLap.Parameters["$lapNumber"].Value = lap.LapNumber;
+                    insertLap.Parameters["$lapTime"].Value = lap.LapTime.TotalSeconds;
+                    insertLap.Parameters["$elapsed"].Value = lap.Elapsed.TotalSeconds;
+                    insertLap.Parameters["$timestamp"].Value = lap.Timestamp.ToString("O");
+                    insertLap.Parameters["$source"].Value = (object?)lap.Source ?? DBNull.Value;
+                    insertLap.Parameters["$json"].Value = JsonSerializer.Serialize(lap, JsonOptions);
+                    await insertLap.ExecuteNonQueryAsync();
                 }
 
                 foreach (var breakout in session.Breakouts)
@@ -995,6 +941,49 @@ public sealed class RaceControlDatabaseService
         transaction.Commit();
         try { await DataProtectionService.BackupAsync(DatabasePath,_backupDirectory); }
         catch (Exception ex) { AppCrashLogger.Log("Automatic database backup",ex); }
+    }
+
+    private static (bool Drivers, bool Assignments, bool Series, HashSet<string> ChangedClasses, string[] RemovedClasses,
+        HashSet<string> ChangedEvents, string[] RemovedEvents) CompareState(string? previous, AppSettings settings)
+    {
+        JsonDocument? document = null;
+        if (!string.IsNullOrEmpty(previous))
+            try { document = JsonDocument.Parse(previous); }
+            catch (JsonException) { }
+        using (document)
+        {
+            var root = document?.RootElement ?? default;
+            bool Changed<T>(string property, T current) =>
+                root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(property, out var old) ||
+                !string.Equals(old.GetRawText(), JsonSerializer.Serialize(current, JsonOptions), StringComparison.Ordinal);
+            (HashSet<string> Changed, string[] Removed) Diff<T>(string property, IEnumerable<T> values, Func<T,string> idOf)
+            {
+                var oldItems = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(property, out var array) &&
+                    array.ValueKind == JsonValueKind.Array)
+                    foreach (var item in array.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("Id", out var id) &&
+                            id.ValueKind == JsonValueKind.String && id.GetString() is { Length: > 0 } value)
+                            oldItems[value] = item;
+                var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var currentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in values)
+                {
+                    var id = idOf(item);
+                    currentIds.Add(id);
+                    // New items are known to have changed; do not serialize them
+                    // to a temporary JSON document just to establish that fact.
+                    if (!oldItems.TryGetValue(id, out var old) ||
+                        !JsonElement.DeepEquals(old, JsonSerializer.SerializeToElement(item, JsonOptions)))
+                        changed.Add(id);
+                }
+                return (changed, oldItems.Keys.Where(id => !currentIds.Contains(id)).ToArray());
+            }
+            var classes = Diff("Classes", settings.Classes, c => c.Id);
+            var events = Diff("Events", settings.Events, e => e.Id);
+            return (Changed("Drivers", settings.Drivers), Changed("DriverClassAssignments", settings.DriverClassAssignments),
+                Changed("Series", settings.Series), classes.Changed, classes.Removed, events.Changed, events.Removed);
+        }
     }
 
     public async Task<string> GetDatabaseSummaryAsync()

@@ -280,6 +280,14 @@ internal static class LiveTimeImportChecks
             Check(justOne[0].Name=="Event A" && race.ProgressStatus==EventSessionStatus.Completed &&
                 race.Results.Single().Position==2 && race.Results[0].Status=="DNF" && race.Laps.Single().LapTime.TotalSeconds==5.5,
                 "selected completed event retains source position, status and lap time");
+            var deferredReview = new LiveTimeImportReview(new Dictionary<string,LiveTimeDecision>(), new Dictionary<string,string>());
+            var deferredHistory = LiveTimeReviewedHistory.Events(archive, [sourceEvent.SourceId], [], clean,
+                new Dictionary<string,TrackProfile?>(), new TrackProfile(), deferredReview, deferLaps:true);
+            var deferredRace = deferredHistory.Events.Single().Sessions.Single();
+            Check(deferredRace.Laps.Count == 0 && deferredHistory.LapCount([deferredRace]) == 1,
+                "review preview counts a lap without constructing it");
+            deferredHistory.MaterializeDeferredLaps(default);
+            Check(deferredRace.Laps.SequenceEqual(race.Laps), "deferred review produces exactly the same scored lap and DNF finish flag");
             var summaries = LiveTimeHistoryMerge.Preview(archive, [otherEvent.SourceId], [], clean, includeLaps:false);
             Check(summaries.Single().Sessions.Single().Results.Count==1 && summaries[0].Sessions[0].Laps.Count==0,
                 "results-only history selection excludes individual laps");
@@ -460,6 +468,142 @@ internal static class LiveTimeImportChecks
         for(var i=0;i<bytes.Length;i++)bytes[i]^=mask[i%mask.Length];
         File.WriteAllBytes(output,bytes);
     }
+
+    // Separate process on CI: constrain the managed heap while actually reading
+    // an encrypted file, reviewing, canceling, saving and reopening a populated history.
+    internal static async Task<int> RunLowMemoryAsync()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "imrc-low-memory-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var checks = 0;
+        void Check(bool condition, string what)
+        {
+            if (!condition) throw new Exception("Low-memory import: " + what);
+            checks++;
+        }
+        const int eventCount = 216, racesPerEvent = 3, carsPerRace = 8, lapsPerCar = 50;
+        const int raceCount = eventCount * racesPerEvent;
+        const int expectedLaps = raceCount * carsPerRace * lapsPerCar;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        void Stage(string name)
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            Console.WriteLine($"{name}: {clock.Elapsed.TotalSeconds:F1}s elapsed, managed {GC.GetTotalMemory(false)/1048576d:F0} MiB, peak working set {process.PeakWorkingSet64/1048576d:F0} MiB.");
+        }
+        try
+        {
+            var heapLimit = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+            Console.WriteLine($"Managed heap budget: {heapLimit/1048576d:F0} MiB; OS {Environment.OSVersion}; drive-backed database fixture.");
+            Check(heapLimit <= 1024L * 1024 * 1024, "constrained managed heap must be enabled");
+            var path = Path.Combine(folder, "populated-history.db");
+            var password = "synthetic low-memory test password"u8.ToArray();
+            // Use the real schema-327 cipher provider, not a list of mock event objects.
+            var sql = LargeHistorySql.Split("PRAGMA journal_mode=OFF;", StringSplitOptions.None)[0]
+                .Replace("SET [Database]=325", "SET [Database]=327") + PopulatedHistorySql;
+            CreateEncryptedFixture(path, password, "sqlcipher", "legacy", 4, sql);
+            var original = HashFile(path);
+            Stage("Created encrypted fixture");
+            var source = LiveTimeBackupReader.ReadEncryptedImport(path, password);
+            Check(source.History.Count == eventCount && source.History.Sum(e => e.RaceCount) == raceCount &&
+                source.History.Sum(e => e.LapCount) == expectedLaps, "all event, race and lap rows are read");
+            Check(source.Roster.Drivers.Count == 570 && source.Roster.Classes.Count == 39, "large roster recognized");
+            var selected = source.History.Select(e => e.SourceId).ToArray();
+            var track = source.Venues.Single().Track!;
+            source = LiveTimeVenueSelection.Scope(source, source.Venues.Select(v => v.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            Stage("Read and scoped encrypted history");
+            var decisions = new Dictionary<string,LiveTimeDecision>();
+            var review = new LiveTimeImportReview(decisions, new Dictionary<string,string>());
+            var roster = LiveTimeRosterMerge.PreviewReviewed(source.Roster, [], [], [], [], LiveTimeRosterSelection.All, true, review);
+            var (tracks, mapping) = LiveTimeReviewedHistory.Tracks(source, source.Venues.Select(v => v.Id).ToHashSet(), [], review);
+            var history = LiveTimeReviewedHistory.Events(source, selected, [], roster, mapping, track, review, deferLaps:true);
+            var sessions = history.Events.SelectMany(e => e.Sessions).ToArray();
+            Check(history.Events.Count == eventCount && sessions.Length == raceCount &&
+                sessions.All(s => s.Laps.Count == 0 && s.Results.Count == carsPerRace), "preview builds only summaries");
+            Check(history.LapCount(sessions) == expectedLaps && history.DeferredLaps.Count == raceCount, "preview counts every deferred lap");
+            Stage("Prepared preview without duplicating scored laps");
+            using (var cancel = new CancellationTokenSource())
+            {
+                try
+                {
+                    history.MaterializeDeferredLaps(cancel.Token, message => { if (message.Contains("race 9 ")) cancel.Cancel(); });
+                    throw new Exception("Expected cancellation during scored-lap conversion.");
+                }
+                catch (OperationCanceledException) { }
+            }
+            Check(sessions.All(s => s.Laps.Count == 0), "cancel frees partially materialized laps without changing saved data");
+            history.MaterializeDeferredLaps(default);
+            Check(sessions.Sum(s => s.Laps.Count) == expectedLaps && sessions.All(s =>
+                s.Laps.SequenceEqual(s.Laps.OrderBy(l => l.Timestamp).ThenBy(l => l.Sequence))), "confirmation restores all laps in order");
+            history.MaterializeDeferredLaps(default);
+            Check(sessions.Sum(s => s.Laps.Count) == expectedLaps, "retry does not duplicate laps");
+            Stage("Materialized confirmed laps");
+            var existingReview = new LiveTimeImportReview(decisions, new Dictionary<string,string>());
+            var repeat = LiveTimeReviewedHistory.Events(source, selected, history.Events, roster, mapping, track, existingReview, deferLaps:true);
+            Check(repeat.Events.Count == 0 && repeat.DeferredLaps.Count == 0 && existingReview.Pending.Count == eventCount,
+                "existing event matches are reviewed without materializing or duplicating laps");
+            var settings = new AppSettings { Drivers = roster.Drivers, Classes = roster.Classes, DriverClassAssignments = roster.Assignments,
+                Events = history.Events, ImportedTracks = tracks };
+            // Release source-only structures once conversion and duplicate checks are complete.
+            history.DeferredLaps.Clear();
+            repeat.DeferredLaps.Clear();
+            var database = new RaceControlDatabaseService(Path.Combine(folder, "race-control.db"), Path.Combine(folder,"backups"));
+            await database.SaveApplicationStateAsync(settings);
+            Stage("Saved all events to a file-backed Race Control database");
+            var loaded = await database.LoadApplicationStateAsync() ?? throw new Exception("Could not reopen imported history");
+            Check(loaded.Events.Count == eventCount && loaded.Events.Sum(e => e.Sessions.Count) == raceCount &&
+                loaded.Events.Sum(e => e.Sessions.Sum(r => r.Laps.Count)) == expectedLaps, "database reopen preserves every lap and result");
+            Check(loaded.Events.Sum(e => e.Sessions.Sum(r => r.Results.Count)) == raceCount * carsPerRace, "database reopen preserves every result");
+            using (var checkDb = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource=database.DatabasePath, Mode=SqliteOpenMode.ReadOnly, Pooling=false }.ToString()))
+            {
+                checkDb.Open();
+                using var cmd = checkDb.CreateCommand();
+                cmd.CommandText = "SELECT count(*) FROM EventSessionLaps;";
+                Check(Convert.ToInt64(cmd.ExecuteScalar()) == expectedLaps, "normalized lap rows match canonical history");
+            }
+            Check(original.SequenceEqual(HashFile(path)) && !File.Exists(path+"-wal") && !File.Exists(path+"-journal"), "original source stays read-only");
+            Stage("Reopened and verified all persisted results");
+            Console.WriteLine($"PASS: {eventCount} events, {raceCount} races, {expectedLaps:N0} real lap rows under the managed heap budget. Not a physical HDD or Windows 10 test.");
+            return checks;
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private const string PopulatedHistorySql = """
+        BEGIN;
+        DELETE FROM RaceLap; DELETE FROM RaceTransponder; DELETE FROM RaceEntry; DELETE FROM EventRegistration;
+        DELETE FROM Race; DELETE FROM [Round]; DELETE FROM EventRaceClassSetting; DELETE FROM Event;
+        DELETE FROM DriverRaceClassTransponder; DELETE FROM Driver; DELETE FROM RaceClassDefaultSetting; DELETE FROM RaceClass;
+        CREATE TEMP TABLE seq(x INTEGER PRIMARY KEY);
+        WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<570) INSERT INTO seq SELECT x FROM n;
+        INSERT INTO Driver SELECT x,printf('10000000-0000-4000-8000-%012d',x),1,'Driver',printf('%03d',x),'','' FROM seq;
+        INSERT INTO RaceClass SELECT x,printf('20000000-0000-4000-8000-%012d',x),1,printf('Class %02d',x),'#FF00BFAE' FROM seq WHERE x<=39;
+        INSERT INTO RaceClassDefaultSetting SELECT x,x,3.5 FROM seq WHERE x<=39;
+        INSERT INTO Event SELECT x,1,datetime('2025-01-01',printf('+%d days',x)),printf('30000000-0000-4000-8000-%012d',x),
+            printf('Event %03d',x),datetime('2025-01-01',printf('+%d days',x),'4 hours'),1 FROM seq WHERE x<=216;
+        INSERT INTO [Round] SELECT (e.x-1)*3+r.x,e.x,1,r.x,r.x FROM seq e CROSS JOIN seq r WHERE e.x<=216 AND r.x<=3;
+        INSERT INTO Race SELECT o.LID,o.LID,printf('40000000-0000-4000-8000-%012d',o.LID),((o.LID-1)%39)+1,
+            printf('Qualifier %d',o.OrderNumber),1,1,1,o.OrderNumber,1,'',0,1,1,1,240,0,3.5,
+            1735905600000000+o.LID*360000000,1735905600000000+o.LID*360000000+240000000 FROM [Round] o;
+        INSERT INTO EventRegistration SELECT (r.LID-1)*8+c.x,o.EventLID,((r.LID-1)*8+c.x-1)%570+1,r.RaceClassLID,1
+            FROM Race r JOIN [Round] o ON o.LID=r.RoundLID CROSS JOIN seq c WHERE c.x<=8;
+        INSERT INTO DriverRaceClassTransponder
+            SELECT row_number() OVER (ORDER BY DriverLID,RaceClassLID),DriverLID,RaceClassLID,1,1000000+DriverLID
+                FROM (SELECT DISTINCT DriverLID,RaceClassLID FROM EventRegistration);
+        INSERT INTO RaceEntry SELECT g.LID,(g.LID-1)/8+1,g.LID,(g.LID-1)%8+1,(g.LID-1)%8+1,50,240,4.8,4.8,4.8,4.8,4.8,0,0,0,(g.LID-1)%8+1
+            FROM EventRegistration g;
+        INSERT INTO RaceTransponder SELECT g.LID,g.LID,1000000+g.DriverLID FROM EventRegistration g;
+        INSERT INTO RaceLap SELECT (e.LID-1)*50+l.x,e.LID,l.x,4.8,l.x*4.8,
+            r.StartMicrosecondsUTC+l.x*4800000+e.CarNumber,1,1
+            FROM RaceEntry e JOIN Race r ON r.LID=e.RaceLID CROSS JOIN seq l WHERE l.x<=50;
+        CREATE INDEX synthetic_lap_entry ON RaceLap(RaceEntryLID);
+        CREATE INDEX synthetic_entry_race ON RaceEntry(RaceLID);
+        DROP TABLE seq;
+        COMMIT;
+        """;
 
     private static void CreateFixture(string file,bool freePages)
     {

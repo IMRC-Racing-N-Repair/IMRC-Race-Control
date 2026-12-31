@@ -12,6 +12,10 @@ For complete release and installer instructions, see [GITHUB_RELEASES.md](GITHUB
 
 Application update checks and database backup/restore tools are in **Settings → Application**.
 
+## Minimum-PC validation target
+
+Windows 10 (22H2, 64-bit), 4 GB RAM and a mechanical hard drive. The 0.17.32 CI regression exercises a populated LiveTime import on a file-backed database with a 1 GiB managed-heap limit. This is a conservative application-memory test, not a measurement on Windows 10 or a mechanical drive. Physical validation with the affected backup is required before claiming this configuration is supported for very large databases.
+
 ## Development
 
 Requires Windows and the .NET 10 SDK for interactive development.

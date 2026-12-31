@@ -4,6 +4,12 @@ using IMRCRaceControl.Models;
 using IMRCRaceControl.Services;
 
 
+if (args.Contains("--livetime-low-memory"))
+{
+    Console.WriteLine($"PASS: {await LiveTimeImportChecks.RunLowMemoryAsync()} low-memory LiveTime import checks.");
+    return;
+}
+
 if (args.Contains("--rcsp-only"))
 {
     Console.WriteLine($"PASS: {RaceImportChecks.Run()} RCSP format and ADT decoding checks.");

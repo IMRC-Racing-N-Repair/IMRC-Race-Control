@@ -290,6 +290,7 @@ public static partial class LiveTimeBackupReader
         void Execute(string sql);
         object? Scalar(string sql);
         List<T> Read<T>(string sql, Func<ILiveTimeRow,T> row);
+        void Visit(string sql, Action<ILiveTimeRow> row);
     }
     private interface ILiveTimeRow
     {
@@ -316,13 +317,17 @@ public static partial class LiveTimeBackupReader
         }
         public List<T> Read<T>(string sql, Func<ILiveTimeRow,T> row)
         {
+            var rows = new List<T>();
+            Visit(sql, value => rows.Add(row(value)));
+            return rows;
+        }
+        public void Visit(string sql, Action<ILiveTimeRow> row)
+        {
             using var command = db.CreateCommand();
             command.CommandText = sql;
             using var reader = command.ExecuteReader();
-            var rows = new List<T>();
             var wrapped = new ManagedLiveTimeRow(reader);
-            while (reader.Read()) rows.Add(row(wrapped));
-            return rows;
+            while (reader.Read()) row(wrapped);
         }
     }
     private sealed class ManagedLiveTimeRow(SqliteDataReader reader) : ILiveTimeRow

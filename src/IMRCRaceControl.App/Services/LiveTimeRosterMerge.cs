@@ -110,7 +110,8 @@ public static class LiveTimeRosterMerge
 
     internal static LiveTimeRosterPlan PreviewReviewed(LiveTimeRoster source, IReadOnlyList<DriverProfile> drivers,
         IReadOnlyList<ClassDefinition> classes, IReadOnlyList<DriverClassAssignment> assignments,
-        IEnumerable<string>? rentalNumbers, LiveTimeRosterSelection selection, bool resolveForHistory, LiveTimeImportReview? review)
+        IEnumerable<string>? rentalNumbers, LiveTimeRosterSelection selection, bool resolveForHistory, LiveTimeImportReview? review,
+        CancellationToken cancellationToken = default, Action<string>? report = null)
     {
         var plan = new LiveTimeRosterPlan();
         if (selection == LiveTimeRosterSelection.None && !resolveForHistory) return plan;
@@ -131,13 +132,19 @@ public static class LiveTimeRosterMerge
         var sourceTags = source.Entries.ToLookup(e=>e.DriverId);
         var rentals = (rentalNumbers ?? []).Concat(source.RentalNumbers).Select(NormalizeTag).ToHashSet(IgnoreCase);
 
+        var classIndex = new MatchIndex<ClassDefinition>(c => c.Id, c => c.Name, classes);
+        var driverIndex = new MatchIndex<DriverProfile>(d => d.Id, d => d.FullName, drivers,
+            d => driverTags[d.Id].SelectMany(a => Tags(a.TransponderId)));
+        var classProcessed = 0;
         foreach (var item in source.Classes.Where(_ => includeClasses || includeAssignments || includeTags || includeSettings || resolveForHistory))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (classProcessed++ % 32 == 0) report?.Invoke($"Checking class {classProcessed:N0} of {source.Classes.Count:N0}…");
             var name = item.Name.Trim();
             if (name.Length == 0 || item.SourceId == Guid.Empty || sourceClassIds[item.SourceId].Count()!=1)
             { plan.Issues.Add("Skipped a class with a missing name or missing/duplicate source ID."); continue; }
             var id = "livetime-class-"+item.SourceId.ToString("N");
-            var direct = classes.FirstOrDefault(c=>IgnoreCase.Equals(c.Id,id));
+            var direct = review is null ? classIndex.Direct(id) : null;
             var named = classNames[name].ToList();
             if (review is null && direct is null && (named.Count>1 || sourceClassNames[name].Count()>1))
             { plan.Issues.Add($"Skipped ambiguous class: {name}."); continue; }
@@ -147,10 +154,7 @@ public static class LiveTimeRosterMerge
                 match = direct ?? named.SingleOrDefault();
             else
             {
-                var pool = classes.Concat(plan.Classes).ToList();
-                direct = pool.FirstOrDefault(c => IgnoreCase.Equals(c.Id, review.LinkedId(id)));
-                var candidates = direct is not null ? [direct] : pool.Where(c => IgnoreCase.Equals(
-                    LiveTimeImportReview.NameKey(c.Name), LiveTimeImportReview.NameKey(name))).ToList();
+                var candidates = classIndex.Find(review.LinkedId(id), name);
                 match = candidates.Count == 1 ? candidates[0] : null;
                 if (candidates.Count > 0 && (includeClasses || includeSettings))
                 {
@@ -166,8 +170,8 @@ public static class LiveTimeRosterMerge
                     if (copy)
                     {
                         match = null;
-                        id = LiveTimeImportReview.CopyId(id,pool.Select(c => c.Id));
-                        name = LiveTimeImportReview.CopyName(name,pool.Select(c => c.Name));
+                        id = LiveTimeImportReview.CopyId(id,classIndex.Items.Select(c => c.Id));
+                        name = LiveTimeImportReview.CopyName(name,classIndex.Items.Select(c => c.Name));
                     }
                 }
                 else if (candidates.Count > 0) discard = true;
@@ -181,6 +185,7 @@ public static class LiveTimeRosterMerge
                 if (includeSettings)
                     LiveTimeClassValues.Capture(match).WithSource(item).ApplyTo(match);
                 plan.Classes.Add(match);
+                if (review is not null) classIndex.Add(match);
             }
             else
             {
@@ -198,13 +203,16 @@ public static class LiveTimeRosterMerge
             plan.ClassIds[item.LocalId] = match.Id;
         }
 
+        var driverProcessed = 0;
         foreach (var item in source.Drivers.Where(_ => includeDrivers || includeAssignments || includeTags || resolveForHistory))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (driverProcessed++ % 64 == 0) report?.Invoke($"Checking driver {driverProcessed:N0} of {source.Drivers.Count:N0}…");
             var name = FullName(item);
             if (name.Length == 0 || item.SourceId == Guid.Empty || sourceDriverIds[item.SourceId].Count()!=1)
             { plan.Issues.Add("Skipped a driver with a missing name or missing/duplicate source ID."); continue; }
             var id="livetime-driver-"+item.SourceId.ToString("N");
-            var match=drivers.FirstOrDefault(d=>IgnoreCase.Equals(d.Id,id));
+            var match=review is null ? driverIndex.Direct(id) : null;
             var named=driverNames[name].ToList();
             var tags=sourceTags[item.LocalId].SelectMany(t=>Tags(t.Transponders))
                 .Where(t=>!rentals.Contains(t) && !source.SharedTransponderNumbers.Contains(t)).ToHashSet(IgnoreCase);
@@ -218,11 +226,7 @@ public static class LiveTimeRosterMerge
             }
             else if (review is not null)
             {
-                var pool = drivers.Concat(plan.Drivers).ToList();
-                var direct = pool.FirstOrDefault(d=>IgnoreCase.Equals(d.Id,review.LinkedId(id)));
-                var candidates = direct is not null ? [direct] : pool.Where(d => IgnoreCase.Equals(
-                    LiveTimeImportReview.NameKey(d.FullName),LiveTimeImportReview.NameKey(name)) ||
-                    driverTags[d.Id].SelectMany(a=>Tags(a.TransponderId)).Any(tags.Contains)).ToList();
+                var candidates = driverIndex.Find(review.LinkedId(id), name, tags);
                 match = candidates.Count == 1 ? candidates[0] : null;
                 if (candidates.Count > 0 && includeDrivers)
                 {
@@ -244,7 +248,7 @@ public static class LiveTimeRosterMerge
                     else if (decision.Action == LiveTimeConflictAction.Copy)
                     {
                         match = null;
-                        id = LiveTimeImportReview.CopyId(id,pool.Select(d => d.Id));
+                        id = LiveTimeImportReview.CopyId(id,driverIndex.Items.Select(d => d.Id));
                     }
                 }
                 else if (candidates.Count > 0) discard = true;
@@ -255,6 +259,7 @@ public static class LiveTimeRosterMerge
                 match=new DriverProfile {Id=id,FirstName=item.FirstName,LastName=item.LastName,Nickname=item.Nickname,PhoneticName=item.PhoneticName};
                 match.SyncLegacyName();
                 plan.Drivers.Add(match);
+                if (review is not null) driverIndex.Add(match);
             }
             else plan.MatchedDrivers++;
             driverMap.Add(item.LocalId,match);
@@ -275,10 +280,12 @@ public static class LiveTimeRosterMerge
             }
         }
         foreach(var assignment in assignments)RegisterTags(assignment);
-        var sourceTagOwners=source.Entries.SelectMany(e=>Tags(e.Transponders).Select(tag=>(tag,e.DriverId)))
-            .ToLookup(x=>x.tag,x=>x.DriverId,IgnoreCase);
+        var sharedSourceTags = SharedTags(source);
+        var assignmentProcessed = 0;
         foreach (var entry in source.Entries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (assignmentProcessed++ % 128 == 0) report?.Invoke($"Checking assignment {assignmentProcessed:N0} of {source.Entries.Count:N0}…");
             if (!driverMap.TryGetValue(entry.DriverId,out var driver) || !classMap.TryGetValue(entry.ClassId,out var cls))
             {
                 plan.SkippedMissingAssignments++;
@@ -320,7 +327,7 @@ public static class LiveTimeRosterMerge
             foreach(var tag in tags)
             {
                 if (existingTags.Contains(tag)) continue;
-                if(rentals.Contains(tag) || source.SharedTransponderNumbers.Contains(tag) || sourceTagOwners[tag].Distinct().Skip(1).Any() ||
+                if(rentals.Contains(tag) || sharedSourceTags.Contains(tag) ||
                     tagOwners.TryGetValue(tag,out var owners) && owners.Any(owner=>!IgnoreCase.Equals(owner,driver.Id)))
                 { plan.Issues.Add($"Skipped shared or rental transponder {tag} for {driver.FullName} in {cls.Name}."); continue; }
                 usable.Add(tag);
@@ -342,6 +349,54 @@ public static class LiveTimeRosterMerge
             plan.Assignments.Add(addition);
         }
         return plan;
+    }
+
+    // Preserve the previous candidate order and exact-ID priority without scanning
+    // the growing roster and re-normalizing every saved transponder for every item.
+    private sealed class MatchIndex<T> where T : class
+    {
+        private readonly Func<T,string> _id;
+        private readonly Func<T,string> _name;
+        private readonly Func<T,IEnumerable<string>>? _tags;
+        private readonly Dictionary<string,T> _ids = new(IgnoreCase);
+        private readonly Dictionary<string,List<int>> _names = new(IgnoreCase);
+        private readonly Dictionary<string,List<int>> _byTag = new(IgnoreCase);
+        public List<T> Items { get; } = [];
+
+        public MatchIndex(Func<T,string> id, Func<T,string> name, IEnumerable<T> items, Func<T,IEnumerable<string>>? tags = null)
+        {
+            _id = id; _name = name; _tags = tags;
+            foreach (var item in items) Add(item);
+        }
+
+        public void Add(T item)
+        {
+            var index = Items.Count;
+            Items.Add(item);
+            _ids.TryAdd(_id(item), item);
+            AddKey(_names, LiveTimeImportReview.NameKey(_name(item)), index);
+            if (_tags is not null)
+                foreach (var tag in _tags(item).Distinct(IgnoreCase)) AddKey(_byTag, tag, index);
+        }
+
+        private static void AddKey(Dictionary<string,List<int>> map, string key, int index)
+        {
+            if (!map.TryGetValue(key, out var matches)) map[key] = matches = [];
+            matches.Add(index);
+        }
+
+        public T? Direct(string id) => _ids.GetValueOrDefault(id);
+
+        public List<T> Find(string id, string name, IEnumerable<string>? tags = null)
+        {
+            if (Direct(id) is { } direct) return [direct];
+            var matches = new HashSet<int>();
+            if (_names.TryGetValue(LiveTimeImportReview.NameKey(name), out var named)) matches.UnionWith(named);
+            if (tags is not null)
+                foreach (var tag in tags)
+                    if (_byTag.TryGetValue(tag, out var tagged)) matches.UnionWith(tagged);
+            return matches.Order().Select(i => Items[i]).ToList();
+        }
     }
 
     internal static IReadOnlySet<string> SharedTags(LiveTimeRoster source) => source.SharedTransponderNumbers

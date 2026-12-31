@@ -156,18 +156,23 @@ public static partial class LiveTimeBackupReader
         }
         public List<T> Read<T>(string sql, Func<ILiveTimeRow,T> row)
         {
+            var rows = new List<T>();
+            Visit(sql, value => rows.Add(row(value)));
+            return rows;
+        }
+        public void Visit(string sql, Action<ILiveTimeRow> row)
+        {
             var statement = Prepare(sql);
             try
             {
-                var rows = new List<T>();
                 var wrapped = new CipherLiveTimeRow(statement);
                 while (true)
                 {
                     var result = CipherStep(statement);
-                    if (result == 101) return rows;
+                    if (result == 101) return;
                     if (result != 100)
                         throw new InvalidDataException("Could not read all rows from the unlocked LiveTime database.");
-                    rows.Add(row(wrapped));
+                    row(wrapped);
                 }
             }
             finally { CipherFinalize(statement); }

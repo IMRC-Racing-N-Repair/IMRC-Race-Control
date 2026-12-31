@@ -63,7 +63,34 @@ internal sealed record LiveTimeDriverUpdate(DriverProfile Driver, string Nicknam
 
 internal sealed record LiveTimeEventUpdate(RaceDayEventDefinition Event, TrackProfile? Track,
     IReadOnlyList<EventSessionDefinition> Sessions);
-internal sealed record LiveTimeHistoryReview(List<RaceDayEventDefinition> Events, List<LiveTimeEventUpdate> Updates);
+internal sealed record LiveTimeHistoryReview(List<RaceDayEventDefinition> Events, List<LiveTimeEventUpdate> Updates)
+{
+    internal Dictionary<EventSessionDefinition,LiveTimeRaceHistory> DeferredLaps { get; } = [];
+    internal long LapCount(IEnumerable<EventSessionDefinition> sessions) =>
+        sessions.Sum(s => DeferredLaps.TryGetValue(s, out var source)
+            ? source.Entries.Sum(e => (long)e.Laps.Count) : s.Laps.Count);
+
+    internal void MaterializeDeferredLaps(CancellationToken cancellationToken, Action<string>? report = null)
+    {
+        try
+        {
+            var processed = 0;
+            foreach (var (session, race) in DeferredLaps)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (processed++ % 8 == 0) report?.Invoke($"Preparing scored laps for race {processed:N0} of {DeferredLaps.Count:N0}…");
+                LiveTimeHistoryMerge.MaterializeLaps(session, race, cancellationToken);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch
+        {
+            // Nothing has been committed yet. Free partial work and allow a clean retry.
+            foreach (var session in DeferredLaps.Keys) session.Laps = [];
+            throw;
+        }
+    }
+}
 
 internal static class LiveTimeReviewedHistory
 {
@@ -121,16 +148,22 @@ internal static class LiveTimeReviewedHistory
 
     internal static LiveTimeHistoryReview Events(LiveTimeImportSource source, IReadOnlyCollection<Guid> chosen,
         IReadOnlyList<RaceDayEventDefinition> existing, LiveTimeRosterPlan roster, IReadOnlyDictionary<string,TrackProfile?> tracks,
-        TrackProfile savedTrack, LiveTimeImportReview review, bool assignToSavedTrack = false)
+        TrackProfile savedTrack, LiveTimeImportReview review, bool assignToSavedTrack = false,
+        bool deferLaps = false, CancellationToken cancellationToken = default, Action<string>? report = null)
     {
         var result = new LiveTimeHistoryReview([],[]);
         if (chosen.Count == 0) return result;
         var known = existing.ToList();
         var allRaceIds = known.SelectMany(e => e.Sessions.Select(s => (s.Id, Event: e)))
             .GroupBy(r => r.Id,IgnoreCase).ToDictionary(g => g.Key,g => g.First().Event,IgnoreCase);
-        var incomingEvents = LiveTimeHistoryMerge.Preview(source,chosen,[],roster,includeLaps:true,savedTrack:savedTrack,trackMap:tracks);
+        var deferred = deferLaps ? new Dictionary<EventSessionDefinition,LiveTimeRaceHistory>() : null;
+        var incomingEvents = LiveTimeHistoryMerge.Preview(source,chosen,[],roster,includeLaps:!deferLaps,savedTrack:savedTrack,
+            trackMap:tracks,deferredLaps:deferred,cancellationToken:cancellationToken,report:report);
+        var processed = 0;
         foreach (var incoming in incomingEvents)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (processed++ % 8 == 0) report?.Invoke($"Checking saved event matches {processed:N0} of {incomingEvents.Count:N0}…");
             if (assignToSavedTrack) incoming.Track = savedTrack.Snapshot();
             var sourceId = incoming.Id;
             var direct = known.FirstOrDefault(e => IgnoreCase.Equals(e.Id,review.LinkedId(sourceId)));
@@ -155,6 +188,7 @@ internal static class LiveTimeReviewedHistory
                     var available = target.Sessions.Concat(planned).ToList();
                     foreach (var race in incoming.Sessions)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         if (allRaceIds.ContainsKey(race.Id) || available.Any(s => SameRaceSlot(s,race))) continue;
                         race.QueueOrder = ++queue;
                         planned.Add(race);
@@ -176,6 +210,9 @@ internal static class LiveTimeReviewedHistory
             known.Add(incoming);
             foreach (var race in incoming.Sessions) allRaceIds.TryAdd(race.Id,incoming);
         }
+        if (deferred is not null)
+            foreach (var session in result.Events.SelectMany(e => e.Sessions).Concat(result.Updates.SelectMany(e => e.Sessions)))
+                if (deferred.TryGetValue(session, out var race)) result.DeferredLaps.Add(session, race);
         return result;
     }
 

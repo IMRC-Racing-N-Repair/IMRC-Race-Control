@@ -2,7 +2,7 @@ name: Build draft release
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29, draft/0.17.30, draft/0.17.31]
+    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29, draft/0.17.30, draft/0.17.31, draft/0.17.32]
     paths: ['src/**', 'tests/**', 'scripts/**', 'CHANGELOG.md', '.github/workflows/release.yml', '.config/**']
     tags: ['v*']
 permissions:
@@ -41,6 +41,13 @@ jobs:
         env:
           IMRC_LIVETIME_LARGE_TEST: "1"
         run: dotnet run --project tests/LapCalloutChecks/LapCalloutChecks.csproj -c Release
+      - name: Low-memory populated LiveTime import and database round trip
+        timeout-minutes: 20
+        env:
+          # Limit the managed test process, not the OS. File-backed integration test;
+          # the hosted runner is not a physical Windows 10/4 GB/HDD computer.
+          DOTNET_GCHeapHardLimit: "0x40000000"
+        run: dotnet run --no-build --project tests/LapCalloutChecks/LapCalloutChecks.csproj -c Release -- --livetime-low-memory
       - name: Compile Windows application and verify import checks
         shell: pwsh
         env:

@@ -45,6 +45,9 @@ public partial class MainWindow
         List<RaceDayEventDefinition> eventPlan = [];
         List<LiveTimeEventUpdate> historyUpdates = [];
         LiveTimeImportReview? importReview = null;
+        LiveTimeHistoryReview? preparedHistory = null;
+        CancellationTokenSource? workCancellation = null;
+        bool retryPreviewNeeded = false;
         var reviewChoices = new Dictionary<string,LiveTimeDecision>(StringComparer.OrdinalIgnoreCase);
         LiveTimeRosterPlan? plan=null;
         var choices=new WrapPanel();
@@ -147,7 +150,8 @@ public partial class MainWindow
         var actions=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};
         var commit=new Button {Content="IMPORT SELECTED",IsEnabled=false};
         var close=new Button {Content="CLOSE",IsCancel=true};
-        actions.Children.Add(commit);actions.Children.Add(close);panel.Children.Add(actions);
+        var retryPreview = new Button { Content="RETRY PREVIEW", Visibility=Visibility.Collapsed };
+        actions.Children.Add(retryPreview);actions.Children.Add(commit);actions.Children.Add(close);panel.Children.Add(actions);
         var stageText = new TextBlock { Margin=new Thickness(0,8,0,12), TextWrapping=TextWrapping.Wrap };
         var progress = new ProgressBar { Height=8 };
         AutomationProperties.SetName(progress, "LiveTime import progress");
@@ -155,6 +159,17 @@ public partial class MainWindow
         progressContent.Children.Add(new TextBlock { Text="LIVETIME IMPORT", FontSize=18, FontWeight=FontWeights.Bold });
         progressContent.Children.Add(stageText);
         progressContent.Children.Add(progress);
+        var cancelWork = new Button { Content="CANCEL", Visibility=Visibility.Collapsed, Margin=new Thickness(0,12,0,0), HorizontalAlignment=HorizontalAlignment.Right };
+        progressContent.Children.Add(cancelWork);
+        cancelWork.Click += (_, _) =>
+        {
+            if (workCancellation is { } active)
+            {
+                cancelWork.IsEnabled = false;
+                stageText.Text = "Canceling…";
+                active.Cancel();
+            }
+        };
         var progressCard = new Border { Child=progressContent, Padding=new Thickness(20), Margin=new Thickness(20),
             Width=320, HorizontalAlignment=HorizontalAlignment.Center, VerticalAlignment=VerticalAlignment.Center,
             BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(6) };
@@ -180,6 +195,9 @@ public partial class MainWindow
             chooseClasses.IsEnabled = !value && scoped?.Roster.Classes.Count > 0;
             eventSelector.IsEnabled = !value;
             assignHome.IsEnabled = !value;
+            retryPreview.Visibility = retryPreviewNeeded && scoped is not null && !value ? Visibility.Visible : Visibility.Collapsed;
+            cancelWork.Visibility = value && workCancellation is not null ? Visibility.Visible : Visibility.Collapsed;
+            cancelWork.IsEnabled = workCancellation?.IsCancellationRequested == false;
             commit.IsEnabled=!value && (HasImportChanges() || HasPendingReview());
             commit.Content = HasPendingReview() ? "REVIEW MATCHES & IMPORT…" : "IMPORT SELECTED";
         }
@@ -194,7 +212,8 @@ public partial class MainWindow
         async Task UpdatePreviewAsync(bool keepDecisions = false)
         {
             if (busy || scoped is not { } import) return;
-            var rosterSelection = LiveTimeVenueSelection.FilterRoster(import.Roster, selectedDrivers, selectedClasses);
+            var driverSelection = selectedDrivers;
+            var classSelection = selectedClasses;
             var selection = toggles.Where(t => t.Control.IsEnabled && t.Control.IsChecked == true)
                 .Aggregate(LiveTimeRosterSelection.None, (selected, toggle) => selected | toggle.Option);
             var includeHistory = eventToggle.IsEnabled && eventToggle.IsChecked == true;
@@ -217,17 +236,39 @@ public partial class MainWindow
             var knownTracks = _settings.ImportedTracks.Append(savedTrack).Concat(events.Select(e => e.Track).OfType<TrackProfile>()).ToList();
             var review = new LiveTimeImportReview(reviewChoices.ToDictionary(), _settings.LiveTimeImportLinks.ToDictionary());
             var venues = useHome ? chosen.Select(e=>e.Track?.Id ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase) : selectedVenues.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            retryPreviewNeeded = false;
+            preparedHistory = null;
+            plan = null; eventPlan = []; historyUpdates = []; venuePlan = []; importReview = null;
+            using var cancellation = new CancellationTokenSource();
+            workCancellation = cancellation;
             SetBusy(true, "Preparing the import preview…");
+            var reporter = new Progress<string>(message =>
+            {
+                if (ReferenceEquals(workCancellation, cancellation) && !cancellation.IsCancellationRequested) stageText.Text = message;
+            });
+            Action<string> report = message => ((IProgress<string>)reporter).Report(message);
             try
             {
-                (plan, eventPlan, historyUpdates, venuePlan) = await Task.Run(() =>
+                var (rosterPlan, historyPlan, newVenues, lapCount, mergedLapCount) = await Task.Run(() =>
                 {
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    var rosterSelection = LiveTimeVenueSelection.FilterRoster(import.Roster, driverSelection, classSelection);
                     var roster = LiveTimeRosterMerge.PreviewReviewed(rosterSelection, drivers, classes, assignments, rentalNumbers,
-                        selection, resolveForHistory: chosenIds.Count > 0, review);
+                        selection, resolveForHistory: chosenIds.Count > 0, review, cancellation.Token, report);
                     var (newTracks, trackMap) = LiveTimeReviewedHistory.Tracks(import, venues, knownTracks, review, useHome ? savedTrack : null);
-                    var history = LiveTimeReviewedHistory.Events(import, chosenIds, events, roster, trackMap, savedTrack, review, assignToSavedTrack:useHome);
-                    return (roster, history.Events, history.Updates, newTracks);
+                    var history = LiveTimeReviewedHistory.Events(import, chosenIds, events, roster, trackMap, savedTrack, review,
+                        assignToSavedTrack:useHome, deferLaps:true, cancellationToken:cancellation.Token, report:report);
+                    var count = history.LapCount(history.Events.SelectMany(e => e.Sessions));
+                    var mergeCount = history.LapCount(history.Updates.SelectMany(e => e.Sessions));
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    return (roster, history, newTracks, count, mergeCount);
                 });
+                cancellation.Token.ThrowIfCancellationRequested();
+                plan = rosterPlan;
+                preparedHistory = historyPlan;
+                eventPlan = historyPlan.Events;
+                historyUpdates = historyPlan.Updates;
+                venuePlan = newVenues;
                 importReview = review;
                 if (includeHistory)
                     eventSelector.Header = $"Choose events ({chosen.Count:N0} selected • {chosen.Sum(e => e.RaceCount):N0} completed races)";
@@ -241,9 +282,9 @@ public partial class MainWindow
                 if (plan.ClassUpdates.Count > 0)
                     status.Text += $" Update settings on {plan.ClassUpdates.Count:N0} existing classes.";
                 if (includeHistory)
-                    status.Text += $" Add {eventPlan.Count:N0} events, {eventPlan.Sum(e => e.Sessions.Count):N0} completed races and {eventPlan.Sum(e => e.Sessions.Sum(r => r.Laps.Count)):N0} scored laps.";
+                    status.Text += $" Add {eventPlan.Count:N0} events, {eventPlan.Sum(e => e.Sessions.Count):N0} completed races and {lapCount:N0} scored laps.";
                 if (historyUpdates.Count > 0)
-                    status.Text += $" Merge missing races or venue information into {historyUpdates.Count:N0} saved events.";
+                    status.Text += $" Merge missing races or venue information into {historyUpdates.Count:N0} saved events ({mergedLapCount:N0} additional scored laps).";
                 if (plan.SkippedMissingAssignments > 0)
                     status.Text += $" {plan.SkippedMissingAssignments:N0} assignments are missing a matching driver, class or existing assignment.";
                 if (plan.Issues.Count > 0)
@@ -256,11 +297,14 @@ public partial class MainWindow
                 historyUpdates = [];
                 importReview = null;
                 venuePlan = [];
-                status.Text = "Could not prepare the preview: " + ex.Message;
+                preparedHistory = null;
+                retryPreviewNeeded = true;
+                status.Text = ex is OperationCanceledException ? "Preview canceled. No records were imported. Select Retry Preview to try again." : "Could not prepare the preview: " + ex.Message;
             }
-            finally { SetBusy(false); }
+            finally { workCancellation = null; SetBusy(false); }
         }
 
+        retryPreview.Click += async (_, _) => await UpdatePreviewAsync(keepDecisions: true);
         foreach (var (control, _, _, _) in toggles)
         {
             control.Checked += async (_, _) => await UpdatePreviewAsync();
@@ -305,6 +349,8 @@ public partial class MainWindow
             selectedVenues = ids;
             selectedDrivers = selectedClasses = null;
             scoped = null;
+            preparedHistory = null;
+            retryPreviewNeeded = false;
             plan = null;
             eventPlan = [];
             historyUpdates = [];
@@ -372,7 +418,7 @@ public partial class MainWindow
         async Task PreviewAsync(byte[]? password = null)
         {
             if(sourcePath is not { } path)return;
-            source=scoped=null;plan=null;eventPlan=[];historyUpdates=[];venuePlan=[];importReview=null;
+            source=scoped=null;plan=null;eventPlan=[];historyUpdates=[];venuePlan=[];importReview=null;preparedHistory=null;retryPreviewNeeded=false;
             selectedVenues = new(StringComparer.OrdinalIgnoreCase);
             selectedDrivers = selectedClasses = null;
             SetBusy(true, password is null ? "Reading the backup…" : "Unlocking and reading the backup…");
@@ -516,6 +562,32 @@ public partial class MainWindow
                     "Review RCSP import limitations",MessageBoxButton.YesNo,MessageBoxImage.Warning,
                     MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
+            if (preparedHistory is { DeferredLaps.Count: > 0 } historyToSave)
+            {
+                using var cancellation = new CancellationTokenSource();
+                workCancellation = cancellation;
+                SetBusy(true, "Preparing selected scored laps…");
+                var reporter = new Progress<string>(message =>
+                {
+                    if (ReferenceEquals(workCancellation, cancellation) && !cancellation.IsCancellationRequested) stageText.Text = message;
+                });
+                try
+                {
+                    await Task.Run(() => historyToSave.MaterializeDeferredLaps(cancellation.Token,
+                        message => ((IProgress<string>)reporter).Report(message)));
+                    if (cancellation.IsCancellationRequested)
+                    {
+                        foreach (var session in historyToSave.DeferredLaps.Keys) session.Laps = [];
+                        cancellation.Token.ThrowIfCancellationRequested();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    status.Text = ex is OperationCanceledException ? "Import canceled. No records were saved." : "Could not prepare scored laps: " + ex.Message;
+                    return;
+                }
+                finally { workCancellation = null; SetBusy(false); }
+            }
             var importedEvents = eventPlan;
             var mergedEvents = historyUpdates;
             var newVenues = venuePlan;
@@ -592,6 +664,8 @@ public partial class MainWindow
                     _settings.Drivers=Drivers.ToList();_settings.Classes=Classes.ToList();
                     _settings.DriverClassAssignments=_driverAssignments.ToList();
                 }
+                if (preparedHistory is { } failedHistory)
+                    foreach (var session in failedHistory.DeferredLaps.Keys) session.Laps = [];
                 status.Text="Import did not complete: "+ex.Message;
                 SetBusy(false);
                 return;
