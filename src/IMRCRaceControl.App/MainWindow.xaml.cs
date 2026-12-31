@@ -41,6 +41,8 @@ public partial class MainWindow : Window
 
     private AppSettings _settings;
     private System.ComponentModel.ICollectionView? _driverDirectoryView;
+    private string _driverDirectorySort = nameof(DriverProfile.DirectoryFirstName);
+    private System.ComponentModel.ListSortDirection _driverDirectorySortDirection = System.ComponentModel.ListSortDirection.Ascending;
     private GridLength _eventRoundsHeight = new(1, GridUnitType.Star);
     private ClassDefinition? _editingClass;
     private DriverProfile? _editingDriver;
@@ -505,6 +507,41 @@ public partial class MainWindow : Window
                 .All(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
         };
         DriverGrid.ItemsSource = _driverDirectoryView;
+        ApplyDriverDirectorySort();
+    }
+
+    private void DriverDirectoryFirstNameSort_Click(object sender, RoutedEventArgs e) =>
+        ToggleDriverDirectorySort(nameof(DriverProfile.DirectoryFirstName));
+
+    private void DriverDirectoryLastNameSort_Click(object sender, RoutedEventArgs e) =>
+        ToggleDriverDirectorySort(nameof(DriverProfile.LastName));
+
+    private void ToggleDriverDirectorySort(string property)
+    {
+        _driverDirectorySortDirection = _driverDirectorySort == property && _driverDirectorySortDirection == System.ComponentModel.ListSortDirection.Ascending
+            ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
+        _driverDirectorySort = property;
+        ApplyDriverDirectorySort();
+    }
+
+    private void ApplyDriverDirectorySort()
+    {
+        if (_driverDirectoryView is null) return;
+        var selected = DriverGrid.SelectedItems.OfType<DriverProfile>().ToArray();
+        using (_driverDirectoryView.DeferRefresh())
+        {
+            _driverDirectoryView.SortDescriptions.Clear();
+            _driverDirectoryView.SortDescriptions.Add(new(_driverDirectorySort, _driverDirectorySortDirection));
+            _driverDirectoryView.SortDescriptions.Add(new(_driverDirectorySort == nameof(DriverProfile.LastName)
+                ? nameof(DriverProfile.DirectoryFirstName) : nameof(DriverProfile.LastName), System.ComponentModel.ListSortDirection.Ascending));
+            _driverDirectoryView.SortDescriptions.Add(new(nameof(DriverProfile.Id), System.ComponentModel.ListSortDirection.Ascending));
+        }
+        foreach (var driver in selected)
+            if (DriverGrid.Items.Contains(driver) && !DriverGrid.SelectedItems.Contains(driver)) DriverGrid.SelectedItems.Add(driver);
+        if (selected.Length == 1 && DriverGrid.SelectedItem is { } row) DriverGrid.ScrollIntoView(row);
+        var arrow = _driverDirectorySortDirection == System.ComponentModel.ListSortDirection.Ascending ? " ▲" : " ▼";
+        DriverFirstNameSortButton.Content = Localization.UiLanguage.T("First name") + (_driverDirectorySort == nameof(DriverProfile.DirectoryFirstName) ? arrow : "");
+        DriverLastNameSortButton.Content = Localization.UiLanguage.T("Last name") + (_driverDirectorySort == nameof(DriverProfile.LastName) ? arrow : "");
     }
 
     private void DriverDirectorySearchText_Changed(object sender, TextChangedEventArgs e) =>
@@ -1029,7 +1066,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new Dialogs.EventEditorDialog { Owner = this };
+        var dialog = new Dialogs.EventEditorDialog(Classes, CreateStagedEventClass) { Owner = this };
         if (dialog.ShowDialog() != true)
             return;
 
@@ -1041,9 +1078,10 @@ public partial class MainWindow : Window
             CreatedAt = DateTimeOffset.Now,
             Status = EventStatus.Active,
             QualificationOrder = QualificationOrder.Random,
-            ClassIds = []
+            ClassIds = dialog.SelectedClassIds.ToList()
         };
 
+        foreach (var cls in dialog.SelectedNewClasses) Classes.Add(cls);
         Events.Add(ev);
         _activeEvent = ev;
         _recallMode = false;
@@ -1058,7 +1096,7 @@ public partial class MainWindow : Window
         RefreshRaceDayFlow();
         await CaptureAndSaveSettingsAsync();
 
-        FooterStatusText.Text = $"Created '{ev.Name}'. Add classes and drivers, then build rounds or mains.";
+        FooterStatusText.Text = $"Created '{ev.Name}' with {ev.ClassIds.Count} selected classes. Register drivers, then build rounds or mains.";
     }
 
     private async void SaveEvent_Click(object sender, RoutedEventArgs e)
@@ -1088,7 +1126,8 @@ public partial class MainWindow : Window
         else
             EventDateTextBox.Text = _activeEvent.EventDate.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
 
-        _activeEvent.ClassIds = EventSelectedClasses.Select(c => c.ClassId).ToList();
+        // Membership is updated directly when classes are added, removed or reordered.
+        // Do not rebuild it from visible rows (historical classes may no longer have definitions).
     }
 
     private async void DeleteEvent_Click(object sender, RoutedEventArgs e)

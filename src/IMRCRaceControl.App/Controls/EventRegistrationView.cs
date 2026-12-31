@@ -33,6 +33,7 @@ public sealed class EventRegistrationView : UserControl
     private readonly TextBlock _selected = new() { FontSize=17,FontWeight=FontWeights.SemiBold };
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
     private readonly Button _newDriver = new() { Content="+ NEW DRIVER", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(3,0,0,0) };
+    private readonly Button _addClass = new() { Content="+ Add class", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(5,0,0,0) };
     private RaceDayEventDefinition? _event;
     private List<DriverProfile> _profiles=[]; private List<ClassDefinition> _definitions=[]; private List<DriverClassAssignment> _defaults=[];
     private Func<string,string,string,bool,string,Task>? _save;
@@ -143,10 +144,14 @@ public sealed class EventRegistrationView : UserControl
         var rightPanel=RegistrationPanel(right);Grid.SetColumn(rightPanel,2);root.Children.Add(rightPanel);
         var header=new StackPanel { Margin=new Thickness(7,6,7,0) };
         var sectionHeader=new DockPanel();
+        DockPanel.SetDock(_addClass,Dock.Right);sectionHeader.Children.Add(_addClass);
         DockPanel.SetDock(_autoSave,Dock.Right);sectionHeader.Children.Add(_autoSave);
         sectionHeader.Children.Add(new TextBlock { Text="02 · CLASSES & TRANSPONDERS",FontSize=13,FontWeight=FontWeights.Bold });
         header.Children.Add(sectionHeader);
-        header.Children.Add(MutedText("Toggle any class on or off for the selected driver."));
+        header.Children.Add(MutedText(Localization.UiLanguage.T("Toggle an event class for the selected driver.")));
+        _addClass.Content = Localization.UiLanguage.T("+ Add class");
+        AutomationProperties.SetName(_addClass, "Add class to event");
+        _addClass.Click += (_, _) => AddClass?.Invoke();
         _autoSave.SetResourceReference(TextBlock.ForegroundProperty,"GoodBrush");
         var heading=new DockPanel { Margin=new Thickness(0,5,0,3) };
         DockPanel.SetDock(_entryCount,Dock.Right);heading.Children.Add(_entryCount);
@@ -223,11 +228,13 @@ public sealed class EventRegistrationView : UserControl
     }
 
     public void Configure(RaceDayEventDefinition? ev,IEnumerable<DriverProfile> drivers,IEnumerable<ClassDefinition> classes,IEnumerable<DriverClassAssignment> defaults,
-        Func<string,string,string,bool,string,Task> save,Action newDriver)
+        Func<string,string,string,bool,string,Task> save,Action newDriver,Action? addClass = null)
     {
         _event=ev;_profiles=drivers.ToList();_definitions=classes.ToList();_defaults=defaults.ToList();_save=save;
         _newDriver.Command=null;
         NewDriver=newDriver;
+        AddClass=addClass;
+        _addClass.IsEnabled=ev?.Status==EventStatus.Active && addClass is not null;
         if(!_wired) { _wired=true;_newDriver.Click+=(_,_)=>NewDriver?.Invoke(); }
         _newDriver.IsEnabled=ev?.Status==EventStatus.Active;
         _autoSave.Text=ev?.Status==EventStatus.Active?"✓ Auto-save":"Read only";
@@ -235,7 +242,7 @@ public sealed class EventRegistrationView : UserControl
         _idle.Visibility=ev is null ? Visibility.Visible : Visibility.Collapsed;
         RefreshDrivers();
     }
-    private bool _wired;private Action? NewDriver;
+    private bool _wired;private Action? NewDriver;private Action? AddClass;
     public void SelectDriver(string id) { SetFilter(0);_search.Clear();_drivers.SelectedItem=_drivers.Items.Cast<DriverRow>().FirstOrDefault(x=>x.Id==id); if(_drivers.SelectedItem is { } row) _drivers.ScrollIntoView(row); }
     private void RefreshDrivers()
     {
@@ -259,9 +266,20 @@ public sealed class EventRegistrationView : UserControl
         var driver=_drivers.SelectedItem as DriverRow;
         _selected.Text=driver is null ? "Select a driver" : _profiles.First(d=>d.Id==driver.Id).DisplayName;
         _entryCount.Text=driver is null ? "" : $"{DriverClassCount(driver.Id)} entered classes";
-        if(driver is null || _event is null)return;
+        if (_event is null) return;
+        var eventClasses = EventRegistration.ClassesForEvent(_event,_definitions);
+        if (eventClasses.Count == 0)
+        {
+            _status.Text = Localization.UiLanguage.T("No classes selected. Use Add Class to choose classes for this event.");
+            return;
+        }
+        if (driver is null)
+        {
+            _status.Text = Localization.UiLanguage.T("Select a driver");
+            return;
+        }
         var eventId=_event.Id;
-        foreach(var cls in _definitions.OrderBy(c=>c.Name))
+        foreach(var cls in eventClasses.OrderBy(c=>c.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var assignment=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
             var defaults=_defaults.Where(a=>a.DriverId==driver.Id && a.ClassId==cls.Id).Select(a=>a.TransponderId).Where(t=>!string.IsNullOrWhiteSpace(t)).Distinct();
@@ -413,7 +431,10 @@ public sealed class EventRegistrationView : UserControl
         var classes=new[] { new ClassDefinition { Id="stock",Name="21.5 Stock",PrintColor="#009FE3" },new ClassDefinition { Id="mod",Name="Modified Touring",PrintColor="#EF5350" },new ClassDefinition { Id="novice",Name="Novice",PrintColor="#24BD60" },new ClassDefinition { Id="truck",Name="25.5 Foam Tire Truck",PrintColor="#ED54A4" },new ClassDefinition { Id="open",Name="Open",PrintColor="#F2D000" },new ClassDefinition { Id="nascar",Name="Losi NASCAR",PrintColor="#F58A1F" } };
         var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" },new() { DriverId=second.Id,ClassId="stock",TransponderId="" }] };
         var view=new EventRegistrationView();
-        view.Configure(ev,[driver,second],classes,[],(eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{});
+        void Configure() => view.Configure(ev,[driver,second],classes,[],
+            (eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{},
+            () => { EventRegistration.AddClasses(ev,["novice"]); Configure(); });
+        Configure();
         var window=new Window { Width=1100,Height=560,Content=view };window.Show();
         void Layout() { window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);window.UpdateLayout(); }
         void Capture(string name)
@@ -437,8 +458,8 @@ public sealed class EventRegistrationView : UserControl
         view._driverSortDirection=ListSortDirection.Descending;view.ApplyDriverSort();
         if(view._drivers.Items.Cast<DriverRow>().First().Last!="Rivera") throw new InvalidOperationException("Descending last-name sorting failed.");
         view._driverSort=nameof(DriverRow.First);view._driverSortDirection=ListSortDirection.Ascending;view.ApplyDriverSort();view.SelectDriver(driver.Id);
-        if(view._classTiles.Count!=classes.Length || view._classTiles.Any(t=>t.Count.Visibility!=Visibility.Visible))
-            throw new InvalidOperationException("All classes and event counts must be displayed.");
+        if(view._classTiles.Count!=2 || !view._classTiles.Select(t=>(string)t.Check.Tag).ToHashSet().SetEquals(ev.ClassIds) || view._classTiles.Any(t=>t.Count.Visibility!=Visibility.Visible))
+            throw new InvalidOperationException("Only selected event classes and their counts must be displayed.");
         if(view._classTiles.Single(t=>(string)t.Check.Tag=="stock").Count.Text!="(2)")
             throw new InvalidOperationException("Class counts must include every driver in the event.");
         if(view._filterButtons.Count!=3 || view._autoSave.Text!="✓ Auto-save" || view._searchHint.Visibility!=Visibility.Visible)
@@ -456,6 +477,10 @@ public sealed class EventRegistrationView : UserControl
         if(ready.TxStatus.Text!="✓" || ready.TxHint.Visibility!=Visibility.Collapsed)
             throw new InvalidOperationException("Assigned TX must show the ready indicator.");
         var stockColor=((SolidColorBrush)ready.Border.BorderBrush).Color;
+        view._addClass.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(view._classTiles.Count!=3 || ev.DriverAssignments.Count!=3 || (view._drivers.SelectedItem as DriverRow)?.Id!=driver.Id ||
+           view._classTiles.Any(t=>(string)t.Check.Tag=="truck"))
+            throw new InvalidOperationException("Adding an existing class must show only that new card and preserve registrations and selected driver.");
         var novice=view._classTiles.Single(t=>(string)t.Check.Tag=="novice");
         novice.Number.Text="1234567";
         view.Save(ev.Id,driver.Id,"novice",true,"1234567").GetAwaiter().GetResult();
@@ -476,7 +501,7 @@ public sealed class EventRegistrationView : UserControl
             throw new InvalidOperationException("Compact list must retain class colors, counts and tight rows.");
         Capture("Event-Driver-Registration-List.png");
         System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Event-Registration-Checks.txt"),
-            "PASS: all classes displayed, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators.");
+            "PASS: only selected event classes displayed, late class addition, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators.");
         }
         finally { window.Close(); }
     }

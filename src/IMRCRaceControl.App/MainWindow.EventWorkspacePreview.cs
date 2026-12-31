@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using IMRCRaceControl.Models;
@@ -43,6 +45,35 @@ public partial class MainWindow
 
         MainDpiRoot.LayoutTransform=Transform.Identity;
         Width=1280;Height=760;
+        // Open the actual New Event dialog; simulated clicks must configure a
+        // subset, keep hidden selections across search, and stage new classes.
+        var staged = new ClassDefinition { Name="Late-arriving class",PrintColor="#EF5350" };
+        var picker = new Dialogs.EventEditorDialog(classes, (_,_) => staged) { Owner=this };
+        picker.ClassCards.Children.OfType<ToggleButton>().Single(c=>ReferenceEquals(c.Tag,classes[0])).IsChecked=true;
+        picker.ClassCards.Children.OfType<ToggleButton>().Single(c=>ReferenceEquals(c.Tag,classes[2])).IsChecked=true;
+        picker.ClassSearchText.Text="Grom";
+        if(picker.SelectedClassIds.Count!=2) throw new InvalidDataException("Search must not discard selected event classes.");
+        picker.NewClassButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(picker.SelectedNewClasses.Single()!=staged || Classes.Contains(staged) || picker.SelectedClassIds.Count!=3)
+            throw new InvalidDataException("New event class must be selected but staged until confirmation.");
+        picker.Loaded += (_,_) => picker.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            picker.UpdateLayout();
+            var image=new RenderTargetBitmap((int)Math.Ceiling(picker.ActualWidth),(int)Math.Ceiling(picker.ActualHeight),96,96,PixelFormats.Pbgra32);
+            image.Render(picker);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
+            using(var file=File.Create(Path.Combine(output,"Event-Workspace-NewEvent.png")))encoder.Save(file);
+            picker.AcceptButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }), DispatcherPriority.ApplicationIdle);
+        if(picker.ShowDialog()!=true || !picker.SelectedClassIds.ToHashSet().SetEquals(new[]{classes[0].Id,classes[2].Id,staged.Id}))
+            throw new InvalidDataException("New event confirmation did not return exactly the selected class IDs.");
+        var addPicker = new Dialogs.EventEditorDialog(classes.Skip(4), (_,_)=>staged, addOnly:true) { Owner=this };
+        if(addPicker.AcceptButton.IsEnabled)throw new InvalidDataException("Adding classes requires at least one selection.");
+        addPicker.ClassCards.Children.OfType<ToggleButton>().First().IsChecked=true;
+        if(!addPicker.AcceptButton.IsEnabled || addPicker.SelectedClassIds.Count!=1)
+            throw new InvalidDataException("Additional-class picker must allow selecting an unused class.");
+        addPicker.Loaded+=(_,_)=>addPicker.Dispatcher.BeginInvoke(new Action(()=>addPicker.DialogResult=false),DispatcherPriority.ApplicationIdle);
+        if(addPicker.ShowDialog()==true || Classes.Contains(staged))
+            throw new InvalidDataException("Canceled class picker must not modify global class definitions.");
         _settings.EventRegistrationDriverFirst=true;
         Events.Add(ev);_activeEvent=ev;
         _suppressUiEvents=true;
@@ -58,6 +89,8 @@ public partial class MainWindow
             if(count.Text!=expected || label.Text!=caption || count.Visibility!=Visibility.Visible || label.Visibility!=Visibility.Visible)
                 throw new InvalidDataException($"Event summary {caption}: expected {expected}, actual number '{count.Text}', label '{label.Text}', visible={count.IsVisible}/{label.IsVisible}.");
         }
+        if(EventClassChoices.Count!=4 || EventSelectedClasses.Count!=4 || EventClassChoices.Any(c=>!ev.ClassIds.Contains(c.ClassId)))
+            throw new InvalidDataException("Class-first registration must list only selected event classes.");
         CheckSummary(EventRegisteredCount,EventRegisteredCountLabel,"9","Registered drivers");
         CheckSummary(EventEntryCount,EventEntryCountLabel,"10","Class entries");
         CheckSummary(EventMissingTxCount,EventMissingTxCountLabel,"1","Missing transponders");
@@ -81,6 +114,6 @@ public partial class MainWindow
             throw new InvalidDataException("No-event state must hide event counts and inactive rounds.");
         Capture("Event-Workspace-NoEvent.png");
         File.WriteAllText(Path.Combine(output,"Event-Workspace-Checks.txt"),
-            "PASS: actual event page summary, selected event and planned rounds; compact 980px view; explicit no-event state.");
+            "PASS: New Event card selection, filtered selections, staged new class, confirmed/canceled class picker and class-first scope; actual event page summary, selected event and planned rounds; compact 980px view; explicit no-event state.");
     }
 }

@@ -53,6 +53,27 @@ public partial class MainWindow
             using var file=File.Create(Path.Combine(output,name));encoder.Save(file);
         }
         Layout();
+        // Exercise the real directory sort buttons independently of the event registration grid.
+        if (DriverGrid.Items.OfType<DriverProfile>().Where(samples.Contains).First().FirstName != "Aaron")
+            throw new InvalidDataException("Driver directory default first-name A–Z sort failed.");
+        DriverFirstNameSortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (DriverGrid.Items.OfType<DriverProfile>().Where(samples.Contains).First().FirstName != "Scotty" ||
+            DriverGrid.SelectedItem != samples[0])
+            throw new InvalidDataException("First-name descending sort or selection preservation failed.");
+        DriverLastNameSortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var ascending = DriverGrid.Items.OfType<DriverProfile>().Where(samples.Contains).Select(d=>d.LastName).ToArray();
+        if (!ascending.SequenceEqual(ascending.OrderBy(n=>n,StringComparer.CurrentCulture)))
+            throw new InvalidDataException("Last-name ascending sort failed.");
+        DriverLastNameSortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var descending = DriverGrid.Items.OfType<DriverProfile>().Where(samples.Contains).Select(d=>d.LastName).ToArray();
+        if (!descending.SequenceEqual(descending.OrderByDescending(n=>n,StringComparer.CurrentCulture)))
+            throw new InvalidDataException("Last-name descending sort failed.");
+        DriverDirectorySearchText.Text="Faulkner";
+        if (DriverGrid.Items.Count!=2 || DriverGrid.Items.OfType<DriverProfile>().Where(samples.Contains).First().FirstName!="John")
+            throw new InvalidDataException("Sorted driver directory search or first-name tie-break failed.");
+        DriverDirectorySearchText.Clear();
+        DriverFirstNameSortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        DriverGrid.SelectedItem=samples[0];DriverGrid.ScrollIntoView(samples[0]);Layout();
         if (DriverGrid.ItemContainerGenerator.ContainerFromItem(samples[0]) is not ListBoxItem row ||
             row.ActualHeight>34 || DriverGrid.ActualWidth>290 || AssignmentRows.Count!=2 ||
             AssignmentGrid.ActualHeight>160 || RemoveAssignmentButton.IsEnabled)
@@ -86,6 +107,6 @@ public partial class MainWindow
         Width=980;Height=620;
         Capture("Drivers-Profiles-980.png");
         File.WriteAllText(Path.Combine(output,"Drivers-Layout-Checks.txt"),
-            "PASS: compact real Windows directory rows and assignment table; class-specific history, inline edit validation, full race calculation details; normal and compact screenshots.");
+            "PASS: first/last A–Z and Z–A sorting, search and selection; compact real Windows directory rows and assignment table; class-specific history, inline edit validation, full race calculation details; normal and compact screenshots.");
     }
 }

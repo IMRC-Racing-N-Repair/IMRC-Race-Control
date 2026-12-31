@@ -966,10 +966,10 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="{loc:Tr Text=CLASSES}" FontWeight="Bold" FontSize="13"/>
-                                            <TextBlock Text="{loc:Tr Text=Check%20classes%20for%20this%20event.}"
+                                            <TextBlock Text="{loc:Tr Text=Classes%20for%20this%20event}"
                                                        Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
                                         </StackPanel>
-                                        <Button x:Name="EventNewClassButton" Grid.Column="1" Content="+ CLASS" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
+                                        <Button x:Name="EventNewClassButton" Grid.Column="1" Content="+ Add class" ContentTemplate="{StaticResource LocalizedLabelTemplate}"
                                                 Click="EventNewClass_Click"/>
                                     </Grid>
 
@@ -1492,6 +1492,11 @@
                                         <TextBlock DockPanel.Dock="Right" Text="{loc:Tr Text=Select%20a%20driver}" Foreground="{DynamicResource MutedBrush}"/>
                                         <TextBlock Text="{Binding ElementName=DriverGrid, Path=Items.Count, StringFormat='{}{0} drivers'}" Foreground="{DynamicResource MutedBrush}"/>
                                     </DockPanel>
+                                    <Grid Margin="0,5,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Button x:Name="DriverFirstNameSortButton" Content="First name ▲" Click="DriverDirectoryFirstNameSort_Click" MinHeight="24" Padding="4,2" Margin="0,0,2,0" AutomationProperties.Name="Sort drivers by first name"/>
+                                        <Button x:Name="DriverLastNameSortButton" Grid.Column="1" Content="Last name" Click="DriverDirectoryLastNameSort_Click" MinHeight="24" Padding="4,2" Margin="2,0,0,0" AutomationProperties.Name="Sort drivers by last name"/>
+                                    </Grid>
                                 </StackPanel>
                                 <ListBox x:Name="DriverGrid" Grid.Row="1" SelectionMode="Extended" SelectionChanged="DriverGrid_SelectionChanged" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True">
                                     <ListBox.ItemContainerStyle>
@@ -1518,7 +1523,15 @@
                                             </Setter>
                                         </Style>
                                     </ListBox.ItemContainerStyle>
-                                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"/></DataTemplate></ListBox.ItemTemplate>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ToolTip="{Binding DisplayName}">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DirectoryFirstName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,4,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding LastName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
                                 </ListBox>
                             </Grid>
                         </Border>

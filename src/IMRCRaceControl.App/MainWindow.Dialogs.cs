@@ -6,19 +6,20 @@ namespace IMRCRaceControl;
 
 public partial class MainWindow
 {
-    private ClassDefinition? ShowClassEditor(ClassDefinition? existing = null)
+    private ClassDefinition? ShowClassEditor(ClassDefinition? existing = null, Window? owner = null,
+        IReadOnlyList<ClassDefinition>? stagedNewClasses = null)
     {
         while (true)
         {
-            var dialog = new ClassEditorDialog(existing) { Owner = this };
+            var dialog = new ClassEditorDialog(existing) { Owner = owner ?? this };
             if (dialog.ShowDialog() != true)
                 return null;
 
-            var duplicate = Classes.Any(c => c != existing &&
+            var duplicate = Classes.Concat(stagedNewClasses ?? []).Any(c => c != existing &&
                 string.Equals(c.Name, dialog.ClassName, StringComparison.OrdinalIgnoreCase));
             if (duplicate)
             {
-                MessageBox.Show(this, $"A class named '{dialog.ClassName}' already exists.",
+                MessageBox.Show(owner ?? this, $"A class named '{dialog.ClassName}' already exists.",
                     "Class", MessageBoxButton.OK, MessageBoxImage.Information);
                 continue;
             }
@@ -45,6 +46,8 @@ public partial class MainWindow
             item.QualStartStyle = dialog.QualStartStyle;
             item.RaceStartStyle = dialog.RaceStartStyle;
 
+            // A class created within an event dialog is staged until that dialog is confirmed.
+            if (stagedNewClasses is not null && existing is null) return item;
             if (existing is null)
                 Classes.Add(item);
 
@@ -82,6 +85,9 @@ public partial class MainWindow
             return item;
         }
     }
+
+    private ClassDefinition? CreateStagedEventClass(Window owner, IReadOnlyList<ClassDefinition> staged) =>
+        ShowClassEditor(owner: owner, stagedNewClasses: staged);
 
     private DriverProfile? ShowDriverEditor(DriverProfile? existing = null)
     {

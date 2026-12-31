@@ -69,9 +69,10 @@ public partial class MainWindow
     private void UpdateEventClassChoicesInPlace()
     {
         if (_activeEvent is null) return;
-        var order = _activeEvent.ClassIds
+        var order = EventRegistration.ClassIdsForEvent(_activeEvent)
             .Select((id,index) => new { id, index })
             .ToDictionary(x => x.id, x => x.index + 1, StringComparer.OrdinalIgnoreCase);
+        foreach (var removed in EventClassChoices.Where(c => !order.ContainsKey(c.ClassId)).ToList()) EventClassChoices.Remove(removed);
         foreach (var choice in EventClassChoices)
         {
             choice.Included = order.ContainsKey(choice.ClassId);
@@ -80,7 +81,7 @@ public partial class MainWindow
         // Small event-class summary only; do not rebuild race heat rows or
         // hundreds of driver registrations for a checkbox toggle.
         EventSelectedClasses.Clear();
-        foreach (var classId in _activeEvent.ClassIds)
+        foreach (var classId in EventRegistration.ClassIdsForEvent(_activeEvent))
         {
             var cls = Classes.FirstOrDefault(c => c.Id == classId);
             if (cls is null) continue;
@@ -104,12 +105,17 @@ public partial class MainWindow
             ? _eventRosterClassId
             : selectedClassId;
 
+        var eventClassIds = EventRegistration.ClassIdsForEvent(_activeEvent);
+        // Normalize incomplete legacy event membership only for editable events.
+        // Historical completed events are browsed without modifying them.
+        if (_activeEvent?.Status == EventStatus.Active && !_activeEvent.ClassIds.SequenceEqual(eventClassIds, StringComparer.OrdinalIgnoreCase))
+            _activeEvent.ClassIds = eventClassIds;
         EventSelectedClasses.Clear();
         if (_activeEvent is not null)
         {
-            for (var i = 0; i < _activeEvent.ClassIds.Count; i++)
+            for (var i = 0; i < eventClassIds.Count; i++)
             {
-                var cls = Classes.FirstOrDefault(c => c.Id == _activeEvent.ClassIds[i]);
+                var cls = Classes.FirstOrDefault(c => string.Equals(c.Id, eventClassIds[i], StringComparison.OrdinalIgnoreCase));
                 if (cls is null)
                     continue;
 
@@ -124,16 +130,14 @@ public partial class MainWindow
         }
 
         EventClassChoices.Clear();
-        var includedOrder = _activeEvent?.ClassIds
+        var includedOrder = eventClassIds
             .Select((id, index) => new { id, order = index + 1 })
-            .ToDictionary(x => x.id, x => x.order, StringComparer.OrdinalIgnoreCase)
-            ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(x => x.id, x => x.order, StringComparer.OrdinalIgnoreCase);
 
         var eventEditable = _activeEvent?.Status == EventStatus.Active;
 
-        foreach (var cls in Classes
-                     .OrderBy(c => includedOrder.TryGetValue(c.Id, out var order) ? 0 : 1)
-                     .ThenBy(c => includedOrder.TryGetValue(c.Id, out var order) ? order : int.MaxValue)
+        foreach (var cls in Classes.Where(c => includedOrder.ContainsKey(c.Id))
+                     .OrderBy(c => includedOrder[c.Id])
                      .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
         {
             EventClassChoices.Add(new EventClassChoice
@@ -147,7 +151,8 @@ public partial class MainWindow
             });
         }
 
-        if (_activeEvent is null || _activeEvent.ClassIds.Count == 0)
+        EventRosterClassCombo.IsEnabled = EventSelectedClasses.Count > 0;
+        if (_activeEvent is null || EventSelectedClasses.Count == 0)
         {
             _eventRosterClassId = string.Empty;
             _suppressUiEvents = true;
@@ -164,8 +169,8 @@ public partial class MainWindow
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(selectedClassId) || !_activeEvent.ClassIds.Contains(selectedClassId, StringComparer.OrdinalIgnoreCase))
-            selectedClassId = _activeEvent.ClassIds[0];
+        if (string.IsNullOrWhiteSpace(selectedClassId) || !EventSelectedClasses.Any(c => string.Equals(c.ClassId, selectedClassId, StringComparison.OrdinalIgnoreCase)))
+            selectedClassId = EventSelectedClasses[0].ClassId;
 
         _eventRosterClassId = selectedClassId;
 
@@ -200,6 +205,7 @@ public partial class MainWindow
         if (_activeEvent is null || string.IsNullOrWhiteSpace(_eventRosterClassId))
         {
             EventRosterClassTitleText.Text = "DRIVERS • SELECT A CHECKED CLASS";
+            EventDriverChoices.ReplaceAll([]);
             return;
         }
 
@@ -284,24 +290,34 @@ public partial class MainWindow
             DateTimeStyles.None, out date);
     }
 
-    private async void EventNewClass_Click(object sender, RoutedEventArgs e)
+    private void EventNewClass_Click(object sender, RoutedEventArgs e) => AddEventClasses();
+
+    private async void AddEventClasses()
     {
-        if (_activeEvent?.Status != EventStatus.Active)
-            return;
+        if (_activeEvent is not { Status: EventStatus.Active } ev) return;
+        var existing = EventRegistration.ClassIdsForEvent(ev).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var available = Classes.Where(c => !existing.Contains(c.Id)).ToList();
+        var dialog = new Dialogs.EventEditorDialog(available, CreateStagedEventClass, addOnly: true) { Owner = this };
+        if (dialog.ShowDialog() != true || _activeEvent != ev || ev.Status != EventStatus.Active) return;
 
-        var cls = ShowClassEditor();
-        if (cls is null)
-            return;
-
-        if (!_activeEvent.ClassIds.Contains(cls.Id, StringComparer.OrdinalIgnoreCase))
-            _activeEvent.ClassIds.Add(cls.Id);
-
-        _eventRosterClassId = cls.Id;
-        RefreshEventClassRows(cls.Id);
-        RebuildRemainingQueueFromClassOrder();
-        RefreshPlannedSessions();
-        await CaptureAndSaveSettingsAsync();
-        FooterStatusText.Text = $"Created {cls.Name} and added it to this event.";
+        var newClasses = dialog.SelectedNewClasses;
+        foreach (var cls in newClasses) Classes.Add(cls);
+        var selectedIds = dialog.SelectedClassIds;
+        if (EventRegistration.AddClasses(ev, selectedIds) == 0) return;
+        _eventRosterClassId = selectedIds.FirstOrDefault() ?? _eventRosterClassId;
+        RefreshEventClassRows(_eventRosterClassId);
+        EventRosterClassCombo.IsEnabled = EventSelectedClasses.Count > 0;
+        // Existing classes need only the lightweight membership save. New
+        // class definitions also need to be persisted in the full database.
+        if (newClasses.Count > 0)
+        {
+            ClassGrid.Items.Refresh();
+            RaceClassCombo.Items.Refresh();
+            await CaptureAndSaveSettingsAsync();
+        }
+        else
+            await SaveEventClassMembershipAsync(ev.Id, System.Text.Json.JsonSerializer.Serialize(ev.ClassIds));
+        FooterStatusText.Text = $"Added {selectedIds.Count} class(es) to {ev.Name}. Existing registrations and rounds were kept.";
     }
 
     private void EventClassCheckBox_Click(object sender, RoutedEventArgs e)
@@ -316,6 +332,7 @@ public partial class MainWindow
             return;
 
         var removedPendingSessions = false;
+        var removedAssignments = false;
         var wantsIncluded = check.IsChecked == true;
         var alreadyIncluded = _activeEvent.ClassIds.Contains(classId, StringComparer.OrdinalIgnoreCase);
 
@@ -339,8 +356,9 @@ public partial class MainWindow
                 .Where(s => s.ClassId == classId && s.ProgressStatus != EventSessionStatus.Completed)
                 .ToList();
 
-            if (pending.Count > 0 && MessageBox.Show(this,
-                    $"Unchecking {cls.Name} will also remove {pending.Count} uncompleted heat(s) and its event roster. Continue?",
+            var entryCount = _activeEvent.DriverAssignments.Count(a => a.ClassId == classId);
+            if ((pending.Count > 0 || entryCount > 0) && MessageBox.Show(this,
+                    $"Unchecking {cls.Name} will remove {pending.Count} uncompleted heat(s) and {entryCount} event registration(s). Continue?",
                     "Remove class", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
                 check.IsChecked = true;
@@ -348,6 +366,7 @@ public partial class MainWindow
             }
 
             removedPendingSessions = pending.Count > 0;
+            removedAssignments = entryCount > 0;
             foreach (var session in pending)
                 _activeEvent.Sessions.Remove(session);
             _activeEvent.DriverAssignments.RemoveAll(a => a.ClassId == classId);
@@ -361,11 +380,11 @@ public partial class MainWindow
         // bindings. Keep UI input responsive, even with years of imported laps.
         UpdateEventClassChoicesInPlace();
         ScheduleEventClassRosterRefresh();
+        ScheduleEventClassRefresh(sessionsChanged: removedPendingSessions);
         // Only removals of unrun heats require a queue/projection rebuild.
         // Adding or removing an unused class must not touch historical data.
         if (removedPendingSessions)
         {
-            ScheduleEventClassRefresh(sessionsChanged: true);
             _ = CaptureAndSaveSettingsAsync(); // Session deletions require full reconciliation.
         }
         else
@@ -374,7 +393,10 @@ public partial class MainWindow
             // serialization, PB rebuild, or backup of the entire database.
             var eventId = _activeEvent.Id;
             var ids = System.Text.Json.JsonSerializer.Serialize(_activeEvent.ClassIds);
-            _ = SaveEventClassMembershipAsync(eventId, ids);
+            if (removedAssignments)
+                _ = PersistEventRegistrationChangeAsync(eventId, ids,
+                    System.Text.Json.JsonSerializer.Serialize(_activeEvent.DriverAssignments), "[]");
+            else _ = SaveEventClassMembershipAsync(eventId, ids);
         }
     }
 

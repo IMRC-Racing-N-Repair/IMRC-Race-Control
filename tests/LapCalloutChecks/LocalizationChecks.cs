@@ -22,7 +22,7 @@ internal static class LocalizationChecks
                 var settings=new AppSettings{UiLanguageCode=lang.Code};
                 var reloaded=JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
                 Check(reloaded.UiLanguageCode==lang.Code,"saved language "+lang.Code);
-                foreach(var caption in new[]{"Settings","Language","Driver","Race","Track Records","Save","From date","Through date"})
+                foreach(var caption in new[]{"Settings","Language","Driver","Race","Track Records","Save","From date","Through date","Selected classes","Search classes","Add selected classes"})
                     Check(!string.IsNullOrWhiteSpace(UiLanguage.T(caption)) && (lang.Code=="en" || UiLanguage.T(caption)!=caption),lang.Code+" "+caption);
                 Check(UiLanguage.T("Jane Doe #137")=="Jane Doe #137","untranslated user data");
                 Check(UiLanguage.T("4:00.882")=="4:00.882","race times unchanged");

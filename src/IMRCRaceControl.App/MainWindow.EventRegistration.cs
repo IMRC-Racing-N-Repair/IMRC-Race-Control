@@ -10,7 +10,7 @@ public partial class MainWindow
         if(DriverRegistrationView is null || ClassFirstRegistrationPanel is null)return;
         DriverRegistrationView.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Visible : Visibility.Collapsed;
         ClassFirstRegistrationPanel.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Collapsed : Visibility.Visible;
-        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver);
+        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,AddEventClasses);
         RefreshEventSummary();
     }
     private void ShowRegistrationLineupWarning() => MessageBox.Show(this,
@@ -21,6 +21,8 @@ public partial class MainWindow
         var ev=_activeEvent ?? throw new InvalidOperationException("Select an event first.");
         if(ev.Id!=eventId)throw new InvalidOperationException("The selected event changed. Return to the original event to edit this registration.");
         if(!Drivers.Any(d=>d.Id==driverId) || !Classes.Any(c=>c.Id==classId))throw new InvalidOperationException("Select an existing driver and class.");
+        if (!EventRegistration.ClassIdsForEvent(ev).Contains(classId, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Add this class to the event before registering a driver.");
 
         // Update live in-memory state now. The event-class tile remains interactive:
         // no full SQLite save, PB recalculation, driver-grid rebuild or queue

@@ -41,6 +41,9 @@ public sealed class DriverProfile
             ? Nickname.Trim()
             : FullName;
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DirectoryFirstName => string.IsNullOrWhiteSpace(FirstName) && string.IsNullOrWhiteSpace(LastName) ? FullName : FirstName;
+
     public string DirectorySubtext
     {
         get

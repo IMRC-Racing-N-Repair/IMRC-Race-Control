@@ -96,6 +96,26 @@ void Equal<T>(T expected, T actual, string label)
         throw new Exception($"{label}: expected {expected}, got {actual}");
     checks++;
 }
+// Selected class membership is independent of the master catalogue.
+var selectedClassFixture = new[] { new ClassDefinition {Id="scope-a"}, new ClassDefinition {Id="scope-b"},
+    new ClassDefinition {Id="scope-c"}, new ClassDefinition {Id="scope-d"} };
+var scopedEventFixture = new RaceDayEventDefinition { ClassIds=["scope-b","scope-a"], DriverAssignments=[new() { DriverId="test-driver",ClassId="scope-b",TransponderId="123" }],
+    Sessions=[new() { ClassId="scope-a",ProgressStatus=EventSessionStatus.Completed }] };
+Equal("scope-b,scope-a",string.Join(",",EventRegistration.ClassIdsForEvent(scopedEventFixture)),"Only selected class membership participates in new events");
+Equal(2,EventRegistration.ClassesForEvent(scopedEventFixture,selectedClassFixture).Count,"Only selected classes appear in registration");
+Equal(1,EventRegistration.AddClasses(scopedEventFixture,["scope-c","scope-c","SCOPE-B"]),"Late class addition is deduplicated");
+Equal("scope-b,scope-a,scope-c",string.Join(",",scopedEventFixture.ClassIds),"Late class addition preserves existing run order");
+Equal(1,scopedEventFixture.DriverAssignments.Count,"Late class addition preserves entries");
+Equal(1,scopedEventFixture.Sessions.Count,"Late class addition preserves completed races");
+var restoredScope = JsonSerializer.Deserialize<RaceDayEventDefinition>(JsonSerializer.Serialize(scopedEventFixture))!;
+Equal("scope-b,scope-a,scope-c",string.Join(",",restoredScope.ClassIds),"Selected class membership persists through serialization");
+var legacyScope = new RaceDayEventDefinition { ClassIds=[], DriverAssignments=[new(){ClassId="scope-b",DriverId="old"}],
+    Sessions=[new(){ClassId="scope-c",ProgressStatus=EventSessionStatus.Completed}], Status=EventStatus.Completed };
+Equal(2,EventRegistration.ClassesForEvent(legacyScope,selectedClassFixture).Count,"Legacy entries and race classes remain visible");
+var completedBlocked=false;
+try { EventRegistration.AddClasses(legacyScope,["scope-d"]); } catch(InvalidOperationException) {completedBlocked=true;}
+Equal(true,completedBlocked,"Completed event class membership remains read-only");
+Equal(0,legacyScope.ClassIds.Count,"Reading legacy history does not modify its stored class IDs");
 // Typed dates must be unambiguous regardless of the computer's regional format.
 Equal(true, UsDateText.TryParse("01/02/2000", out var typedDate), "US typed date is accepted");
 Equal<DateTime?>(new DateTime(2000, 1, 2), typedDate, "US month/day ordering");

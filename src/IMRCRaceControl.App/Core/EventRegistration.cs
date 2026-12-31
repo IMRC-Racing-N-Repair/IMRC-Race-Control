@@ -24,6 +24,30 @@ public static class EventRegistration
         ev?.DriverAssignments.Where(a=>string.Equals(a.ClassId,classId,StringComparison.OrdinalIgnoreCase))
             .Select(a=>a.DriverId).Distinct(StringComparer.OrdinalIgnoreCase).Count() ?? 0;
 
+    // Legacy imports may contain registrations or races before their class ID
+    // list was populated. Retain those classes rather than hiding saved history.
+    public static List<string> ClassIdsForEvent(RaceDayEventDefinition? ev) =>
+        ev is null ? [] : ev.ClassIds.Concat(ev.DriverAssignments.Select(a => a.ClassId))
+            .Concat(ev.Sessions.Select(s => s.ClassId))
+            .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    public static List<ClassDefinition> ClassesForEvent(RaceDayEventDefinition? ev, IEnumerable<ClassDefinition> definitions)
+    {
+        var ids = ClassIdsForEvent(ev).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return definitions.Where(c => ids.Contains(c.Id)).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Append without altering the existing order, entered drivers or saved races.
+    public static int AddClasses(RaceDayEventDefinition ev, IEnumerable<string> requested)
+    {
+        if (ev.Status != EventStatus.Active) throw new InvalidOperationException("Reopen this event before adding classes.");
+        var existing = ClassIdsForEvent(ev).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = 0;
+        foreach (var id in requested.Where(id => !string.IsNullOrWhiteSpace(id)))
+            if (existing.Add(id)) { ev.ClassIds.Add(id); added++; }
+        return added;
+    }
+
     public static bool Set(RaceDayEventDefinition ev, string driverId, string classId, bool included, string transponder, int seed = 0)
     {
         if (ev.Status != EventStatus.Active) throw new InvalidOperationException("Reopen this event before changing registrations.");
