@@ -124,7 +124,7 @@ internal static class DatabaseIncrementalChecks
             var oldLap1=await Row("EventSessionLaps","EventId",a.Id);
             var oldLap2=await Row("EventSessionLaps","EventId",c.Id);
             var registration=new EventDriverAssignment {
-                Id="registration-1",DriverId="driver-1",ClassId="stock",TransponderId="1234567"
+                Id="registration-1",DriverId="driver-1",ClassId="stock",TransponderId="1234567",TransponderHistory=["1234567","7654321"]
             };
             await db.UpdateEventRegistrationAsync(a.Id,
                 System.Text.Json.JsonSerializer.Serialize(new[]{"stock","pro"}),
@@ -132,6 +132,7 @@ internal static class DatabaseIncrementalChecks
             var reloaded=await db.LoadApplicationStateAsync();
             if(reloaded?.Events.Single(e=>e.Id==a.Id).DriverAssignments.Count!=1 ||
                 reloaded.Events.Single(e=>e.Id==a.Id).DriverAssignments[0].TransponderId!="1234567" ||
+                !reloaded.Events.Single(e=>e.Id==a.Id).DriverAssignments[0].TransponderHistory.SequenceEqual(new[]{"1234567","7654321"}) ||
                 reloaded.Events.Single(e=>e.Id==c.Id).DriverAssignments.Count!=0 ||
                 (await DeletedEvents()).Length!=originalDeletes ||
                 await Row("EventSessionLaps","EventId",a.Id)!=oldLap1 ||

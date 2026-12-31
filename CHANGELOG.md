@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.32
+- Event registration cards display one transponder plus a separate star for multiple class choices. Right-click for recent class-specific and other driver transponders; selecting a number changes the active registration and remembers alternatives independently of scoring. Existing unchanged multi-tag registrations retain their routing.
 - New Event can copy a previous completed race day, defaulting to the latest event. Preselect its classes in original run order, optionally copy registrations and transponders, and adjust classes before creation. Keeps the new event date and leaves past races/results untouched.
 - Add independent first-name and last-name A–Z/Z–A sorting in the Drivers directory, with names in separate columns, search and selection retained.
 - Choose event classes using colored toggle cards when creating a race day. Both registration layouts show only event classes; Add Class can append a saved or newly created class without changing existing entries or rounds. New class creation is staged until confirmation.

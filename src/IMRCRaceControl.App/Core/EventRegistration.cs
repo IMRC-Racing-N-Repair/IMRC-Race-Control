@@ -76,8 +76,67 @@ public static class EventRegistration
         .Select(row => new EventDriverAssignment
         {
             DriverId = row.DriverId, ClassId = row.ClassId,
-            TransponderId = row.Entry.TransponderId, SeedRank = row.Entry.SeedRank
+            TransponderId = row.Entry.TransponderId, SeedRank = row.Entry.SeedRank,
+            TransponderHistory = (row.Entry.TransponderHistory ?? []).ToList()
         }).ToList();
+
+    public static List<string> TransponderTags(string? value) =>
+        (value ?? "").Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    public static List<string> MergeTransponderChoices(IEnumerable<string> tags) =>
+        tags.SelectMany(TransponderTags).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    public static void SetTransponder(EventDriverAssignment entry, string transponder)
+    {
+        // Record previous selections before replacing the active routing value.
+        // Preserve the format of existing multi-tag registrations unless edited.
+        entry.TransponderHistory = MergeTransponderChoices(TransponderTags(transponder)
+            .Concat(TransponderTags(entry.TransponderId)).Concat(entry.TransponderHistory ?? []));
+        entry.TransponderId = transponder.Trim();
+    }
+
+    // Inspect only registration and entrant headers, not historical lap arrays.
+    // Completed sessions are the best available evidence of the tags used.
+    // A legacy registration with several tags has no per-tag detection history.
+    public static Dictionary<string,List<string>> RecentTransponders(string driverId,
+        IEnumerable<RaceDayEventDefinition> events, IEnumerable<DriverClassAssignment> defaults, out List<string> allTags)
+    {
+        var all=new List<string>();
+        var allSeen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        allTags=all;
+        var choices = new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);
+        var seen = new Dictionary<string,HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        void Add(string classId, IEnumerable<string> values)
+        {
+            foreach (var tag in values.SelectMany(TransponderTags))
+            {
+                if (allSeen.Add(tag)) all.Add(tag);
+                if (string.IsNullOrWhiteSpace(classId)) continue;
+                if (!choices.TryGetValue(classId,out var list))
+                {
+                    choices[classId] = list = [];
+                    seen[classId] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                }
+                if (seen[classId].Add(tag)) list.Add(tag);
+            }
+        }
+        bool Matches(string id) => string.Equals(id,driverId,StringComparison.OrdinalIgnoreCase);
+        foreach (var ev in events.OrderByDescending(e=>e.EventDate.Date).ThenByDescending(e=>e.CreatedAt))
+        {
+            foreach (var session in ev.Sessions.Where(s=>s.ProgressStatus==EventSessionStatus.Completed && s.Entrants.Any(e=>Matches(e.DriverId)))
+                .OrderByDescending(s=>s.CompletedAt ?? s.StartedAt ?? DateTimeOffset.MinValue)
+                .ThenByDescending(s=>s.QueueOrder))
+                foreach (var entrant in session.Entrants.Where(e=>Matches(e.DriverId)))
+                    Add(session.ClassId, TransponderTags(entrant.TransponderId));
+            foreach (var assignment in ev.DriverAssignments.Where(a=>Matches(a.DriverId)))
+                Add(assignment.ClassId, TransponderTags(assignment.TransponderId).Concat(assignment.TransponderHistory ?? []));
+        }
+        // Permanent assigned tags have no last-used timestamp; list them last.
+        foreach (var assignment in defaults.Where(a=>Matches(a.DriverId)))
+            Add(assignment.ClassId, TransponderTags(assignment.TransponderId));
+        return choices;
+    }
 
     // Append without altering the existing order, entered drivers or saved races.
     public static int AddClasses(RaceDayEventDefinition ev, IEnumerable<string> requested)
@@ -100,7 +159,7 @@ public static class EventRegistration
         {
             if(!ev.ClassIds.Contains(classId))ev.ClassIds.Add(classId);
             if(existing is null) { existing=new EventDriverAssignment { DriverId=driverId,ClassId=classId,SeedRank=seed };ev.DriverAssignments.Add(existing); }
-            existing.TransponderId=transponder.Trim();
+            SetTransponder(existing,transponder);
         }
         else if(existing is not null)ev.DriverAssignments.Remove(existing);
         // Registration never removes or rebuilds saved races or changes results.

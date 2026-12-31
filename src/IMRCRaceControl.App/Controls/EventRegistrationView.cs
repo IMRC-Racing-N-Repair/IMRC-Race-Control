@@ -29,13 +29,19 @@ public sealed class EventRegistrationView : UserControl
         IsSnapToTickEnabled=true, SmallChange=1, LargeChange=1, Width=130, VerticalAlignment=VerticalAlignment.Center };
     private readonly TextBlock _classZoomLabel = new() { Width=48, VerticalAlignment=VerticalAlignment.Center };
     private readonly List<ClassTile> _classTiles = [];
-    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count, TextBox Number, TextBlock TxStatus, TextBlock TxHint);
+    private sealed record ClassTile(Border Border, Grid Grid, CheckBox Check, DockPanel Transponder, TextBlock Count, TextBox Number, TextBlock TxStatus, TextBlock TxHint, TextBlock TxStar, List<string> Choices)
+    {
+        public string DisplayedNumber { get; set; } = "";
+        public string StoredTags { get; set; } = "";
+    }
     private readonly TextBlock _selected = new() { FontSize=17,FontWeight=FontWeights.SemiBold };
     private readonly TextBlock _status = new() { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
     private readonly Button _newDriver = new() { Content="+ NEW DRIVER", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(3,0,0,0) };
     private readonly Button _addClass = new() { Content="+ Add class", MinHeight=25, Padding=new Thickness(7,3,7,3), Margin=new Thickness(5,0,0,0) };
     private RaceDayEventDefinition? _event;
     private List<DriverProfile> _profiles=[]; private List<ClassDefinition> _definitions=[]; private List<DriverClassAssignment> _defaults=[];
+    private List<RaceDayEventDefinition> _events=[];
+    private List<string> _allDriverTransponders=[];
     private Func<string,string,string,bool,string,Task>? _save;
     private bool _refreshing, _changingTileState;
     private sealed class DriverRow(string id, string first, string last, int count) : INotifyPropertyChanged
@@ -228,9 +234,11 @@ public sealed class EventRegistrationView : UserControl
     }
 
     public void Configure(RaceDayEventDefinition? ev,IEnumerable<DriverProfile> drivers,IEnumerable<ClassDefinition> classes,IEnumerable<DriverClassAssignment> defaults,
-        Func<string,string,string,bool,string,Task> save,Action newDriver,Action? addClass = null)
+        Func<string,string,string,bool,string,Task> save,Action newDriver,Action? addClass = null,
+        IEnumerable<RaceDayEventDefinition>? events = null)
     {
         _event=ev;_profiles=drivers.ToList();_definitions=classes.ToList();_defaults=defaults.ToList();_save=save;
+        _events=(events ?? (ev is null ? [] : [ev])).ToList();
         _newDriver.Command=null;
         NewDriver=newDriver;
         AddClass=addClass;
@@ -263,6 +271,7 @@ public sealed class EventRegistrationView : UserControl
     {
         _classes.Children.Clear();
         _classTiles.Clear();
+        _allDriverTransponders.Clear();
         var driver=_drivers.SelectedItem as DriverRow;
         _selected.Text=driver is null ? "Select a driver" : _profiles.First(d=>d.Id==driver.Id).DisplayName;
         _entryCount.Text=driver is null ? "" : $"{DriverClassCount(driver.Id)} entered classes";
@@ -279,10 +288,17 @@ public sealed class EventRegistrationView : UserControl
             return;
         }
         var eventId=_event.Id;
+        var recent=EventRegistration.RecentTransponders(driver.Id,_events,_defaults,out _allDriverTransponders);
         foreach(var cls in eventClasses.OrderBy(c=>c.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var assignment=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
-            var defaults=_defaults.Where(a=>a.DriverId==driver.Id && a.ClassId==cls.Id).Select(a=>a.TransponderId).Where(t=>!string.IsNullOrWhiteSpace(t)).Distinct();
+            var prior = recent.GetValueOrDefault(cls.Id) ?? [];
+            var activeTags = EventRegistration.TransponderTags(assignment?.TransponderId);
+            var preferred = assignment is null ? prior.FirstOrDefault() ?? "" :
+                (assignment.TransponderHistory ?? []).Concat(prior).FirstOrDefault(t=>activeTags.Contains(t,StringComparer.OrdinalIgnoreCase))
+                ?? activeTags.FirstOrDefault() ?? "";
+            var choices=EventRegistration.MergeTransponderChoices(new[]{preferred}.Concat(activeTags)
+                .Concat(assignment?.TransponderHistory ?? []).Concat(prior));
             var row=new Grid { Margin=new Thickness(6,3,6,3),MinHeight=39 };
             row.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });row.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
@@ -291,12 +307,16 @@ public sealed class EventRegistrationView : UserControl
             var check=new CheckBox { Content=new TextBlock { Text=cls.Name,TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold },Tag=cls.Id,IsChecked=assignment is not null,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,2) };
             var classCount = new TextBlock { Text=$"({ClassRacerCount(cls.Id)})", HorizontalAlignment=HorizontalAlignment.Right, VerticalAlignment=VerticalAlignment.Center, FontWeight=FontWeights.SemiBold, FontSize=11, Margin=new Thickness(3,0,0,2), ToolTip="Number of racers assigned to this class in the current event" };
             Grid.SetColumn(classCount,1);row.Children.Add(classCount);
-            var number=new TextBox { Text=assignment?.TransponderId ?? string.Join(";",defaults),IsEnabled=assignment is not null,ToolTip="Transponder number for this driver and class (optional)",Margin=new Thickness(0),MinHeight=22,Padding=new Thickness(4,1,4,1) };
+            var number=new TextBox { Text=preferred,IsEnabled=assignment is not null,ToolTip="Transponder number for this driver and class (optional)",Margin=new Thickness(0),MinHeight=22,Padding=new Thickness(4,1,4,1) };
             SetTransponderState(number,assignment is not null);
             var field=new DockPanel();var label=MutedText("TX #");label.Width=30;label.VerticalAlignment=VerticalAlignment.Center;
             DockPanel.SetDock(label,Dock.Left);field.Children.Add(label);
             var txStatus=new TextBlock { Width=15,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Bold,FontSize=12 };
             DockPanel.SetDock(txStatus,Dock.Right);field.Children.Add(txStatus);
+            var txStar=new TextBlock { Text="★",Width=14,FontSize=12,FontWeight=FontWeights.Bold,VerticalAlignment=VerticalAlignment.Center,
+                TextAlignment=TextAlignment.Center,IsHitTestVisible=false,Visibility=Visibility.Collapsed };
+            txStar.SetResourceReference(TextBlock.ForegroundProperty,"WarnBrush");
+            DockPanel.SetDock(txStar,Dock.Right);field.Children.Add(txStar);
             var txHint=MutedText("");txHint.IsHitTestVisible=false;txHint.VerticalAlignment=VerticalAlignment.Center;txHint.Margin=new Thickness(5,0,0,0);txHint.TextTrimming=TextTrimming.CharacterEllipsis;
             var txField=new Grid();txField.Children.Add(number);txField.Children.Add(txHint);field.Children.Add(txField);
             Grid.SetRow(field,1);row.Children.Add(check);row.Children.Add(field);row.IsEnabled=_event.Status==EventStatus.Active;
@@ -304,10 +324,14 @@ public sealed class EventRegistrationView : UserControl
             if(check.Content is TextBlock className) className.Foreground=color;
             var border=new Border { Child=row,BorderBrush=color,BorderThickness=assignment is not null ? new Thickness(4,1,1,1) : new Thickness(2,1,1,1),CornerRadius=new CornerRadius(4),Margin=new Thickness(0,2,5,3) };
             _classes.Children.Add(border);
-            var tile=new ClassTile(border,row,check,field,classCount,number,txStatus,txHint);
+            var tile=new ClassTile(border,row,check,field,classCount,number,txStatus,txHint,txStar,choices)
+            { DisplayedNumber=preferred, StoredTags=assignment?.TransponderId ?? preferred };
             _classTiles.Add(tile);UpdateTileAppearance(tile,assignment is not null);
+            var menu=new ContextMenu();
+            menu.Opened+=(_,_)=>PopulateTransponderMenu(menu,tile,eventId,driver.Id,cls.Id);
+            border.ContextMenu=menu;number.ContextMenu=menu;check.ContextMenu=menu;
             number.TextChanged+=(_,_)=>UpdateTxFeedback(tile,check.IsChecked==true);
-            check.Click+=async(_,_)=>await Save(eventId,driver.Id,cls.Id,check.IsChecked==true,number.Text);
+            check.Click+=async(_,_)=>await Save(eventId,driver.Id,cls.Id,check.IsChecked==true,TagsForSave(tile));
             if (_event.Status == EventStatus.Active) border.Cursor = System.Windows.Input.Cursors.Hand;
             border.MouseLeftButtonUp += async (_,e) =>
             {
@@ -316,25 +340,25 @@ public sealed class EventRegistrationView : UserControl
                 if ((number.IsEnabled && (ReferenceEquals(source,number) || number.IsAncestorOf(source))) ||
                     ReferenceEquals(source,check) || check.IsAncestorOf(source)) return;
                 e.Handled = true;
-                await Save(eventId,driver.Id,cls.Id,check.IsChecked!=true,number.Text);
+                await Save(eventId,driver.Id,cls.Id,check.IsChecked!=true,TagsForSave(tile));
             };
             number.KeyDown+=async(_,e)=>
             {
                 if(e.Key!=System.Windows.Input.Key.Enter || _event?.Id!=eventId || !number.IsEnabled)return;
                 e.Handled=true;
                 var current=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
-                if(current is not null && current.TransponderId!=number.Text.Trim())
+                if(current is not null && tile.DisplayedNumber!=number.Text.Trim())
                     await Save(eventId,driver.Id,cls.Id,true,number.Text);
             };
             number.LostKeyboardFocus+=async(_,_)=>
             {
-                if(_changingTileState || _event?.Id!=eventId)return;
+                if(_changingTileState || !number.IsEnabled || _event?.Id!=eventId)return;
                 var current=_event?.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver.Id && a.ClassId==cls.Id);
-                if(current is not null && current.TransponderId!=number.Text.Trim())await Save(eventId,driver.Id,cls.Id,true,number.Text);
+                if(current is not null && tile.DisplayedNumber!=number.Text.Trim())await Save(eventId,driver.Id,cls.Id,true,number.Text);
             };
         }
         ApplyClassLayout();
-        _status.Text=_event.Status==EventStatus.Completed ? "Completed event: use Reopen Event to edit registrations." : "Colored classes · (count) = event entries · Changes save automatically.";
+        _status.Text=_event.Status==EventStatus.Completed ? "Completed event: use Reopen Event to edit registrations." : Localization.UiLanguage.T("Colored classes · (count) = entries · Right-click for transponders.");
         _status.ToolTip="Saved races stay in place. Update affected lineups in Open Rounds / Mains, then reprint.";
     }
     private void ApplyClassLayout()
@@ -346,7 +370,7 @@ public sealed class EventRegistrationView : UserControl
         var available = Math.Max(90, (double.IsFinite(viewport) && viewport > 0 ? viewport : _classScroll.ActualWidth) - 2);
         var columns = Math.Max(1,(int)Math.Floor(available/(190*scale)));
         _classes.ItemWidth = list ? available : available/columns;
-        foreach (var (border, grid, check, transponder, count, number, txStatus, txHint) in _classTiles)
+        foreach (var (border, grid, check, transponder, count, number, txStatus, txHint, txStar, choices) in _classTiles)
         {
             border.LayoutTransform = list ? Transform.Identity : new ScaleTransform(scale,scale);
             grid.MinHeight = list ? 25 : 39;
@@ -371,7 +395,72 @@ public sealed class EventRegistrationView : UserControl
         tile.TxStatus.SetResourceReference(TextBlock.ForegroundProperty,missing?"WarnBrush":"GoodBrush");
         tile.TxStatus.ToolTip=included?(missing?"Transponder missing":"Transponder assigned"):null;
         SetTransponderState(tile.Number,included);
+        var options = EventRegistration.MergeTransponderChoices(EventRegistration.TransponderTags(tile.Number.Text).Concat(tile.Choices));
+        tile.TxStar.Visibility=!missing && options.Count>1 ? Visibility.Visible : Visibility.Collapsed;
+        tile.Border.ToolTip=options.Count>0 ? Localization.UiLanguage.T("Right-click to choose a transponder") : null;
+        if(options.Count>1)
+            tile.Number.ToolTip=Localization.UiLanguage.T("Right-click to choose a transponder");
     }
+
+    // Untouched, legacy multi-tag registrations keep their existing routing
+    // values. Display-only text must never implicitly replace the stored tags.
+    private static string TagsForSave(ClassTile tile) =>
+        tile.Number.Text.Trim()==tile.DisplayedNumber ? tile.StoredTags : tile.Number.Text.Trim();
+
+    private void PopulateTransponderMenu(ContextMenu menu, ClassTile tile, string eventId, string driver, string cls)
+    {
+        menu.Items.Clear();
+        var classOptions=EventRegistration.MergeTransponderChoices(tile.Choices.Concat(EventRegistration.TransponderTags(tile.Number.Text)));
+        var otherOptions=_allDriverTransponders.Where(t=>!classOptions.Contains(t,StringComparer.OrdinalIgnoreCase)).ToList();
+        var editable=_event?.Id==eventId && _event.Status==EventStatus.Active && (_drivers.SelectedItem as DriverRow)?.Id==driver;
+
+        void AddHeading(string text) => menu.Items.Add(new MenuItem { Header=Localization.UiLanguage.T(text),IsEnabled=false,FontWeight=FontWeights.Bold });
+        void AddOption(string tag)
+        {
+            var item=new MenuItem { Header=tag,IsCheckable=true,IsChecked=string.Equals(tag,tile.Number.Text.Trim(),StringComparison.OrdinalIgnoreCase),IsEnabled=editable };
+            item.Click+=async(_,_) =>
+            {
+                if(_event?.Id!=eventId || _event.Status!=EventStatus.Active || (_drivers.SelectedItem as DriverRow)?.Id!=driver) return;
+                if(tile.Check.IsChecked==true)
+                    await Save(eventId,driver,cls,true,tag);
+                else
+                {
+                    // Choosing an alternative for an unentered class does not
+                    // register the driver; the normal checkbox still does that.
+                    _changingTileState=true;
+                    try { SetTileNumber(tile,tag,false); }
+                    finally { _changingTileState=false; }
+                }
+            };
+            menu.Items.Add(item);
+        }
+
+        AddHeading("This class — most recent first");
+        if(classOptions.Count==0) AddHeading("No saved transponders");
+        foreach(var tag in classOptions) AddOption(tag);
+        if(otherOptions.Count>0)
+        {
+            menu.Items.Add(new Separator());
+            AddHeading("Other transponders for this driver");
+            foreach(var tag in otherOptions) AddOption(tag);
+        }
+    }
+
+    private static void SetTileNumber(ClassTile tile,string stored,bool included,EventDriverAssignment? assignment=null)
+    {
+        var active=EventRegistration.TransponderTags(stored);
+        var preferred=active.Contains(tile.DisplayedNumber,StringComparer.OrdinalIgnoreCase)
+            ? tile.DisplayedNumber : active.FirstOrDefault() ?? "";
+        var options=EventRegistration.MergeTransponderChoices(new[]{preferred}.Concat(active)
+            .Concat(assignment?.TransponderHistory ?? []).Concat(tile.Choices));
+        tile.Choices.Clear();
+        tile.Choices.AddRange(options);
+        tile.DisplayedNumber=preferred;
+        tile.StoredTags=included?stored:preferred;
+        tile.Number.Text=preferred;
+        UpdateTileAppearance(tile,included);
+    }
+
     private static void UpdateTileAppearance(ClassTile tile,bool included)
     {
         var color=((SolidColorBrush)tile.Border.BorderBrush).Color;
@@ -414,7 +503,21 @@ public sealed class EventRegistrationView : UserControl
         {
             await _save(eventId,driver,cls,included,number);
             if (_event?.Id == eventId)
+            {
+                if(tile is not null && _classTiles.Contains(tile) && (_drivers.SelectedItem as DriverRow)?.Id==driver)
+                {
+                    var assignment=_event.DriverAssignments.FirstOrDefault(a=>a.DriverId==driver && a.ClassId==cls);
+                    _changingTileState=true;
+                    try
+                    {
+                        SetTileNumber(tile,assignment?.TransponderId ?? number,included,assignment);
+                        if(included) _allDriverTransponders=EventRegistration.MergeTransponderChoices(
+                            EventRegistration.TransponderTags(assignment?.TransponderId ?? number).Concat(_allDriverTransponders));
+                    }
+                    finally { _changingTileState=false; }
+                }
                 UpdateLiveRegistrationCounts(driver,cls);
+            }
         }
         catch(Exception ex)
         {
@@ -429,7 +532,7 @@ public sealed class EventRegistrationView : UserControl
         var driver=new DriverProfile { FirstName="Alex",LastName="Rivera" };
         var second=new DriverProfile { FirstName="Jordan",LastName="Lee" };
         var classes=new[] { new ClassDefinition { Id="stock",Name="21.5 Stock",PrintColor="#009FE3" },new ClassDefinition { Id="mod",Name="Modified Touring",PrintColor="#EF5350" },new ClassDefinition { Id="novice",Name="Novice",PrintColor="#24BD60" },new ClassDefinition { Id="truck",Name="25.5 Foam Tire Truck",PrintColor="#ED54A4" },new ClassDefinition { Id="open",Name="Open",PrintColor="#F2D000" },new ClassDefinition { Id="nascar",Name="Losi NASCAR",PrintColor="#F58A1F" } };
-        var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" },new() { DriverId=second.Id,ClassId="stock",TransponderId="" }] };
+        var ev=new RaceDayEventDefinition { Name="Club Racing",ClassIds=["stock","mod"],DriverAssignments=[new() { DriverId=driver.Id,ClassId="stock",TransponderId="1000001;1000002" },new() { DriverId=driver.Id,ClassId="mod",TransponderId="6001201" },new() { DriverId=second.Id,ClassId="stock",TransponderId="" }] };
         var view=new EventRegistrationView();
         void Configure() => view.Configure(ev,[driver,second],classes,[],
             (eventId,d,c,i,t)=> { IMRCRaceControl.Core.EventRegistration.Set(ev,d,c,i,t);return Task.CompletedTask; },()=>{},
@@ -476,17 +579,45 @@ public sealed class EventRegistrationView : UserControl
         var ready=view._classTiles.Single(t=>(string)t.Check.Tag=="stock");
         if(ready.TxStatus.Text!="✓" || ready.TxHint.Visibility!=Visibility.Collapsed)
             throw new InvalidOperationException("Assigned TX must show the ready indicator.");
+        if(ready.Number.Text!="1000001" || ready.TxStar.Visibility!=Visibility.Visible ||
+            TagsForSave(ready)!="1000001;1000002" || ev.DriverAssignments[0].TransponderId!="1000001;1000002")
+            throw new InvalidOperationException("Only the primary tag and a separate star should be displayed; legacy routing must stay unchanged.");
+        var menu=ready.Border.ContextMenu;
+        view.PopulateTransponderMenu(menu,ready,ev.Id,driver.Id,"stock");
+        var numericItems=menu.Items.OfType<MenuItem>().Where(m=>m.IsCheckable).ToList();
+        if(!numericItems.Select(m=>(string)m.Header).SequenceEqual(new[]{"1000001","1000002","6001201"}) || !numericItems[0].IsChecked ||
+            ev.DriverAssignments[0].TransponderId!="1000001;1000002")
+            throw new InvalidOperationException("Right-click must expose class tags first and then other driver tags without changing routing.");
+        numericItems[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        if(ready.Number.Text!="1000002" || ready.TxStar.Visibility!=Visibility.Visible ||
+            ev.DriverAssignments[0].TransponderId!="1000002" ||
+            !ev.DriverAssignments[0].TransponderHistory.Contains("1000001"))
+            throw new InvalidOperationException("Selecting an alternative must update the active number, retain the old one, and never store the star.");
+        view.PopulateTransponderMenu(menu,ready,ev.Id,driver.Id,"stock");
+        if((string)menu.Items.OfType<MenuItem>().First(m=>m.IsCheckable).Header!="1000002")
+            throw new InvalidOperationException("The selected tag must become the most recent class option.");
         var stockColor=((SolidColorBrush)ready.Border.BorderBrush).Color;
         view._addClass.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         if(view._classTiles.Count!=3 || ev.DriverAssignments.Count!=3 || (view._drivers.SelectedItem as DriverRow)?.Id!=driver.Id ||
            view._classTiles.Any(t=>(string)t.Check.Tag=="truck"))
             throw new InvalidOperationException("Adding an existing class must show only that new card and preserve registrations and selected driver.");
         var novice=view._classTiles.Single(t=>(string)t.Check.Tag=="novice");
-        novice.Number.Text="1234567";
-        view.Save(ev.Id,driver.Id,"novice",true,"1234567").GetAwaiter().GetResult();
+        if(novice.Number.Text!="" || novice.TxStar.Visibility!=Visibility.Collapsed)
+            throw new InvalidOperationException("Unassigned classes must not guess a tag from another class.");
+        view.PopulateTransponderMenu(novice.Border.ContextMenu,novice,ev.Id,driver.Id,"novice");
+        var crossClass=novice.Border.ContextMenu.Items.OfType<MenuItem>().Single(m=>m.IsCheckable && (string)m.Header=="6001201");
+        crossClass.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        if(novice.Number.Text!="6001201" || novice.Check.IsChecked==true ||
+            ev.DriverAssignments.Any(a=>a.DriverId==driver.Id && a.ClassId=="novice"))
+            throw new InvalidOperationException("Selecting an all-driver tag for an unentered class must stage the number without registering.");
+        view.Save(ev.Id,driver.Id,"novice",true,TagsForSave(novice)).GetAwaiter().GetResult();
+        if(ev.DriverAssignments.Single(a=>a.DriverId==driver.Id && a.ClassId=="novice").TransponderId!="6001201")
+            throw new InvalidOperationException("Cross-class transponder selection must become active on registration.");
+        if(ev.DriverAssignments.Single(a=>a.DriverId==driver.Id && a.ClassId=="mod").TransponderId!="6001201")
+            throw new InvalidOperationException("Choosing a tag for another class must not change the source class.");
         if(!novice.Number.IsEnabled || novice.Count.Text!="(1)" || novice.Check.IsChecked!=true || novice.TxStatus.Text!="✓")
             throw new InvalidOperationException("Class toggle did not enable TX or update count.");
-        view.Save(ev.Id,driver.Id,"novice",false,"1234567").GetAwaiter().GetResult();
+        view.Save(ev.Id,driver.Id,"novice",false,TagsForSave(novice)).GetAwaiter().GetResult();
         if(novice.Number.IsEnabled || novice.Count.Text!="(0)" || novice.Check.IsChecked!=false || novice.TxStatus.Text!="")
             throw new InvalidOperationException("Class removal did not update count or disable TX.");
         Capture("Event-Driver-Registration.png");
@@ -501,7 +632,7 @@ public sealed class EventRegistrationView : UserControl
             throw new InvalidOperationException("Compact list must retain class colors, counts and tight rows.");
         Capture("Event-Driver-Registration-List.png");
         System.IO.File.WriteAllText(System.IO.Path.Combine(output,"Event-Registration-Checks.txt"),
-            "PASS: only selected event classes displayed, late class addition, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators.");
+            "PASS: only selected event classes displayed, late class addition, class toggles and live counts, TX editability, first and last name sorting A–Z and Z–A, colored compact list at minimum class size, two window sizes; persistent filter buttons, selected driver header, auto-save, missing and assigned TX indicators, independent multi-tag star, right-click class and all-driver transponder selection, legacy routing preserved until explicit selection.");
         }
         finally { window.Close(); }
     }

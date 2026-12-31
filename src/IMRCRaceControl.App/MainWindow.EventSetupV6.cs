@@ -580,7 +580,7 @@ public partial class MainWindow
         if (assignment is null)
             return;
 
-        assignment.TransponderId = EventDriverTransponderText.Text.Trim();
+        EventRegistration.SetTransponder(assignment, EventDriverTransponderText.Text.Trim());
         UpdateFutureSessionTransponder(assignment);
         RefreshEventDriverChoices(choice.DriverId);
         await CaptureAndSaveSettingsAsync();

@@ -130,6 +130,30 @@ Equal(false,freshCopyFixture.Id==copyLatestFixture.Id,"Fresh event gets its own 
 copyEntriesFixture[0].TransponderId="changed";
 Equal("12345",copyLatestFixture.DriverAssignments[0].TransponderId,"Copy edits cannot change original registration");
 
+// Recent choices come from completed race/registration data and permanent assignments.
+var txOlder = new RaceDayEventDefinition { EventDate = new DateTime(2026,1,2), Status=EventStatus.Completed,
+    DriverAssignments=[new(){DriverId="tx-driver",ClassId="tx-a",TransponderId="1111111"}] };
+var txRecent = new RaceDayEventDefinition { EventDate = new DateTime(2026,1,9), Status=EventStatus.Completed,
+    DriverAssignments=[new(){DriverId="tx-driver",ClassId="tx-a",TransponderId="2222222",TransponderHistory=["2222222","1111111"]},
+        new(){DriverId="unrelated-driver",ClassId="tx-a",TransponderId="9999999"}],
+    Sessions=[new(){ClassId="tx-b",ProgressStatus=EventSessionStatus.Completed,QueueOrder=2,
+        Entrants=[new(){DriverId="tx-driver",TransponderId="3333333"}]},
+        new(){ClassId="tx-a",ProgressStatus=EventSessionStatus.Planned,QueueOrder=3,
+            Entrants=[new(){DriverId="tx-driver",TransponderId="8888888"}]}] };
+var txChoices = EventRegistration.RecentTransponders("tx-driver",[txOlder,txRecent],
+    [new(){DriverId="tx-driver",ClassId="tx-a",TransponderId="1111111;4444444"},
+     new(){DriverId="tx-driver",ClassId="tx-c",TransponderId="5555555"}],out var txAll);
+Equal("2222222,1111111,4444444",string.Join(",",txChoices["tx-a"]),"Class choices ordered by most recent use with no duplicates");
+Equal("3333333,2222222,1111111,4444444,5555555",string.Join(",",txAll),"Driver-wide choices include other classes and omit unrelated or planned race tags");
+var txEntry=new EventDriverAssignment { TransponderId="2222222;1111111" };
+EventRegistration.SetTransponder(txEntry,"3333333");
+Equal("3333333",txEntry.TransponderId,"Explicit transponder choice sets only the selected routing tag");
+Equal("3333333,2222222,1111111",string.Join(",",txEntry.TransponderHistory),"Alternatives retained in separate history");
+var txRoundTrip=JsonSerializer.Deserialize<EventDriverAssignment>(JsonSerializer.Serialize(txEntry))!;
+Equal("3333333,2222222,1111111",string.Join(",",txRoundTrip.TransponderHistory),"Transponder choices survive serialization");
+Equal(false,RaceTransponderRouting.HasTag(txRoundTrip.TransponderId,"2222222"),"History does not route inactive transponders");
+Equal(false,txRoundTrip.TransponderId.Contains('★'),"Visual star never stored in routing value");
+
 // Selected class membership is independent of the master catalogue.
 var selectedClassFixture = new[] { new ClassDefinition {Id="scope-a"}, new ClassDefinition {Id="scope-b"},
     new ClassDefinition {Id="scope-c"}, new ClassDefinition {Id="scope-d"} };
