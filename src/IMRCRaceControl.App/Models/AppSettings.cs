@@ -10,6 +10,10 @@ public sealed class AppSettings
     public OnlinePublishingSettings OnlinePublishing { get; set; } = new();
     public Dictionary<string, PublicStreamSettings> TrackStreams { get; set; } = new();
     public TrackProfile Track { get; set; } = new();
+    public List<TrackProfile> ConfiguredTracks { get; set; } = [];
+    public string LegacyTrackId { get; set; } = "";
+    public Dictionary<string, OnlinePublishingSettings> TrackOnlinePublishing { get; set; } = new();
+    public LanConnectionSettings LanConnection { get; set; } = new();
     public List<TrackProfile> ImportedTracks { get; set; } = [];
     public Dictionary<string,string> LiveTimeImportLinks { get; set; } = [];
     public string DriverCrossingStyle { get; set; } = "Box";

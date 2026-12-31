@@ -15,7 +15,7 @@ public partial class MainWindow
             if (dialog.ShowDialog() != true)
                 return null;
 
-            var duplicate = Classes.Concat(stagedNewClasses ?? []).Any(c => c != existing &&
+            var duplicate = CurrentTrackClasses().Concat(stagedNewClasses ?? []).Any(c => c != existing &&
                 string.Equals(c.Name, dialog.ClassName, StringComparison.OrdinalIgnoreCase));
             if (duplicate)
             {
@@ -24,7 +24,7 @@ public partial class MainWindow
                 continue;
             }
 
-            var item = existing ?? new ClassDefinition();
+            var item = existing ?? new ClassDefinition { TrackId = _settings.Track.Id };
             item.Name = dialog.ClassName;
             item.PrintColor = dialog.PrintColor;
             var qualifyingRuleChanged = item.QualifyingCountBest != dialog.QualifyingCountBest;
@@ -51,7 +51,7 @@ public partial class MainWindow
             if (existing is null)
                 Classes.Add(item);
 
-            foreach (var ev in Events)
+            foreach (var ev in CurrentTrackEvents())
             {
                 foreach (var session in ev.Sessions.Where(s => s.ClassId == item.Id))
                 {

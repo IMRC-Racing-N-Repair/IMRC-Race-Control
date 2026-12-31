@@ -296,7 +296,7 @@ public partial class MainWindow
     {
         if (_activeEvent is not { Status: EventStatus.Active } ev) return;
         var existing = EventRegistration.ClassIdsForEvent(ev).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var available = Classes.Where(c => !existing.Contains(c.Id)).ToList();
+        var available = CurrentTrackClasses().Where(c => !existing.Contains(c.Id)).ToList();
         var dialog = new Dialogs.EventEditorDialog(available, CreateStagedEventClass, addOnly: true) { Owner = this };
         if (dialog.ShowDialog() != true || _activeEvent != ev || ev.Status != EventStatus.Active) return;
 

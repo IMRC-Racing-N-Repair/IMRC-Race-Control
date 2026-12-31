@@ -31,7 +31,7 @@
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <controls:BrandLogo x:Name="HeaderBrandLogo" Width="165" Height="64" ToolTip="IMRC Race Control"/>
-                    <TextBlock Text="  v0.17.32" Margin="4,2,0,0"
+                    <TextBlock Text="  v0.17.33" Margin="4,2,0,0"
                                Foreground="{DynamicResource MutedBrush}" FontSize="10"
                                VerticalAlignment="Center"/>
                 </StackPanel>
@@ -50,6 +50,9 @@
                 <Button Content="&#xE749;" FontFamily="Segoe MDL2 Assets" Click="PrintReports_Click" ToolTip="{loc:Tr Text=Print%20reports}" AutomationProperties.Name="{loc:Tr Text=Print%20reports}" Width="34" MinWidth="34" Padding="0" FontSize="15"/>
                 <Button x:Name="HeaderDecoderButton" Click="HeaderDecoderButton_Click" ToolTip="{loc:Tr Text=Decoder%3A%20disconnected}" AutomationProperties.Name="{loc:Tr Text=Decoder%20connection%20status}" Width="34" MinWidth="34" Padding="0">
                     <TextBlock x:Name="HeaderDecoderIcon" Text="&#xE950;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#E53B3B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="HeaderLanButton" Click="HeaderLanButton_Click" ToolTip="Local database connection" AutomationProperties.Name="Local database host or client" MinWidth="74" Padding="5,0">
+                    <StackPanel Orientation="Horizontal"><TextBlock x:Name="HeaderLanIcon" Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="#808080" VerticalAlignment="Center"/><TextBlock x:Name="HeaderLanLabel" Text="DB LOCAL" FontSize="10" Margin="4,0,0,0" VerticalAlignment="Center"/></StackPanel>
                 </Button>
                 <Button x:Name="HeaderWebsiteButton" Click="HeaderWebsiteButton_Click" ToolTip="{loc:Tr Text=Website%20connection%3A%20disconnected}" AutomationProperties.Name="{loc:Tr Text=Website%20connection%20status}" Width="34" MinWidth="34" Padding="0">
                     <TextBlock x:Name="HeaderWebsiteIcon" Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#E53B3B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1895,7 +1898,7 @@
                 </Grid>
             </TabItem>
             <TabItem x:Name="TrackInfoTab" Header="TRACK INFO" HeaderTemplate="{StaticResource LocalizedLabelTemplate}">
-                <TabControl x:Name="TrackInfoTabs" Margin="8">
+                <DockPanel Margin="8"><WrapPanel x:Name="PhysicalTracksPanel" DockPanel.Dock="Top" Margin="0,0,0,6"/><TabControl x:Name="TrackInfoTabs">
                     <TabItem Header="TRACK RECORDS" HeaderTemplate="{StaticResource LocalizedLabelTemplate}"><controls:TrackRecordsView x:Name="TrackRecordsPanel"/></TabItem>
                     <TabItem x:Name="TrackDetailsTab" Header="TRACK DETAILS" HeaderTemplate="{StaticResource LocalizedLabelTemplate}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -2021,7 +2024,7 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                </TabControl>
+                </TabControl></DockPanel>
             </TabItem>
         </TabControl>
 

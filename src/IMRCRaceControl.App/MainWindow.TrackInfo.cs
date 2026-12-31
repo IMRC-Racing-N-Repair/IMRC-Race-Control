@@ -12,7 +12,8 @@ public partial class MainWindow
 {
     private void LoadTrackInfo()
     {
-        TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks, Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords,
+        RefreshPhysicalTrackTabs();
+        TrackRecordsPanel.Configure(() => (_settings.Track, _settings.ImportedTracks.Concat(_settings.ConfiguredTracks.Where(t => t.Id != _settings.Track.Id)).DistinctBy(t => t.Id).ToList(), Events.ToList(), Classes.ToList()), () => _settings.AllowMainsTrackRecords,
             () => _settings.OnlinePublishing.IsConfiguredForTrack(_settings.Track.Id), AssignHistoricalTrackEvents, ManageTrackLayouts);
         var track = _settings.Track;
         TrackIdText.Text = track.Id;
@@ -71,6 +72,7 @@ public partial class MainWindow
         try
         {
             await CaptureAndSaveSettingsAsync(reportFailureToCaller: true);
+            RefreshPhysicalTrackTabs();
             TrackRecordsPanel.Refresh();
             TrackSaveStatusText.Text = $"Saved {track.Name}. New events will use this track.";
             if (TrackRecords.HistoricalAssignmentCandidates(track.Id,Events).Count>0)

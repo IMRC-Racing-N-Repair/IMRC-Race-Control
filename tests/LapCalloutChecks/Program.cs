@@ -4,6 +4,15 @@ using IMRCRaceControl.Models;
 using IMRCRaceControl.Services;
 
 
+if (args.Contains("--lan-only"))
+{
+    Console.WriteLine($"PASS: {await LanDatabaseChecks.RunAsync()} LAN database checks.");
+    return;
+}
+
+if (args.Length == 0)
+    Console.WriteLine($"PASS: {await LanDatabaseChecks.RunAsync()} LAN database checks.");
+
 if (args.Contains("--livetime-low-memory"))
 {
     Console.WriteLine($"PASS: {await LiveTimeImportChecks.RunLowMemoryAsync()} low-memory LiveTime import checks.");

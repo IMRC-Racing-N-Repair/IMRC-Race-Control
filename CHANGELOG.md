@@ -2,6 +2,11 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.33
+- LAN database pilot: auto-detect the paired Host on the local IPv4 network, with manual IP fallback, encrypted pairing and per-record change exchange. Database indicator shows local, connected, transferring or readable error status. Conflicts retain both copies instead of silently overwriting.
+- Up to five configured physical track tabs, stable track UUIDs, separate class rules and local website registration settings. Existing imported venues remain available for historical records.
+- LAN race engines remain local; synchronized saved roster, class, assignment, event and series records are exchanged outside the timing thread. Incoming model updates wait for an idle point. Practice-history replication and public website complex grouping require further integration and testing. Use this as a testing draft only.
+
 ## 0.17.32
 - Double-click a driver in either event registration layout to open the existing driver editor. Keep the driver ID, class entries and transponders, refresh the displayed name and reselect the driver after saving.
 - Event registration cards display one transponder plus a separate star for multiple class choices. Right-click for recent class-specific and other driver transponders; selecting a number changes the active registration and remembers alternatives independently of scoring. Existing unchanged multi-tag registrations retain their routing.

@@ -75,6 +75,9 @@
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceReports.cs" Link="RaceReports.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/SavedRoundEditor.cs" Link="SavedRoundEditor.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceTimingSettings.cs" Link="RaceTimingSettings.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/LanHostDiscovery.cs" Link="LanHostDiscovery.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/LanDatabaseProtocol.cs" Link="LanDatabaseProtocol.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Services/LanLocalReplica.cs" Link="LanLocalReplica.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/RaceEngine.cs" Link="RaceEngine.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/LapAnnouncementFormatter.cs" Link="LapAnnouncementFormatter.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/SpeechCalloutQueue.cs" Link="SpeechCalloutQueue.cs" />

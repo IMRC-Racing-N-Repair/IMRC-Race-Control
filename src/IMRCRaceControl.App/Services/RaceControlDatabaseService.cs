@@ -73,6 +73,8 @@ public sealed class RaceControlDatabaseService
                 UpdatedAt TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS LanTrackCatalog (Id TEXT PRIMARY KEY, Json TEXT NOT NULL);
+
             CREATE TABLE IF NOT EXISTS Drivers (
                 Id TEXT PRIMARY KEY,
                 FirstName TEXT NOT NULL,
@@ -571,6 +573,13 @@ public sealed class RaceControlDatabaseService
             """,
             ("$json", JsonSerializer.Serialize(settings, JsonOptions)),
             ("$updatedAt", DateTimeOffset.Now.ToString("O")));
+
+        // Local catalog has its own rows so LAN replication never copies AppState
+        // (which contains machine-local decoder settings and encrypted upload keys).
+        foreach (var track in settings.ConfiguredTracks)
+            await ExecuteAsync(connection, transaction,
+                "INSERT INTO LanTrackCatalog VALUES($id,$json) ON CONFLICT(Id) DO UPDATE SET Json=excluded.Json WHERE Json<>excluded.Json;",
+                ("$id", track.Id), ("$json", JsonSerializer.Serialize(track, JsonOptions)));
 
         foreach (var (table, rewrite) in new (string Table, bool Rewrite)[]
         {

@@ -43,7 +43,7 @@ public partial class MainWindow
         if (!CanAssignPracticeCard(card) || _practiceCardBeingAssigned is not null)
             return;
 
-        if (Drivers.Count == 0 || Classes.Count == 0)
+        if (Drivers.Count == 0 || !CurrentTrackClasses().Any())
         {
             MessageBox.Show(this, "Add a driver and a class before assigning this transponder.", "Assign practice transponder");
             return;
@@ -72,7 +72,7 @@ public partial class MainWindow
         });
 
         var driverBox = new ComboBox { ItemsSource = Drivers.OrderBy(d => d.DisplayName).ToList(), DisplayMemberPath = nameof(DriverProfile.DisplayName), IsTextSearchEnabled = true };
-        var classBox = new ComboBox { ItemsSource = Classes.OrderBy(c => c.Name).ToList(), DisplayMemberPath = nameof(ClassDefinition.Name), IsTextSearchEnabled = true };
+        var classBox = new ComboBox { ItemsSource = CurrentTrackClasses().OrderBy(c => c.Name).ToList(), DisplayMemberPath = nameof(ClassDefinition.Name), IsTextSearchEnabled = true };
         panel.Children.Add(new Label { Content = "_Driver", Target = driverBox });
         panel.Children.Add(driverBox);
         panel.Children.Add(new Label { Content = "_Class", Target = classBox });

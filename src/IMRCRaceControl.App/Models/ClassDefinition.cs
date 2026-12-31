@@ -3,6 +3,7 @@ namespace IMRCRaceControl.Models;
 public sealed class ClassDefinition
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string TrackId { get; set; } = "";
     public string Name { get; set; } = "New Class";
     private string _printColor = ClassPrintColors.Choices[0].Hex;
     public string PrintColor { get => _printColor; set => _printColor = ClassPrintColors.Safe(value); }

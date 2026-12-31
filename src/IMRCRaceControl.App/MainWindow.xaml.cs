@@ -148,7 +148,9 @@ public partial class MainWindow : Window
         PromptForDashboardLayoutUpgrade();
         ApplyDashboardPreferences();
         ApplyPracticeLayoutPreferences();
+        NormalizeTrackCatalog();
         LoadSettingsIntoCollections();
+        ApplyPhysicalTrackFilters();
         RefreshRentalContext();
         LoadSeriesFromSettings();
         LoadTrackInfo();
@@ -171,13 +173,13 @@ public partial class MainWindow : Window
         _suppressUiEvents = true;
         try
         {
-            RaceClassCombo.SelectedItem = Classes.FirstOrDefault(c => c.Id == _settings.LastClassId) ?? Classes.FirstOrDefault();
+            RaceClassCombo.SelectedItem = CurrentTrackClasses().FirstOrDefault(c => c.Id == _settings.LastClassId) ?? CurrentTrackClasses().FirstOrDefault();
             SelectComboByText(SessionTypeCombo, _settings.LastSessionType.ToString());
 
             // Only restore an active race day on startup. Completed/imported events remain
             // available in Event history but must never appear as the live event.
-            var selectedEvent = Events.FirstOrDefault(e => e.Status == EventStatus.Active && e.Id == _settings.LastEventId)
-                ?? Events.FirstOrDefault(e => e.Status == EventStatus.Active);
+            var selectedEvent = CurrentTrackEvents().FirstOrDefault(e => e.Status == EventStatus.Active && e.Id == _settings.LastEventId)
+                ?? CurrentTrackEvents().FirstOrDefault(e => e.Status == EventStatus.Active);
             EventSelectCombo.SelectedItem = selectedEvent;
             _activeEvent = selectedEvent;
         }
@@ -206,6 +208,7 @@ public partial class MainWindow : Window
             EnsureCurrentSessionLoadedForDashboard();
 
         await RestoreDecoderConnectionAsync();
+        StartLanConnection();
     }
 
     private async Task RestoreDecoderConnectionAsync()
@@ -319,6 +322,8 @@ public partial class MainWindow : Window
         try
         {
             SyncCombinedRun();
+            NormalizeTrackCatalog();
+            foreach (var cls in Classes.Where(c => string.IsNullOrWhiteSpace(c.TrackId))) cls.TrackId = _settings.Track.Id;
             _settings.Classes = Classes.ToList();
             _settings.Drivers = Drivers.ToList();
             _settings.DriverClassAssignments = _driverAssignments.ToList();
@@ -451,7 +456,7 @@ public partial class MainWindow : Window
         var selected = ClassGrid.SelectedItems.OfType<ClassDefinition>().ToList();
         if (selected.Count == 0 || !ApplicationUpdateAllowed)
             return;
-        if (selected.Count >= Classes.Count)
+        if (selected.Count >= CurrentTrackClasses().Count())
         {
             MessageBox.Show(this, "At least one class must remain.", "Class setup", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -480,7 +485,7 @@ public partial class MainWindow : Window
         foreach (var item in selected) Classes.Remove(item);
         _editingClass = null;
         if (RaceClassCombo.SelectedItem is null)
-            RaceClassCombo.SelectedItem = Classes.FirstOrDefault();
+            RaceClassCombo.SelectedItem = CurrentTrackClasses().FirstOrDefault();
         RefreshLoadedAfterRosterDeletion(loadedId);
         UpdateClassDetail(null);
         RefreshAssignmentRows();
@@ -676,7 +681,7 @@ public partial class MainWindow : Window
             FooterStatusText.Text = "Select a driver before adding a class assignment.";
             return;
         }
-        var dialog = new Dialogs.ClassAssignmentDialog(Classes, (cls, tx) =>
+        var dialog = new Dialogs.ClassAssignmentDialog(CurrentTrackClasses().ToList(), (cls, tx) =>
             _driverAssignments.Any(a => a.DriverId == driver.Id && a.ClassId == cls.Id &&
                 string.Equals(a.TransponderId.Trim(), tx, StringComparison.OrdinalIgnoreCase)))
             { Owner = this };
@@ -807,7 +812,7 @@ public partial class MainWindow : Window
             .Where(a => a.DriverId == _editingDriver.Id)
             .Select(a =>
             {
-                var cls = Classes.FirstOrDefault(c => c.Id == a.ClassId);
+                var cls = CurrentTrackClasses().FirstOrDefault(c => c.Id == a.ClassId);
                 if (cls is null)
                     return null;
 
@@ -1037,7 +1042,7 @@ public partial class MainWindow : Window
 
     private async void NewEvent_Click(object sender, RoutedEventArgs e)
     {
-        var existingActiveEvent = Events.FirstOrDefault(ev => ev.Status == EventStatus.Active);
+        var existingActiveEvent = CurrentTrackEvents().FirstOrDefault(ev => ev.Status == EventStatus.Active);
         if (existingActiveEvent is not null)
         {
             _activeEvent = existingActiveEvent;
@@ -1066,13 +1071,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new Dialogs.EventEditorDialog(Classes, CreateStagedEventClass, previousEvents: Events, drivers: Drivers) { Owner = this };
+        var dialog = new Dialogs.EventEditorDialog(CurrentTrackClasses().ToList(), CreateStagedEventClass, previousEvents: CurrentTrackEvents().ToList(), drivers: Drivers) { Owner = this };
         if (dialog.ShowDialog() != true)
             return;
 
         var ev = new RaceDayEventDefinition
         {
-            Track = string.IsNullOrWhiteSpace(_settings.Track.Name) ? null : _settings.Track.Snapshot(),
+            Track = _settings.Track.Snapshot(),
             Name = dialog.EventName,
             EventDate = dialog.EventDate,
             CreatedAt = DateTimeOffset.Now,
@@ -3239,6 +3244,7 @@ public partial class MainWindow : Window
         CancelPreRace();
         CancelRaceDirectorCountdown();
         _closing = true;
+        await StopLanConnectionAsync();
         _localBoard?.Dispose();
         StopOnlinePublishing();
         _lapSpeech.Dispose();
