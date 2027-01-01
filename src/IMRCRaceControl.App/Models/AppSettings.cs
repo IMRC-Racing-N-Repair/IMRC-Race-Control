@@ -107,6 +107,7 @@ public sealed class AppSettings
     public bool RaceOneMinuteEnabled { get; set; } = true;
     public bool RaceFirstCrossingToneEnabled { get; set; } = true;
     public bool RaceDriverFinishToneEnabled { get; set; } = true;
+    public bool AnnounceDriverFinishNames { get; set; } = true;
 
     public AppTheme Theme { get; set; } = AppTheme.Dark;
 

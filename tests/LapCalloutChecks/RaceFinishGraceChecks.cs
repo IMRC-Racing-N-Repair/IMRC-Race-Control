@@ -21,10 +21,13 @@ internal static class RaceFinishGraceChecks
         StandingRow Row(RaceEngine e,int car,int seconds) => e.GetStandings(start.AddSeconds(seconds)).Single(r=>r.CarNumber==car);
         var tone = Begin(StartStyle.Tone, grace:5);
         Pass(tone,1,1); Pass(tone,2,2); Pass(tone,2,6);
-        Check(Pass(tone,1,11).Lap?.Finished == true,"normal final crossing remains valid");
+        var timedFinish = Pass(tone,1,11);
+        Check(timedFinish.Lap?.Finished == true && timedFinish.DriverFinished,"normal final crossing remains valid and signals driver finish");
+        Check(RaceAudioSchedule.DriverFinishText(timedFinish,SessionType.Qualifying,new AppSettings(),"One")=="One finished.", "Timed qualifier announces finish");
         tone.Tick(start.AddSeconds(14));
         Check(tone.State != RaceState.Complete && Row(tone,2,14).Status=="FINAL LAP","waits entire grace");
-        Check(!Pass(tone,2,15).Accepted,"cutoff rejects a passing without waiting for timer");
+        var timedOut = Pass(tone,2,15);
+        Check(!timedOut.Accepted && !timedOut.DriverFinished && RaceAudioSchedule.DriverFinishText(timedOut,SessionType.Qualifying,new AppSettings(),"Two") is null,"cutoff rejects passing and does not falsely announce finish");
         Check(tone.State == RaceState.Complete && tone.AllDriversFinished,"global clock closes all stalled drivers");
         Check(Row(tone,2,15).Status=="DNF" && Row(tone,2,15).Laps==1 && !Row(tone,2,15).IsFinished,"timeout preserves earned laps without false finish");
         Check(Row(tone,3,15).Status=="DNF" && Row(tone,3,15).Laps==0,"never started racer cannot block race");

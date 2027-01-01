@@ -40,6 +40,13 @@ public sealed class RaceAudioSchedule
         _previousElapsed = elapsed;
         return cues;
     }
+    public static string? DriverFinishText(PassingResult result, SessionType session, AppSettings settings, string? spokenName)
+    {
+        if (!settings.AnnounceDriverFinishNames || !result.Accepted || !result.DriverFinished ||
+            session is SessionType.Practice or SessionType.ClassPractice || string.IsNullOrWhiteSpace(spokenName)) return null;
+        return spokenName.Trim() + " finished.";
+    }
+
     public static string LeaderText(IEnumerable<string> names, int count)
     {
         var selected = names.Where(n => !string.IsNullOrWhiteSpace(n)).Take(Math.Clamp(count, 1, 5)).ToArray();

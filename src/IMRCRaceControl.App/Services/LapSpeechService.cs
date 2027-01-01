@@ -29,6 +29,7 @@ public sealed class LapSpeechService : IDisposable
     private Prompt? _current;
     private bool _currentIsLap;
     private bool _currentIsIntermission;
+    private bool _currentIsDriverFinish;
     private string _defaultVoice = string.Empty;
     private AnnouncerVoice[] _voices = [];
     private bool _disposed;
@@ -68,6 +69,9 @@ public sealed class LapSpeechService : IDisposable
         => EnqueueCore(time, rate, volume, isLap: true, voice, busyMode, maxAgeMilliseconds,
             pauseMilliseconds: pauseMilliseconds);
 
+    public bool EnqueueDriverFinish(string text, int rate, int volume, string voice) =>
+        EnqueueCore(text, rate, volume, isLap: false, voice, LapSpeechBusyMode.LatestOnly, 500, isDriverFinish: true);
+
     public IReadOnlyList<AnnouncerVoice> GetVoices() => EnsureVoice() ? _voices : [];
 
     // Recreate the synthesizer after Windows voice installation or a saved
@@ -88,14 +92,14 @@ public sealed class LapSpeechService : IDisposable
 
     private bool EnqueueCore(string text, int rate, int volume, bool isLap, string voice,
         LapSpeechBusyMode busyMode, int maxAgeMilliseconds, bool isIntermission = false,
-        int pauseMilliseconds = 0)
+        int pauseMilliseconds = 0, bool isDriverFinish = false)
     {
         if (_disposed || string.IsNullOrWhiteSpace(text)) return false;
         if (!EnsureVoice()) return false;
         var now = Environment.TickCount64;
         _pending.Enqueue(new SpeechCallout(text, Math.Clamp(rate, -10, 10), Math.Clamp(volume, 0, 100),
             now, isLap, voice, Math.Clamp(maxAgeMilliseconds, SpeechCalloutQueue.MinimumAgeMilliseconds, isIntermission ? 2000 : SpeechCalloutQueue.MaximumAgeMilliseconds), isIntermission,
-            LapSpeechSpacing.Clamp(pauseMilliseconds)),
+            LapSpeechSpacing.Clamp(pauseMilliseconds), isDriverFinish),
             _current is not null || (isLap && _spacing.RemainingMilliseconds(now) > 0), busyMode);
         Pump();
         return LastError is null;
@@ -143,6 +147,7 @@ public sealed class LapSpeechService : IDisposable
                     _synth.SelectVoice(voice);
                 _currentIsLap = callout.IsLap;
                 _currentIsIntermission = callout.IsIntermission;
+                _currentIsDriverFinish = callout.IsDriverFinish;
                 if (callout.IsLap)
                 {
                     // One prompt, separate cardinal numbers, explicitly no
@@ -212,6 +217,22 @@ public sealed class LapSpeechService : IDisposable
         {
             _current = null;
             _currentIsIntermission = false;
+            try { _synth?.SpeakAsyncCancelAll(); }
+            catch (Exception ex) { Fail(ex); }
+        }
+        Pump();
+    }
+
+    // Routine clock prompts may interrupt other speech, but never erase an
+    // already accepted driver finish. Explicit race reset/stop still clears all.
+    public void StopNonFinish()
+    {
+        _pauseTimer.Stop();
+        _spacing.Reset();
+        _pending.ClearNonFinish();
+        if (_current is not null && !_currentIsDriverFinish)
+        {
+            _current = null;
             try { _synth?.SpeakAsyncCancelAll(); }
             catch (Exception ex) { Fail(ex); }
         }

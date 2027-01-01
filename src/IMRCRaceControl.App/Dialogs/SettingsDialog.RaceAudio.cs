@@ -39,6 +39,7 @@ public partial class SettingsDialog
         RaceOneMinuteCheck.IsChecked = s.RaceOneMinuteEnabled;
         RaceFirstCrossingCheck.IsChecked = s.RaceFirstCrossingToneEnabled;
         RaceDriverFinishCheck.IsChecked = s.RaceDriverFinishToneEnabled;
+        AnnounceDriverFinishNamesCheck.IsChecked = s.AnnounceDriverFinishNames;
     }
     public void ApplyRaceAudio(AppSettings s)
     {
@@ -59,6 +60,7 @@ public partial class SettingsDialog
         s.RaceOneMinuteEnabled = RaceOneMinuteCheck.IsChecked == true;
         s.RaceFirstCrossingToneEnabled = RaceFirstCrossingCheck.IsChecked == true;
         s.RaceDriverFinishToneEnabled = RaceDriverFinishCheck.IsChecked == true;
+        s.AnnounceDriverFinishNames = AnnounceDriverFinishNamesCheck.IsChecked == true;
     }
     private void TestLeaders_Click(object sender, RoutedEventArgs e)
     {

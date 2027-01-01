@@ -111,8 +111,16 @@ public partial class MainWindow
                 initial.IsChecked != true || milestones.Text != "120, 60, 30, 15, 10, 5")
                 throw new InvalidDataException("Between-race countdown or announcer controls are not initialized.");
             autoStart.IsChecked=true; announce.IsChecked=false; initial.IsChecked=false; milestones.Text="90,30,5";
+            var finishNames = (CheckBox)dialog.FindName("AnnounceDriverFinishNamesCheck");
+            var finishTone = (CheckBox)dialog.FindName("RaceDriverFinishCheck");
+            if (finishNames.IsChecked != true || finishTone.IsChecked != true)
+                throw new InvalidDataException("Finish name and tone defaults must be separately enabled.");
+            finishNames.IsChecked = false;
             var edited = SettingsService.CreateDefaults();
             dialog.ApplyRaceAudio(edited);
+            if (edited.AnnounceDriverFinishNames || !edited.RaceDriverFinishToneEnabled)
+                throw new InvalidDataException("Finish name toggle must not change the tone.");
+            finishNames.IsChecked = true;
             if(!edited.AutoStartNextRaceEnabled || edited.BetweenRaceAnnouncementsEnabled || edited.BetweenRaceAnnounceInitial ||
                !edited.BetweenRaceAnnouncementSeconds.SequenceEqual(new[]{90,30,5}))
                 throw new InvalidDataException("Between-race controls do not save to settings.");

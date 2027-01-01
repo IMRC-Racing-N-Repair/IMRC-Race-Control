@@ -39,6 +39,17 @@ public partial class MainWindow
             _settings.LapSpeechBusyMode, _settings.LapSpeechMaxAgeMilliseconds, _settings.LapSpeechPauseMilliseconds);
     }
 
+    private bool AnnounceDriverFinish(int carNumber, PassingResult result)
+    {
+        if (!result.DriverFinished) return false;
+        var entrant = SessionRacers.FirstOrDefault(r => r.CarNumber == carNumber);
+        var driver = Drivers.FirstOrDefault(d => d.Id == entrant?.DriverId);
+        var spokenName = driver?.SpokenName ?? entrant?.DisplayName ?? result.Lap?.DriverName ?? $"Car {carNumber}";
+        var message = RaceAudioSchedule.DriverFinishText(result, _raceEngine.SessionType, _settings, spokenName);
+        if (message is null) return false;
+        return _lapSpeech.EnqueueDriverFinish(message, _settings.NameSpeechRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice);
+    }
+
     private void AnnounceDriverCheckIn(int carNumber)
     {
         if (!_settings.AnnounceCheckInNames) return;

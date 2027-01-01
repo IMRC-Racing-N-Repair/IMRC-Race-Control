@@ -237,7 +237,7 @@ public sealed class RaceEngine
                     _masterStoppedAt = timestamp;
                     State = RaceState.Complete;
                 }
-                return new PassingResult(true, $"Car {carNumber} — FINISHED (no timed laps).", Code: PassingResultCode.StartCrossing);
+                return new PassingResult(true, $"Car {carNumber} — FINISHED (no timed laps).", Code: PassingResultCode.StartCrossing) { DriverFinished = true };
             }
             racer.PersonalStartedAt = timestamp;
             StartedAt ??= timestamp;
@@ -338,7 +338,7 @@ public sealed class RaceEngine
             IsNewPersonalBest: isNewPersonalBest,
             IsSessionBest: isSessionBest,
             BestLap: currentBest,
-            BestLapNumber: currentBestLapNumber);
+            BestLapNumber: currentBestLapNumber) { DriverFinished = racerHasFinished };
     }
 
     public void Tick(DateTimeOffset now)

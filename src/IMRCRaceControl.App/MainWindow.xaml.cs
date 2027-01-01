@@ -2659,7 +2659,7 @@ public partial class MainWindow : Window
         if (!lapTargetWasReached && _raceEngine.LapTargetReached && !_endTonePlayed)
         {
             _endTonePlayed = true;
-            _lapSpeech.Stop();
+            _lapSpeech.StopNonFinish();
             _toneService.Play(_settings.EndTone, _settings.EndToneLength, _settings.EndToneFile);
         }
 
@@ -2690,9 +2690,10 @@ public partial class MainWindow : Window
         else if (result.Accepted || result.Code == PassingResultCode.PreStartRejected)
         {
             var firstCrossing = !_raceEngine.PracticeMode && result.Accepted && _raceAudio.FirstCrossing(carNumber);
-            if (result.Accepted && _raceEngine.GetStandings(timestamp).Any(r => r.CarNumber == carNumber && r.IsFinished) && _settings.RaceDriverFinishToneEnabled)
+            var spokeFinish = AnnounceDriverFinish(carNumber, result);
+            if (result.DriverFinished && (_settings.RaceDriverFinishToneEnabled || spokeFinish))
             {
-                if (lapTargetWasReached || !_raceEngine.IsLappedRace)
+                if (_settings.RaceDriverFinishToneEnabled && (lapTargetWasReached || !_raceEngine.IsLappedRace))
                     _toneService.Play(_settings.DriverFinishTone, _settings.DriverFinishToneLength, _settings.DriverFinishToneFile);
                 // The timed-race end cue belongs to master zero, not the final driver.
                 if (_raceEngine.State == RaceState.Complete)

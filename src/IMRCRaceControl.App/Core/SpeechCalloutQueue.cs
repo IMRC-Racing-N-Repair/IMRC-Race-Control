@@ -4,12 +4,14 @@ namespace IMRCRaceControl.Core;
 
 public sealed record SpeechCallout(string Text, int Rate, int Volume, long QueuedAt,
     bool IsLap, string Voice, int MaxAgeMilliseconds = 500, bool IsIntermission = false,
-    int PauseAfterMilliseconds = 0);
+    int PauseAfterMilliseconds = 0, bool IsDriverFinish = false);
 
 /// <summary>Lap queue policy; names and race announcements remain separate and take priority.</summary>
 public sealed class SpeechCalloutQueue
 {
     private readonly Queue<SpeechCallout> _names = new();
+    // Accepted finishing crossings have priority over routine speech and laps.
+    private readonly Queue<SpeechCallout> _finishNames = new();
     private readonly Queue<SpeechCallout> _laps = new();
     private LapSpeechBusyMode _lapMode;
     public const int MinimumAgeMilliseconds = 250;
@@ -31,6 +33,11 @@ public sealed class SpeechCalloutQueue
     {
         if (!callout.IsLap)
         {
+            if (callout.IsDriverFinish)
+            {
+                _finishNames.Enqueue(callout);
+                return;
+            }
             if (callout.IsIntermission) ClearIntermission();
             while (_names.Count >= 64) _names.Dequeue();
             _names.Enqueue(callout);
@@ -49,7 +56,7 @@ public sealed class SpeechCalloutQueue
         if (mode == LapSpeechBusyMode.SkipWhenBusy)
         {
             ClearLaps();
-            if (isSpeaking || _names.Count > 0)
+            if (isSpeaking || _names.Count > 0 || _finishNames.Count > 0)
             {
                 SkippedLaps++;
                 return;
@@ -80,6 +87,11 @@ public sealed class SpeechCalloutQueue
 
     public bool TryDequeue(long now, out SpeechCallout callout, bool allowLaps = true)
     {
+        if (_finishNames.TryDequeue(out var finish))
+        {
+            callout = finish;
+            return true;
+        }
         while (_names.TryDequeue(out var name))
         {
             if (name.IsIntermission && now - name.QueuedAt > name.MaxAgeMilliseconds) continue;
@@ -118,7 +130,8 @@ public sealed class SpeechCalloutQueue
         }
     }
 
-    public void Clear() { ClearLaps(); _names.Clear(); }
+    public void ClearNonFinish() { ClearLaps(); _names.Clear(); }
+    public void Clear() { ClearNonFinish(); _finishNames.Clear(); }
     public void ResetStatistics() => SkippedLaps = 0;
 }
 

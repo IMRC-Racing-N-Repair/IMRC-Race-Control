@@ -1030,6 +1030,25 @@ Equal(true, SpeechCalloutQueue.PreservesQueuedLaps(LapSpeechBusyMode.KeepTwo), "
 Equal(true, SpeechCalloutQueue.PreservesQueuedLaps(LapSpeechBusyMode.KeepThree), "Three-lap queue preserved during routine announcements");
 Equal(false, SpeechCalloutQueue.PreservesQueuedLaps(LapSpeechBusyMode.LatestOnly), "Existing interrupt policy retained for latest mode");
 
+// Driver finish names are separate priority prompts and cannot be lost to a
+// normal race-clock interruption, queue age, or an in-progress lap gap.
+var finishes = new SpeechCalloutQueue();
+finishes.Enqueue(Call("old lap", 0), true, LapSpeechBusyMode.KeepAll);
+finishes.Enqueue(Call("ordinary", 0, false), true, LapSpeechBusyMode.LatestOnly);
+finishes.Enqueue(Call("Yoh shee finished.", 1, false) with { IsDriverFinish = true }, true, LapSpeechBusyMode.LatestOnly);
+finishes.Enqueue(Call("Alex finished.", 2, false) with { IsDriverFinish = true }, true, LapSpeechBusyMode.LatestOnly);
+finishes.ClearNonFinish();
+finishes.Enqueue(Call("All drivers are done.", 100, false), true, LapSpeechBusyMode.LatestOnly);
+Equal(true, finishes.TryDequeue(20000, out var firstFinish, allowLaps: false), "Finish name not delayed by lap gap or age");
+Equal("Yoh shee finished.", firstFinish.Text, "First finish spoken before later finish and all-done");
+Equal(true, finishes.TryDequeue(20001, out var secondFinish), "Second finish remains queued through clock interrupt");
+Equal("Alex finished.", secondFinish.Text, "Finish names preserve crossing order");
+Equal(true, finishes.TryDequeue(20002, out var allDone), "Completion notice remains after names");
+Equal("All drivers are done.", allDone.Text, "Names precede all-drivers-done call");
+finishes.Enqueue(Call("old race finished", 20003, false) with { IsDriverFinish = true }, true, LapSpeechBusyMode.LatestOnly);
+finishes.Clear();
+Equal(false, finishes.TryDequeue(20004, out _), "Explicit reset clears pending finish names");
+
 // The gap is measured from speech completion and is non-blocking, not a delay
 // before the first call or an additional pause between spoken digits.
 var spacing = new LapSpeechSpacing();

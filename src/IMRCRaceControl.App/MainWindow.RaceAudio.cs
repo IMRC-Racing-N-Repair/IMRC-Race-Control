@@ -38,7 +38,7 @@ public partial class MainWindow
             (_raceEngine.State is not (RaceState.Armed or RaceState.Running or RaceState.TimeExpired) && _raceEngine.SessionType != SessionType.ClassPractice) ||
             _raceEngine.GetRemaining(now) > TimeSpan.Zero) return;
         _endTonePlayed = true;
-        _lapSpeech.Stop();
+        _lapSpeech.StopNonFinish();
         _toneService.Play(_settings.EndTone, _settings.EndToneLength, _settings.EndToneFile);
     }
 
@@ -58,7 +58,7 @@ public partial class MainWindow
         {
             // FIFO queue modes let the current lap finish, then prioritizes the
             // announcement without erasing the accepted-lap backlog.
-            if (!SpeechCalloutQueue.PreservesQueuedLaps(_settings.LapSpeechBusyMode)) _lapSpeech.Stop();
+            if (!SpeechCalloutQueue.PreservesQueuedLaps(_settings.LapSpeechBusyMode)) _lapSpeech.StopNonFinish();
             var text = string.Join(". ", clockCues);
             _lapSpeech.Enqueue(text, clockCues.Any(c => int.TryParse(c, out _)) ? Math.Max(2, _settings.RaceAnnouncementRate) : _settings.RaceAnnouncementRate,
                 _settings.LapSpeechVolume, _settings.LapSpeechVoice);
