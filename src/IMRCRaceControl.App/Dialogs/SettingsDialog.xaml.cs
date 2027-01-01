@@ -28,6 +28,16 @@ public partial class SettingsDialog : Window
         set { CheckUpdatesButton.IsEnabled = value; ManageDataButton.IsEnabled = value; }
     }
     private void CheckUpdates_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.CheckUpdates,sender,e);
+    private void OpenUpdateLogs_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ApplicationDiagnostics.CaptureInstallation("opened update logs");
+            Directory.CreateDirectory(ApplicationDiagnostics.DirectoryPath);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ApplicationDiagnostics.DirectoryPath) { UseShellExecute = true });
+        }
+        catch (Exception ex) { MessageBox.Show(this,ex.Message,"Update logs",MessageBoxButton.OK,MessageBoxImage.Information); }
+    }
     private void ManageData_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.ManageData,sender,e);
     private void TrackInfo_Click(object sender, RoutedEventArgs e) => OpenApplicationTool(ApplicationAction.TrackInfo, sender, e);
     private void OpenApplicationTool(ApplicationAction action,object sender,RoutedEventArgs e)

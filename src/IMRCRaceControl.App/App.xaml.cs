@@ -98,6 +98,7 @@ public partial class App : Application
             MainWindow = window;
             ShutdownMode = ShutdownMode.OnLastWindowClose;
             window.Show();
+            ApplicationDiagnostics.Record("STARTUP", $"Dashboard displayed: {ApplicationDiagnostics.DisplayVersion}; exe={ApplicationDiagnostics.ExecutablePath}");
             splash?.Close();
             try
             {

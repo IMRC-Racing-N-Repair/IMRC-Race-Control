@@ -25,9 +25,13 @@ internal static class Program
             return preview.Run();
         }
         VelopackApp.Build().SetLogger(new Services.ApplicationUpdateLogger()).SetAutoApplyOnStartup(false).Run();
+        Services.ApplicationDiagnostics.CaptureInstallation("process startup");
+        // Read-only installed-app diagnostic for CI/support; no database or race engine is opened.
+        if (args is ["--diagnose-install"]) return 0;
         using var instance = new Mutex(true,@"Local\IMRC.RaceControl."+Environment.UserName,out var firstInstance);
         if (!firstInstance)
         {
+            Services.ApplicationDiagnostics.Record("STARTUP", "Another instance is running; this launch was refused.");
             System.Windows.MessageBox.Show("IMRC Race Control is already running. Close that copy before opening or repairing the app.","IMRC Race Control");
             return 0;
         }

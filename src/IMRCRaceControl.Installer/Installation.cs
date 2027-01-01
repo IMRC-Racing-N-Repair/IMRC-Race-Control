@@ -96,6 +96,7 @@ internal static class InstallerEngine
         bool movedLegacyProgram=false;
         try
         {
+            try { File.AppendAllText(progressLog,$"{DateTimeOffset.Now:O} Installer identity: target={fresh.Target}; detected={fresh.Current}; action={fresh.Action}; target root={fresh.Root}; previous root={fresh.PreviousRoot}; registered root={Installation.RegisteredRoot()}; installer executable={Environment.ProcessPath}{Environment.NewLine}"); } catch { }
             Report("Preparing installation files…");
             var payload = Path.Combine(temp, "RaceControl-Setup.exe");
             using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("RaceControl.Setup.exe") ?? throw new IOException("The embedded installer is missing. Download RaceControl-Installer.exe again."))
@@ -132,6 +133,7 @@ internal static class InstallerEngine
             if (process.ExitCode != 0) throw new IOException($"Installation did not complete (code {process.ExitCode}). View the install log for details.");
             if (Installation.Detect(fresh.Root).Current != fresh.Target)
                 throw new IOException("The expected app version was not installed. View the install log for details.");
+            try { File.AppendAllText(progressLog,$"{DateTimeOffset.Now:O} Verified installed version={fresh.Target}; executable={Path.Combine(fresh.Root,"current","IMRCRaceControl.exe")}; registered root={Installation.RegisteredRoot()}{Environment.NewLine}"); } catch { }
             if(fresh.IsUnifiedDefault)
             {
                 var registered=Installation.RegisteredRoot();

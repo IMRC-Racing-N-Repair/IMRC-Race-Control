@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>IMRCRaceControl</AssemblyName>
     <RootNamespace>IMRCRaceControl</RootNamespace>
-    <!-- Match this version in CHANGELOG.md and the dashboard header. -->
+    <!-- The dashboard reads the running assembly version; match this in CHANGELOG.md. -->
     <Version>0.17.34</Version>
     <StartupObject>IMRCRaceControl.Program</StartupObject>
     <ApplicationIcon>Assets/RC.ico</ApplicationIcon>
@@ -23,6 +23,7 @@
     <Page Include="App.xaml" />
     <None Update="ThirdParty/SQLite3MC-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <AssemblyMetadata Include="BuildCommit" Value="$(BuildCommit)" />
     <EmbeddedResource Include="$(LiveTimePasswordResource)" LogicalName="IMRCRaceControl.LiveTimePassword.bundle"
                       Condition="'$(LiveTimePasswordResource)' != ''" />
   </ItemGroup>

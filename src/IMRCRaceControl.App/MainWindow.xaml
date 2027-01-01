@@ -1,8 +1,8 @@
 <Window x:Class="IMRCRaceControl.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:IMRCRaceControl.Localization"
-        xmlns:controls="clr-namespace:IMRCRaceControl.Controls"
-        Title="IMRC Race Control"
+        xmlns:controls="clr-namespace:IMRCRaceControl.Controls" xmlns:svc="clr-namespace:IMRCRaceControl.Services"
+        Title="{x:Static svc:ApplicationDiagnostics.WindowTitle}"
         Width="1360"
         Height="790"
         MinWidth="1024"
@@ -31,7 +31,7 @@
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <controls:BrandLogo x:Name="HeaderBrandLogo" Width="165" Height="64" ToolTip="IMRC Race Control"/>
-                    <TextBlock Text="  v0.17.33" Margin="4,2,0,0"
+                    <TextBlock Text="{x:Static svc:ApplicationDiagnostics.DisplayVersion}" ToolTip="{x:Static svc:ApplicationDiagnostics.ExecutablePath}" Margin="4,2,0,0"
                                Foreground="{DynamicResource MutedBrush}" FontSize="10"
                                VerticalAlignment="Center"/>
                 </StackPanel>

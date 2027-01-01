@@ -21,7 +21,13 @@ Checked @('run','--project','tests/LapCalloutChecks/LapCalloutChecks.csproj','-c
 Checked @('tool','restore')
 # Clean generated payloads so a release never includes stale files.
 Remove-Item 'artifacts/publish','artifacts/releases','artifacts/branding' -Recurse -Force -ErrorAction SilentlyContinue
-Checked (@('publish',$project,'-c','Release','-r','win-x64','--self-contained','true','-o','artifacts/publish',"-p:UpdateRepository=$Repository",'-p:PublishSingleFile=false') + $liveTimeArgs)
+$buildCommit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { 'local' }
+Checked (@('publish',$project,'-c','Release','-r','win-x64','--self-contained','true','-o','artifacts/publish',"-p:UpdateRepository=$Repository","-p:BuildCommit=$buildCommit",'-p:PublishSingleFile=false') + $liveTimeArgs)
+$compiledVersion = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path 'artifacts/publish/IMRCRaceControl.dll').Path).Version.ToString(3)
+$fileVersion = ([Version](Get-Item 'artifacts/publish/IMRCRaceControl.exe').VersionInfo.FileVersion).ToString(3)
+if ($compiledVersion -ne $version -or $fileVersion -ne $version) { throw "Build version mismatch: project=$version assembly=$compiledVersion exe=$fileVersion" }
+$mainXaml = Get-Content 'src/IMRCRaceControl.App/MainWindow.xaml' -Raw
+if ($mainXaml -notmatch 'ApplicationDiagnostics\.DisplayVersion' -or $mainXaml -match 'Text="\s*v\d+\.\d+\.\d+"') { throw 'Dashboard version must use the running assembly, not a hard-coded label.' }
 }
 # Each isolated preview has a CI-only watchdog and streams checkpoint lines.
 # This never runs in the normal race-control application.

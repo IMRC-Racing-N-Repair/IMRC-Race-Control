@@ -3,6 +3,10 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.34
+- Display the actual running assembly version in the dashboard, window title and Settings. Previously hard-coded labels could report 0.17.27 even while the installed package was 0.17.31.
+- Record per-process update diagnostics: running executable, compiled/file version and build commit, Velopack manifest and root, known installation candidates, Windows registration, shortcut targets, update feed outcomes, download and restart stages. Open the logs directly under Settings → Application. No race data is included.
+- On manual checks with no update offered, separately verify the latest stable public GitHub release. Report any newer release, manifest mismatch or verification failure separately from genuinely being on the latest version. Keep drafts unpublished and race/practice update safeguards intact.
+- Validate the compiled application version before packaging and verify installed diagnostics during Windows migration/repair regression.
 - Organize the default installation under one Local AppData Race Control parent: Program (replaceable application), Data (live database and previous backup), Logs (diagnostics, decoder, installer and managed updater logs).
 - Consolidate automatically generated database snapshots into one validated rolling RaceControl-Previous.db. Preserve the current database, explicit exports and pending restores. A restore retains its pre-restore database; excess managed snapshots are removed only after a replacement has been verified.
 - Show moving/installing/checking/cleanup stages in the installer and responsive startup splash. Existing automatic upgrades applied in the old program path should run this version's installer once to move the program; no uninstall or database reset.
