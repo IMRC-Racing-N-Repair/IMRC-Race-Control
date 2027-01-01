@@ -232,6 +232,9 @@ public static class DataProtectionService
         try
         {
             if (!File.Exists(database)) return null;
+            // A database opened for inspection may itself be the rolling backup.
+            // Never attempt to back it up over itself.
+            if (SamePath(database,Path.Combine(backups,PreviousBackupName))) return null;
             if (!force && LastBackup.TryGetValue(database,out var last) && DateTimeOffset.UtcNow-last < TimeSpan.FromMinutes(10)) return null;
             var result = await SnapshotCoreAsync(database,backups);
             PruneManagedBackups(new[]{backups},result);
