@@ -24,7 +24,7 @@ internal static class Program
             preview.InitializeComponent();
             return preview.Run();
         }
-        VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+        VelopackApp.Build().SetLogger(new Services.ApplicationUpdateLogger()).SetAutoApplyOnStartup(false).Run();
         using var instance = new Mutex(true,@"Local\IMRC.RaceControl."+Environment.UserName,out var firstInstance);
         if (!firstInstance)
         {

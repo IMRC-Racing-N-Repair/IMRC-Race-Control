@@ -22,7 +22,7 @@ public partial class InstallerWindow : Window
         (Heading.Text, Description.Text, ActionButton.Content) = installation.Action switch
         {
             InstallAction.Install => ("Ready for race day", "Install Race Control on this computer. Everything you need is included in this installer.", "Install Race Control"),
-            InstallAction.Update => ("A new version is ready", "Race Control is already installed. Update your application and keep your saved races, drivers and settings.", "Update Race Control"),
+            InstallAction.Update => ("A new version is ready", installation.PreviousRoot is not null ? "Race Control will move its program files into the new Program folder and keep your saved races and settings." : "Race Control is already installed. Update your application and keep your saved races, drivers and settings.", "Update Race Control"),
             InstallAction.Repair => ("Race Control is installed", "This version is already installed. Repair the application files while keeping your saved race data.", "Repair Race Control"),
             _ => ("A newer version is installed", "This installer is older than your installed version. Use the newer version of Race Control already on this computer.", "Newer version installed")
         };
@@ -45,7 +45,7 @@ public partial class InstallerWindow : Window
             Heading.Text = "Race Control is ready";
             Description.Text = "Installation is complete. Open Race Control when you are ready.";
             CurrentVersion.Text = _installation.Target.ToString(3);
-            Status.Text = "Your saved race data has been kept in place.";
+            Status.Text = _installation.IsUnifiedDefault ? "Saved race data was kept in place. The previous backup and logs will be organized when Race Control opens." : "Your saved race data has been kept in place.";
             ActionButton.Content = "Launch Race Control";
             CancelButton.Content = "Close";
             FolderButton.Content = "Open install folder";

@@ -61,7 +61,10 @@ public partial class App : Application
             var existingData = File.Exists(ApplicationDataPaths.DatabasePath) ||
                 File.Exists(Path.Combine(ApplicationDataPaths.DataDirectory,"settings.json")) ||
                 Directory.Exists(ApplicationDataPaths.LegacyDirectory);
-            await DataProtectionService.PrepareAsync();
+            // SQLite backup/migration and filesystem cleanup can be slow on mechanical disks.
+            // Keep the splash responsive and report the actual stage instead of a frozen window.
+            var storageProgress=new Progress<string>(message=>splash?.SetStatus(message));
+            await Task.Run(()=>DataProtectionService.PrepareAsync(storageProgress));
             var settingsService = new SettingsService();
             var database = new RaceControlDatabaseService();
             splash?.SetStatus("Opening race database…");
@@ -108,6 +111,24 @@ public partial class App : Application
                 ReleaseNotesService.RememberVersion(current);
             }
             catch (Exception ex) { AppCrashLogger.Log("What's new notification",ex); }
+            // A pre-0.17.34 automatic update runs inside the existing Velopack tree.
+            // Do not move the executable while it is running; the same-version installer
+            // completes the one-time relocation after the operator closes the application.
+            try
+            {
+                var installedRoot=Velopack.Locators.VelopackLocator.Current.RootAppDir;
+                var marker=Path.Combine(ApplicationDataPaths.DataDirectory,"program-relocation-notice.txt");
+                if(!string.IsNullOrWhiteSpace(installedRoot) &&
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(installedRoot)).Equals(
+                        ApplicationDataPaths.LegacyProgramDirectory,StringComparison.OrdinalIgnoreCase) &&
+                    !File.Exists(marker))
+                {
+                    MessageBox.Show(window,"Your race data and logs have been organized. The program is still in its previous installation folder because this update was applied in place. Close Race Control and run the current RaceControl-Installer.exe once to move the program into the new Program folder. You can continue racing until you are ready.",
+                        "Complete folder organization",MessageBoxButton.OK,MessageBoxImage.Information);
+                    File.WriteAllText(marker,DateTimeOffset.Now.ToString("O"));
+                }
+            }
+            catch(Exception ex) { try { AppCrashLogger.Log("Program relocation notice",ex); } catch { } }
             _ = window.CheckApplicationUpdatesAsync(manual: false);
         }
         catch (Exception ex)

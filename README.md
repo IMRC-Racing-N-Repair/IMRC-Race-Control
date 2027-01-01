@@ -33,7 +33,16 @@ dotnet run --project src/IMRCRaceControl.App/IMRCRaceControl.App.csproj
 - Spectator pop-out and local browser webcast with shared display preferences.
 - Adjustable race audio, themes, driver display zoom and NEXT UP scrolling.
 
-Race data and preferences are stored outside the installed program directory in LocalAppData.
+From 0.17.34, the standard install uses one parent:
+```
+%LOCALAPPDATA%\IMRC Racing N Repair\Race Control
+  Program\ (Velopack-managed application)
+  Data\
+    RaceControl.db (live)
+    Backups\RaceControl-Previous.db (rolling previous)
+  Logs\ (diagnostics, decoder, installer and managed updater logs)
+```
+Run RaceControl-Installer.exe once with Race Control closed to move an older default installation, including a same-version install after an automatic update. No uninstall or data reset is required. Windows shortcuts and other platform-managed update resources are not application data. Explicit custom install locations are preserved. Only recognized app-managed database backups are pruned; files the user exported independently are not deleted.
 
 
 ## Optional seeding

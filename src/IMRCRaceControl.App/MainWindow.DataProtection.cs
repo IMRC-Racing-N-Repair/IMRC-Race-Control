@@ -13,10 +13,22 @@ public partial class MainWindow
         var dialog = new Window { Owner=this,Title="Race data and backups",Width=660,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Margin=new Thickness(20) };
         panel.Children.Add(new TextBlock { Text="SAVED RACE DATA",FontSize=22,FontWeight=FontWeights.Bold });
-        panel.Children.Add(new TextBlock { Text="Events, drivers, settings and practice history are stored outside the application installation. Repair/reinstall must not remove this folder.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10) });
-        panel.Children.Add(new TextBox { Text=ApplicationDataPaths.DataDirectory,IsReadOnly=true });
-        panel.Children.Add(new TextBlock { Text="DATABASE BACKUPS",FontWeight=FontWeights.Bold,Margin=new Thickness(0,14,0,5) });
-        panel.Children.Add(new TextBox { Text=ApplicationDataPaths.BackupDirectory,IsReadOnly=true });
+        panel.Children.Add(new TextBlock { Text="All Race Control files share one parent. Program files are separate from Data and Logs so repairs and updates cannot replace your race database.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10) });
+        panel.Children.Add(new TextBox { Text=ApplicationDataPaths.Root,IsReadOnly=true });
+        var openRoot=new Button { Content="OPEN RACE CONTROL FOLDER",HorizontalAlignment=HorizontalAlignment.Left };
+        openRoot.Click+=(_,_)=>{Directory.CreateDirectory(ApplicationDataPaths.Root);Process.Start(new ProcessStartInfo(ApplicationDataPaths.Root){UseShellExecute=true});};
+        panel.Children.Add(openRoot);
+        string? actualProgramRoot=null;
+        try { actualProgramRoot=Velopack.Locators.VelopackLocator.Current.RootAppDir; } catch { }
+        if(!string.IsNullOrWhiteSpace(actualProgramRoot) &&
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(actualProgramRoot)).Equals(
+                ApplicationDataPaths.LegacyProgramDirectory,StringComparison.OrdinalIgnoreCase))
+            panel.Children.Add(new TextBlock { Text="The program is still in the old installation folder. Run the current installer once, with Race Control closed, to complete the move.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,5) });
+        panel.Children.Add(new TextBlock { Text="Current database",FontWeight=FontWeights.Bold });
+        panel.Children.Add(new TextBox { Text=ApplicationDataPaths.DatabasePath,IsReadOnly=true });
+        panel.Children.Add(new TextBlock { Text="PREVIOUS DATABASE BACKUP",FontWeight=FontWeights.Bold,Margin=new Thickness(0,14,0,5) });
+        panel.Children.Add(new TextBox { Text=ApplicationDataPaths.PreviousDatabasePath,IsReadOnly=true });
+        panel.Children.Add(new TextBlock { Text="One rolling previous snapshot is kept. Back Up Now replaces it after validation; manually exported files elsewhere are never purged.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0) });
         var actions = new WrapPanel { Margin=new Thickness(0,14,0,0) };
         var backup = new Button { Content="BACK UP NOW" };
         backup.Click += async (_,_) => {

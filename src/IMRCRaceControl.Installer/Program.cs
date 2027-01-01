@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using IMRCRaceControl.Services;
 namespace IMRCRaceControl.Installer;
 internal static class Program
 {
@@ -38,7 +39,7 @@ internal static class Program
         {
             if (!silent)
             {
-                var fallback = new Installation(root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IMRCRaceControl.App"), null, Installation.BuildVersion);
+                var fallback = new Installation(root ?? ApplicationDataPaths.ProgramDirectory, null, Installation.BuildVersion);
                 var window = new InstallerWindow(fallback);
                 window.ShowFailure(ex.Message);
                 app.MainWindow = window; app.ShutdownMode = ShutdownMode.OnMainWindowClose; window.Show(); app.Run();

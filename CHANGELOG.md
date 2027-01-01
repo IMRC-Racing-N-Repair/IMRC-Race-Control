@@ -2,6 +2,12 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.34
+- Organize the default installation under one Local AppData Race Control parent: Program (replaceable application), Data (live database and previous backup), Logs (diagnostics, decoder, installer and managed updater logs).
+- Consolidate automatically generated database snapshots into one validated rolling RaceControl-Previous.db. Preserve the current database, explicit exports and pending restores. A restore retains its pre-restore database; excess managed snapshots are removed only after a replacement has been verified.
+- Show moving/installing/checking/cleanup stages in the installer and responsive startup splash. Existing automatic upgrades applied in the old program path should run this version's installer once to move the program; no uninstall or database reset.
+- Test default-folder relocation and repair using a published 0.17.31 installation on Windows.
+
 ## 0.17.33
 - Replace the Event class-card transponder right-click menu with a compact editable dropdown: highlighted most recent class choice first, all saved driver numbers, no dates in the list, and manual entry even before class registration.
 - Show the last recorded race/practice date beside saved transponder choices and in driver assignments and rental inventory. Registration-only dates are identified separately; the number and multi-tag star remain unchanged.

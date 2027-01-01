@@ -39,7 +39,7 @@ internal static class ShortcutIconService
                     {
                         using var link = new ShellLink(path);
                         var target = Path.GetFullPath(Environment.ExpandEnvironmentVariables(link.Target));
-                        var owned = new[] { root, legacy }.Any(basePath =>
+                        var owned = new[] { root, legacy, ApplicationDataPaths.LegacyProgramDirectory }.Any(basePath =>
                             target.Equals(Path.Combine(basePath, "IMRCRaceControl.exe"), StringComparison.OrdinalIgnoreCase) ||
                             target.Equals(Path.Combine(basePath, "current", "IMRCRaceControl.exe"), StringComparison.OrdinalIgnoreCase));
                         if (!owned) continue;

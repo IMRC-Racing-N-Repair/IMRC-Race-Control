@@ -1,12 +1,21 @@
+using System.IO;
+
 namespace IMRCRaceControl.Services;
 
 public static class ApplicationDataPaths
 {
-    // This is user-owned data, never the Velopack installation directory.
+    // One user-owned parent; only Program is managed by Velopack. Never install into Root or Data.
     public static string LocalRoot => RequireLocalRoot();
     public static string Root => Path.Combine(LocalRoot, "IMRC Racing N Repair", "Race Control");
     public static string DataDirectory => Path.Combine(Root, "Data");
-    public static string BackupDirectory => Path.Combine(Root, "Backups");
+    public static string ProgramDirectory => Path.Combine(Root, "Program");
+    public static string LogDirectory => Path.Combine(Root, "Logs");
+    public static string InstallerLogDirectory => Path.Combine(LogDirectory, "Installer");
+    public static string BackupDirectory => Path.Combine(DataDirectory, "Backups");
+    public static string PreviousDatabasePath => Path.Combine(BackupDirectory, "RaceControl-Previous.db");
+    public static string LegacyBackupDirectory => Path.Combine(Root, "Backups");
+    public static string LegacyInstallerLogDirectory => Path.Combine(Root, "InstallerLogs");
+    public static string LegacyProgramDirectory => Path.Combine(LocalRoot, "IMRCRaceControl.App");
     public static string LegacyDirectory => Path.Combine(LocalRoot, "IMRCRaceControl");
     public static string DatabasePath => Path.Combine(DataDirectory, "RaceControl.db");
     private static string RequireLocalRoot()

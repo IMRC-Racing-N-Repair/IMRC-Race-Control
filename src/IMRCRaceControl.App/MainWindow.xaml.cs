@@ -3196,7 +3196,7 @@ public partial class MainWindow : Window
         var path = _trafficLogger.SessionDirectory;
         if (string.IsNullOrWhiteSpace(path))
         {
-            path = Path.Combine(ApplicationDataPaths.DataDirectory, "Logs");
+            path = ApplicationDataPaths.LogDirectory;
             Directory.CreateDirectory(path);
         }
         OpenFolder(path);

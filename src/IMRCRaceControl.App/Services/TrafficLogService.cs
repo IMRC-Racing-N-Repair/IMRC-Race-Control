@@ -60,8 +60,7 @@ public sealed class TrafficLogService : IAsyncDisposable
             if (_writerTask is not null)
                 return;
 
-            var baseDir = Path.Combine(ApplicationDataPaths.DataDirectory,
-                "Logs");
+            var baseDir = Path.Combine(ApplicationDataPaths.LogDirectory,"Decoder");
 
             Directory.CreateDirectory(baseDir);
 
