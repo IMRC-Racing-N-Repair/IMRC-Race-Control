@@ -10,7 +10,7 @@ public partial class MainWindow
         if(DriverRegistrationView is null || ClassFirstRegistrationPanel is null)return;
         DriverRegistrationView.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Visible : Visibility.Collapsed;
         ClassFirstRegistrationPanel.Visibility=_activeEvent is null || _settings.EventRegistrationDriverFirst ? Visibility.Collapsed : Visibility.Visible;
-        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,AddEventClasses,Events,EditRegistrationDriver,_practiceTransponderDates.Values);
+        DriverRegistrationView.Configure(_activeEvent,Drivers,Classes,_driverAssignments,SaveEventRegistrationAsync,NewRegistrationDriver,AddEventClasses,Events,EditRegistrationDriver);
         RefreshEventSummary();
     }
     private void ShowRegistrationLineupWarning() => MessageBox.Show(this,

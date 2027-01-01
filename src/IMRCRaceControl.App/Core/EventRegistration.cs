@@ -164,8 +164,17 @@ public static class EventRegistration
     // Completed sessions are the best available evidence of the tags used.
     // A legacy registration with several tags has no per-tag detection history.
     public static Dictionary<string,List<string>> RecentTransponders(string driverId,
-        IEnumerable<RaceDayEventDefinition> events, IEnumerable<DriverClassAssignment> defaults, out List<string> allTags)
+        IEnumerable<RaceDayEventDefinition> events, IEnumerable<DriverClassAssignment> defaults, out List<string> allTags) =>
+        RecentTransponders(driverId,events,defaults,out allTags,out _);
+
+    // Also identify the most recent unambiguous recorded race use per class.
+    // The existing history order remains available as a fallback for older imports.
+    public static Dictionary<string,List<string>> RecentTransponders(string driverId,
+        IEnumerable<RaceDayEventDefinition> events, IEnumerable<DriverClassAssignment> defaults, out List<string> allTags,
+        out Dictionary<string,string> lastRecordedByClass)
     {
+        var confirmed=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        lastRecordedByClass=confirmed;
         var all=new List<string>();
         var allSeen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         allTags=all;
@@ -192,7 +201,14 @@ public static class EventRegistration
                 .OrderByDescending(s=>s.CompletedAt ?? s.StartedAt ?? DateTimeOffset.MinValue)
                 .ThenByDescending(s=>s.QueueOrder))
                 foreach (var entrant in session.Entrants.Where(e=>Matches(e.DriverId)))
-                    Add(session.ClassId, TransponderTags(entrant.TransponderId));
+                {
+                    var tags=TransponderTags(entrant.TransponderId);
+                    Add(session.ClassId,tags);
+                    if(tags.Count==1 && !string.IsNullOrWhiteSpace(session.ClassId) &&
+                        !confirmed.ContainsKey(session.ClassId) &&
+                        session.Results.Any(r=>r.CarNumber==entrant.CarNumber && r.Laps>0))
+                        confirmed[session.ClassId]=tags[0];
+                }
             foreach (var assignment in ev.DriverAssignments.Where(a=>Matches(a.DriverId)))
                 Add(assignment.ClassId, TransponderTags(assignment.TransponderId).Concat(assignment.TransponderHistory ?? []));
         }

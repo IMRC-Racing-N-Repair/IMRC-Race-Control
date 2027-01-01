@@ -311,7 +311,7 @@
                             <Grid Margin="1">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="34"/>
+                                    <ColumnDefinition x:Name="DropDownColumn" Width="34"/>
                                 </Grid.ColumnDefinitions>
 
                                 <ContentPresenter x:Name="ContentSite"
@@ -388,6 +388,9 @@
                             </Popup>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="CompactTransponder">
+                                <Setter TargetName="DropDownColumn" Property="Width" Value="20"/>
+                            </Trigger>
                             <Trigger Property="IsEditable" Value="True">
                                 <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
                                 <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>

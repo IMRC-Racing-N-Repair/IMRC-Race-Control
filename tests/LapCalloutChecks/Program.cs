@@ -170,6 +170,10 @@ Equal("Reg. 01/09/2026",usageDates["0222222"].Display,"Ambiguous multi-tag race 
 Equal(false,usageDates.ContainsKey("8888888") || usageDates.ContainsKey("9999999"),"Planned races and unrelated drivers excluded");
 Equal("—",EventRegistration.TransponderDatesDisplay("5555555",usageDates),"Undated alternatives have no invented date");
 Equal("01/10/2026",EventRegistration.TransponderDatesDisplay("2222222;1111111",usageDates),"Multi-tag grid displays latest confirmed use");
+var latestChoices=EventRegistration.RecentTransponders("tx-driver",[txRecent,txOlder],[],out var allLatest,out var confirmedByClass);
+Equal("1111111",confirmedByClass["tx-a"],"Highlight last confirmed class-specific tag rather than a newer ambiguous registration");
+Equal(false,confirmedByClass.ContainsKey("tx-b"),"No confirmed use is invented without a recorded lap");
+Equal(true,latestChoices["tx-a"].Contains("1111111") && allLatest.Contains("2222222"),"Class and driver alternatives remain available");
 var raceDates=EventRegistration.TransponderUsageDates([txRecent,txOlder],"tx-driver");
 Equal("01/02/2026",raceDates["1111111"].Display,"Actual completed race date is not overwritten by copied history");
 var txEntry=new EventDriverAssignment { TransponderId="2222222;1111111" };

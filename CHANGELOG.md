@@ -3,6 +3,7 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.33
+- Replace the Event class-card transponder right-click menu with a compact editable dropdown: highlighted most recent class choice first, all saved driver numbers, no dates in the list, and manual entry even before class registration.
 - Show the last recorded race/practice date beside saved transponder choices and in driver assignments and rental inventory. Registration-only dates are identified separately; the number and multi-tag star remain unchanged.
 - LAN database pilot: auto-detect the paired Host on the local IPv4 network, with manual IP fallback, encrypted pairing and per-record change exchange. Database indicator shows local, connected, transferring or readable error status. Conflicts retain both copies instead of silently overwriting.
 - Up to five configured physical track tabs, stable track UUIDs, separate class rules and local website registration settings. Existing imported venues remain available for historical records.
