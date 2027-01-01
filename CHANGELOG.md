@@ -3,6 +3,9 @@
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
 ## 0.17.34
+- Clean up obsolete timestamped backup databases and their exact SQLite temp/WAL/SHM sidecars after validating the rolling backup. Never purge the live database's sidecars, pending restores, or unknown/manual exports. Preserve non-empty orphan WAL/journal recovery data.
+- Make new SQLite backup copies standalone before renaming and remove each temporary copy's sidecars even after failure, preventing a buildup of .tmp-wal and .tmp-shm files.
+- Move remaining legacy backup exports/recovery files, verified migrated settings/user files and IMRC-only native Velopack logs into the unified Race Control folder. Retire a closed legacy data-only directory, retaining a distinct original database in recovery storage rather than deleting it. Remove former directories when empty; never remove another application's Velopack files.
 - Display the actual running assembly version in the dashboard, window title and Settings. Previously hard-coded labels could report 0.17.27 even while the installed package was 0.17.31.
 - Record per-process update diagnostics: running executable, compiled/file version and build commit, Velopack manifest and root, known installation candidates, Windows registration, shortcut targets, update feed outcomes, download and restart stages. Open the logs directly under Settings → Application. No race data is included.
 - On manual checks with no update offered, separately verify the latest stable public GitHub release. Report any newer release, manifest mismatch or verification failure separately from genuinely being on the latest version. Keep drafts unpublished and race/practice update safeguards intact.

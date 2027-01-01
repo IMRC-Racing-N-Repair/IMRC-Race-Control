@@ -63,7 +63,11 @@ public partial class App : Application
                 Directory.Exists(ApplicationDataPaths.LegacyDirectory);
             // SQLite backup/migration and filesystem cleanup can be slow on mechanical disks.
             // Keep the splash responsive and report the actual stage instead of a frozen window.
-            var storageProgress=new Progress<string>(message=>splash?.SetStatus(message));
+            var storageProgress=new Progress<string>(message=>
+            {
+                splash?.SetStatus(message);
+                ApplicationDiagnostics.Record("STORAGE",message);
+            });
             await Task.Run(()=>DataProtectionService.PrepareAsync(storageProgress));
             var settingsService = new SettingsService();
             var database = new RaceControlDatabaseService();

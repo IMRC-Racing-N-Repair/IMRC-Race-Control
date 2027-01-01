@@ -9,6 +9,7 @@ internal static class DataProtectionChecks
         var legacy=Path.Combine(root,"old-install"); var data=Path.Combine(root,"user-data"); var backups=Path.Combine(root,"backups");
         var oldBackups=Path.Combine(root,"old-backups"); var logs=Path.Combine(root,"logs");
         var oldInstallerLogs=Path.Combine(root,"old-installer-logs");
+        var nativeLogs=Path.Combine(root,"velopack");
         Directory.CreateDirectory(legacy); var checks=0;
         void Check(bool value,string label) { if(!value) throw new Exception("Data protection: "+label); checks++; }
         async Task<string> Read(string file)
@@ -43,21 +44,56 @@ internal static class DataProtectionChecks
             await File.WriteAllTextAsync(invalidOld,"invalid snapshot");
             File.SetLastWriteTimeUtc(invalidOld,DateTime.UtcNow.AddMinutes(2));
             var userExport=Path.Combine(oldBackups,"my-manual-export.db"); File.Copy(previous,userExport);
+            var orphan=Path.Combine(oldBackups,"RaceControl-20261231-214643-8588875-automatic.db."+Guid.NewGuid().ToString("N")+".tmp");
+            var orphanInNew=Path.Combine(backups,"RaceControl-20261231-214719-7369108-automatic.db."+Guid.NewGuid().ToString("N")+".tmp");
+            var recoverable=Path.Combine(oldBackups,"RaceControl-20261231-221748-7103366-automatic.db."+Guid.NewGuid().ToString("N")+".tmp");
+            var abandoned=Path.Combine(backups,"RaceControl-Previous.db."+Guid.NewGuid().ToString("N")+".tmp");
+            foreach (var path in new[] { orphan,orphanInNew })
+            {
+                await File.WriteAllBytesAsync(path+"-wal",[]);
+                await File.WriteAllBytesAsync(path+"-shm",new byte[32768]);
+            }
+            await File.WriteAllBytesAsync(invalidOld+"-shm",new byte[32768]);
+            File.Copy(previous,abandoned);
+            await File.WriteAllBytesAsync(abandoned+"-wal",[]);
+            await File.WriteAllBytesAsync(recoverable+"-wal",[1,2,3]);
+            await File.WriteAllBytesAsync(recoverable+"-shm",new byte[32768]);
+            Directory.CreateDirectory(nativeLogs);
+            await File.WriteAllTextAsync(Path.Combine(nativeLogs,"velopack_IMRCRaceControl.App.log"),"old update log");
+            await File.WriteAllTextAsync(Path.Combine(nativeLogs,"velopack_Other.App.log"),"other app");
             Directory.CreateDirectory(Path.Combine(data,"Logs"));
             Directory.CreateDirectory(Path.Combine(legacy,"Logs"));
             Directory.CreateDirectory(oldInstallerLogs);
             await File.WriteAllTextAsync(Path.Combine(data,"Logs","race.log"),"race log");
             await File.WriteAllTextAsync(Path.Combine(legacy,"Logs","old.log"),"old log");
             await File.WriteAllTextAsync(Path.Combine(oldInstallerLogs,"install.log"),"install log");
-            await DataProtectionService.PrepareAsync(data,legacy,backups,oldBackups,logs,oldInstallerLogs);
+            await DataProtectionService.PrepareAsync(data,legacy,backups,oldBackups,logs,oldInstallerLogs,nativeUpdaterLogDirectory:nativeLogs);
             Check(await Read(previous)=="saved event","newest valid old snapshot remains after consolidation");
             Check(!File.Exists(validOld) && !File.Exists(invalidOld),"older managed backups are purged after verified replacement");
-            Check(File.Exists(userExport),"manual database exports are not purged");
+            Check(!Directory.Exists(oldBackups),"former backup folder moves out of old location");
+            userExport=Directory.EnumerateFiles(backups,"my-manual-export.db",SearchOption.AllDirectories).Single();
+            Check(File.Exists(userExport) && await Read(userExport)=="saved event","manual database export remains readable in recovered folder");
+            Check(!Directory.EnumerateFiles(backups,Path.GetFileName(orphan)+"-*",SearchOption.AllDirectories).Any() &&
+                !File.Exists(orphanInNew+"-shm") && !File.Exists(orphanInNew+"-wal") && !File.Exists(abandoned) &&
+                !File.Exists(abandoned+"-wal"),"orphaned zero-WAL/temp sidecars in both directories are removed");
+            Check(!Directory.EnumerateFiles(backups,Path.GetFileName(invalidOld)+"-shm",SearchOption.AllDirectories).Any(),
+                "purged automatic database has no stale sidecars");
+            Check(Directory.EnumerateFiles(backups,Path.GetFileName(recoverable)+"-wal",SearchOption.AllDirectories).Single() is string preservedWal &&
+                (await File.ReadAllBytesAsync(preservedWal)).SequenceEqual(new byte[] {1,2,3}),"non-empty orphan WAL is preserved for recovery");
+            Check(File.Exists(Path.Combine(nativeLogs,"velopack_Other.App.log")) &&
+                !File.Exists(Path.Combine(nativeLogs,"velopack_IMRCRaceControl.App.log")) &&
+                File.Exists(Path.Combine(logs,"Updater","Native","velopack_IMRCRaceControl.App.log")),"native log moved and unrelated app log untouched");
+            File.Delete(Path.Combine(nativeLogs,"velopack_Other.App.log"));
+            DataProtectionService.MigrateNativeUpdaterLogs(nativeLogs,Path.Combine(logs,"Updater","Native"));
+            Check(!Directory.Exists(nativeLogs),"empty native Velopack folder is removed");
+            Check(!Directory.Exists(Path.Combine(legacy,"Audio")) && !File.Exists(Path.Combine(legacy,"settings.json")),
+                "verified migrated legacy data files are retired");
+            Check(!Directory.Exists(legacy),"closed legacy data-only directory retired after validation");
             Check(Directory.GetFiles(backups,"*.db").Length==1,"one automatic previous backup after migration");
             Check(File.Exists(Path.Combine(logs,"race.log")) && File.Exists(Path.Combine(logs,"old.log")) &&
                 File.Exists(Path.Combine(logs,"Installer","install.log")) && !Directory.Exists(Path.Combine(data,"Logs")) &&
                 !Directory.Exists(oldInstallerLogs),"logs moved without deleting their contents");
-            Directory.Delete(legacy,true); // Simulate repair deleting the entire old install root.
+            if (Directory.Exists(legacy)) Directory.Delete(legacy,true); // Simulate repair deleting an old install root if still present.
             await DataProtectionService.PrepareAsync(data,legacy,backups);
             Check(await Read(current)=="saved event","repair retains events");
             Check(await File.ReadAllTextAsync(Path.Combine(data,"settings.json"))=="original settings","repair retains settings");
@@ -68,6 +104,8 @@ internal static class DataProtectionChecks
             var nextSnapshot=(await DataProtectionService.BackupAsync(current,backups,true))!;
             Check(nextSnapshot==snapshot && await Read(previous)=="second event" && Directory.GetFiles(backups,"*.db").Length==1,
                 "repeated forced backups replace rather than accumulate");
+            Check(!Directory.EnumerateFiles(backups,"*.tmp*",SearchOption.TopDirectoryOnly).Any(),
+                "creating and validating rolling backups leaves no temp SQLite sidecars");
             await Write(current,"new event");
             await DataProtectionService.QueueRestoreAsync(userExport,backups);
             Check(await Read(current)=="new event","queued restore does not replace live database");

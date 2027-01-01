@@ -15,6 +15,7 @@ public static class ApplicationDataPaths
     public static string PreviousDatabasePath => Path.Combine(BackupDirectory, "RaceControl-Previous.db");
     public static string LegacyBackupDirectory => Path.Combine(Root, "Backups");
     public static string LegacyInstallerLogDirectory => Path.Combine(Root, "InstallerLogs");
+    public static string NativeUpdaterLogDirectory => Path.Combine(LocalRoot, "velopack");
     public static string LegacyProgramDirectory => Path.Combine(LocalRoot, "IMRCRaceControl.App");
     public static string LegacyDirectory => Path.Combine(LocalRoot, "IMRCRaceControl");
     public static string DatabasePath => Path.Combine(DataDirectory, "RaceControl.db");

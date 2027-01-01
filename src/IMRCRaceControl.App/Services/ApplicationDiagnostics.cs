@@ -74,8 +74,8 @@ public static class ApplicationDiagnostics
         });
         Capture("NATIVE LOG", () =>
         {
-            var path = Path.Combine(ApplicationDataPaths.LocalRoot, "velopack", "velopack_IMRCRaceControl.App.log");
-            return $"path={path}; exists={File.Exists(path)}";
+            var path = Path.Combine(ApplicationDataPaths.NativeUpdaterLogDirectory, "velopack_IMRCRaceControl.App.log");
+            return $"path={path}; exists={File.Exists(path)}; migrated logs={Path.Combine(DirectoryPath,"Native")}";
         });
         try
         {
