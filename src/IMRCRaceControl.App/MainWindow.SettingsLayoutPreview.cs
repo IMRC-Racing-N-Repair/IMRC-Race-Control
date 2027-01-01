@@ -63,10 +63,49 @@ public partial class MainWindow
     // Capture the actual shipping WPF Settings dialog, not an HTML approximation.
     private static void CheckSettingsLayoutPreview(string output)
     {
+        // Exercise the real shipping custom-file dropdown without opening a
+        // file picker or persisting any settings to the tester's user database.
+        var testFolder = Path.Combine(Path.GetTempPath(), "imrc-tone-preview-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testFolder);
+        try
+        {
+            var sound = Path.Combine(testFolder, "My Race Start.wav");
+            File.WriteAllBytes(sound, new byte[] { 1, 2, 3 });
+            var customSettings = SettingsService.CreateDefaults();
+            customSettings.StartToneFile = sound;
+            customSettings.StartTone = Models.TonePattern.AirHorn;
+            var customDialog = new SettingsDialog(customSettings) { ShowInTaskbar = false };
+            try
+            {
+                var customTone = (ComboBox)customDialog.FindName("StartToneCombo");
+                var selected = customTone.SelectedItem;
+                var label = selected?.GetType().GetProperty("Label")?.GetValue(selected);
+                if (!Equals(customTone.SelectedValue, "file:" + sound) || !Equals(label, "My Race Start.wav"))
+                    throw new InvalidDataException("Saved custom audio must display its filename, not Air horn.");
+                customTone.SelectedValue = "builtin:Silent";
+                selected = customTone.SelectedItem;
+                if (!Equals(selected?.GetType().GetProperty("FilePath")?.GetValue(selected), ""))
+                    throw new InvalidDataException("Selecting Silent must remove the active custom-file assignment.");
+                customTone.SelectedValue = "file:" + sound;
+                if (!Equals(customTone.SelectedValue, "file:" + sound))
+                    throw new InvalidDataException("A saved custom file must remain selectable.");
+            }
+            finally { customDialog.Close(); }
+        }
+        finally { Directory.Delete(testFolder, true); }
+
         var dialog = new SettingsDialog(SettingsService.CreateDefaults()) { ShowInTaskbar = false };
         try
         {
             dialog.Show();
+            var toneCombo=(ComboBox)dialog.FindName("StartToneCombo");
+            var speedCombo=(ComboBox)dialog.FindName("StartLengthCombo");
+            if (!Equals(toneCombo.SelectedValue, "builtin:AirHorn") || !toneCombo.Items.Cast<object>().Any(item =>
+                Equals(item.GetType().GetProperty("Id")?.GetValue(item), "select-file")) || speedCombo.Items.Count != 3)
+                throw new InvalidDataException("Tone dropdown must contain built-ins and Select file; speed has three choices.");
+            toneCombo.SelectedValue = "builtin:Silent";
+            if (!Equals(toneCombo.SelectedValue, "builtin:Silent")) throw new InvalidDataException("Silent option missing.");
+            toneCombo.SelectedValue = "builtin:AirHorn";
             var voiceCombo=(ComboBox)dialog.FindName("LapSpeechVoiceCombo");
             voiceCombo.SelectedValue="locale:en-GB";
             if(dialog.LapSpeechVoice!="locale:en-GB")throw new InvalidDataException("British announcer option missing.");

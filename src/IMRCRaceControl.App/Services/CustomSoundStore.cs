@@ -24,21 +24,16 @@ public static class CustomSoundStore
         if (!IsSupportedFile(source))
             throw new InvalidOperationException("Supported custom audio formats are WAV, MP3, and WMA.");
 
-        var safeCue = string.Concat(cueName.Where(ch => char.IsLetterOrDigit(ch) || ch is '_' or '-'));
-        if (string.IsNullOrWhiteSpace(safeCue)) safeCue = "cue";
-        var folder = Path.GetFullPath(Path.Combine(soundsDirectory, safeCue));
+        var folder = CueDirectory(soundsDirectory, cueName);
         Directory.CreateDirectory(folder);
 
         // A saved or manually placed file already in this cue's own folder
         // can be used directly; settings saves do not create more copies.
-        if (string.Equals(Path.GetDirectoryName(source), folder, StringComparison.OrdinalIgnoreCase))
-            return source;
+        if (IsUnder(source, folder)) return source;
 
-        var extension = Path.GetExtension(source).ToLowerInvariant();
-        var stem = string.Concat(Path.GetFileNameWithoutExtension(source)
-            .Select(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' ? c : '_')).Trim();
-        if (stem.Length > 48) stem = stem[..48].TrimEnd();
-        if (string.IsNullOrEmpty(stem)) stem = "sound";
+        // Preserve the exact filename. Different versions with the same name
+        // live in different content-identified folders instead of renaming files.
+        var fileName = Path.GetFileName(source);
         var temporary = Path.Combine(folder, ".import-" + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
@@ -49,7 +44,9 @@ public static class CustomSoundStore
             // collision with different bytes uses the full digest, never overwrite.
             foreach (var suffix in new[] { digest[..16], digest })
             {
-                var destination = Path.Combine(folder, stem + "-" + suffix + extension);
+                var soundFolder = Path.Combine(folder, suffix);
+                Directory.CreateDirectory(soundFolder);
+                var destination = Path.Combine(soundFolder, fileName);
                 if (File.Exists(destination))
                 {
                     if (Hash(destination).SequenceEqual(hash)) return destination;
@@ -71,6 +68,47 @@ public static class CustomSoundStore
         {
             try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
         }
+    }
+
+    public static string CueDirectory(string soundsDirectory, string cueName)
+    {
+        var safeCue = string.Concat(cueName.Where(ch => char.IsLetterOrDigit(ch) || ch is '_' or '-'));
+        return Path.GetFullPath(Path.Combine(soundsDirectory, string.IsNullOrWhiteSpace(safeCue) ? "cue" : safeCue));
+    }
+
+    private static bool IsUnder(string path, string folder) =>
+        Path.GetFullPath(path).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<string> ListCueSounds(string soundsDirectory, string cueName)
+    {
+        var folder = CueDirectory(soundsDirectory, cueName);
+        if (!Directory.Exists(folder)) return [];
+        try
+        {
+            return Directory.EnumerateFiles(folder, "*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint
+            }).Where(IsSupportedFile).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch (IOException) { return []; }
+        catch (UnauthorizedAccessException) { return []; }
+    }
+
+    public static string DisplayName(string path, string soundsDirectory, string cueName)
+    {
+        var name = Path.GetFileName(path);
+        // Previous 0.17.34 testing drafts used filename-hash.ext directly
+        // in the cue directory. Hide that internal suffix in the selector.
+        if (string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), CueDirectory(soundsDirectory, cueName), StringComparison.OrdinalIgnoreCase))
+        {
+            var stem = Path.GetFileNameWithoutExtension(name);
+            var dash = stem.LastIndexOf('-');
+            if (dash > 0 && (stem.Length - dash - 1 is 16 or 64) && stem[(dash + 1)..].All(Uri.IsHexDigit))
+                return stem[..dash] + Path.GetExtension(name);
+        }
+        return name;
     }
 
     private static byte[] Hash(string path)

@@ -32,7 +32,8 @@ internal static class DataProtectionChecks
             await File.WriteAllTextAsync(source1, "first audio content");
             await File.WriteAllTextAsync(source2, "different audio with identical name");
             var copied1 = CustomSoundStore.Import(source1, "start", sounds);
-            Check(Path.GetDirectoryName(copied1) == Path.Combine(sounds, "start") &&
+            Check(Path.GetDirectoryName(Path.GetDirectoryName(copied1)) == Path.Combine(sounds, "start") &&
+                Path.GetFileName(copied1) == "start.wav" && CustomSoundStore.DisplayName(copied1, sounds, "start") == "start.wav" &&
                 await File.ReadAllTextAsync(copied1) == "first audio content", "custom sound copied into own cue directory");
             Check(CustomSoundStore.Import(source1, "start", sounds) == copied1 &&
                 CustomSoundStore.Import(copied1, "start", sounds) == copied1, "same source and managed selection reused");
@@ -40,7 +41,12 @@ internal static class DataProtectionChecks
             Check(copied2 != copied1 && await File.ReadAllTextAsync(copied1) == "first audio content" &&
                 await File.ReadAllTextAsync(copied2) == "different audio with identical name", "same-name replacement does not overwrite previous assignment");
             var crossing = CustomSoundStore.Import(source1, "firstcrossing", sounds);
-            Check(Path.GetDirectoryName(crossing) == Path.Combine(sounds, "firstcrossing"), "each cue has its own folder");
+            Check(Path.GetDirectoryName(Path.GetDirectoryName(crossing)) == Path.Combine(sounds, "firstcrossing"), "each cue has its own folder");
+            Check(CustomSoundStore.ListCueSounds(sounds, "start").Count == 2 && CustomSoundStore.ListCueSounds(sounds, "firstcrossing").Count == 1,
+                "tone dropdown finds both same-name versions in the correct cue");
+            var oldStyle = Path.Combine(sounds, "start", "legacy-tone-0123456789abcdef.wav");
+            await File.WriteAllTextAsync(oldStyle, "old testing draft copy");
+            Check(CustomSoundStore.DisplayName(oldStyle, sounds, "start") == "legacy-tone.wav", "previous draft filename hash is hidden in menu");
             File.Delete(source1);
             Check(File.Exists(copied1) && await File.ReadAllTextAsync(copied1) == "first audio content", "deleting original leaves managed custom sound");
             var unsupported = Path.Combine(external2, "bad.txt"); await File.WriteAllTextAsync(unsupported, "not audio");

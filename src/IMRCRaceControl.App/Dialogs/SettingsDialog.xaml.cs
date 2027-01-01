@@ -174,10 +174,6 @@ public partial class SettingsDialog : Window
         EndToneFile = settings.EndToneFile;
         PassingToneFile = settings.PassingToneFile;
 
-        StartFileText.Text = StartToneFile;
-        MinimumFileText.Text = MinimumToneFile;
-        EndFileText.Text = EndToneFile;
-        PassingFileText.Text = PassingToneFile;
 
         _dashboardColorsFollowTheme = settings.DashboardColorsFollowTheme;
         _dashboardPreviewTheme = settings.Theme;
@@ -264,10 +260,10 @@ public partial class SettingsDialog : Window
             .ToList();
 
         SetupCombo(ThemeCombo, themes, settings.Theme);
-        SetupCombo(StartToneCombo, tones, settings.StartTone);
-        SetupCombo(MinimumToneCombo, tones, settings.MinimumLapTone);
-        SetupCombo(EndToneCombo, tones, settings.EndTone);
-        SetupCombo(PassingToneCombo, tones, settings.PassingTone);
+        InitializeTonePicker(StartToneCombo, tones, "start", settings.StartTone, settings.StartToneFile, TonePattern.AirHorn);
+        InitializeTonePicker(MinimumToneCombo, tones, "minimum_lap", settings.MinimumLapTone, settings.MinimumLapToneFile, TonePattern.WarningTriple);
+        InitializeTonePicker(EndToneCombo, tones, "end", settings.EndTone, settings.EndToneFile, TonePattern.FinishDrop);
+        InitializeTonePicker(PassingToneCombo, tones, "passing", settings.PassingTone, settings.PassingToneFile, TonePattern.PassingTick);
         SetupCombo(StartLengthCombo, lengths, settings.StartToneLength);
         SetupCombo(MinimumLengthCombo, lengths, settings.MinimumLapToneLength);
         SetupCombo(EndLengthCombo, lengths, settings.EndToneLength);
@@ -313,41 +309,6 @@ public partial class SettingsDialog : Window
         ApplyDashboardPreview(theme);
     }
 
-    private void BrowseStart_Click(object sender, RoutedEventArgs e) => BrowseAudio(StartFileText, "start");
-    private void BrowseMinimum_Click(object sender, RoutedEventArgs e) => BrowseAudio(MinimumFileText, "minimum_lap");
-    private void BrowseEnd_Click(object sender, RoutedEventArgs e) => BrowseAudio(EndFileText, "end");
-    private void BrowsePassing_Click(object sender, RoutedEventArgs e) => BrowseAudio(PassingFileText, "passing");
-
-    private void ClearStart_Click(object sender, RoutedEventArgs e) => StartFileText.Clear();
-    private void ClearMinimum_Click(object sender, RoutedEventArgs e) => MinimumFileText.Clear();
-    private void ClearEnd_Click(object sender, RoutedEventArgs e) => EndFileText.Clear();
-    private void ClearPassing_Click(object sender, RoutedEventArgs e) => PassingFileText.Clear();
-
-    private void BrowseAudio(TextBox target, string cueName)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Choose race audio",
-            Filter = "Supported audio (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|WAV (*.wav)|*.wav|MP3 (*.mp3)|*.mp3|WMA (*.wma)|*.wma",
-            CheckFileExists = true,
-            Multiselect = false
-        };
-
-        var existing = target.Text.Trim();
-        if (File.Exists(existing)) dialog.InitialDirectory = Path.GetDirectoryName(existing);
-        else if (Directory.Exists(ApplicationDataPaths.SoundsDirectory)) dialog.InitialDirectory = ApplicationDataPaths.SoundsDirectory;
-        if (dialog.ShowDialog(this) != true) return;
-        try
-        {
-            target.Text = ToneService.ImportCustomTone(dialog.FileName, cueName);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, $"Could not copy the selected sound. The previous selection was not changed.\n\n{ex.Message}",
-                "Custom audio", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
     private void OpenSoundsFolder_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -362,16 +323,16 @@ public partial class SettingsDialog : Window
     }
 
     private void TestStart_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(StartToneCombo, StartTone), Selected(StartLengthCombo, StartLength), StartFileText.Text.Trim());
+        PreviewTone(StartToneCombo, StartLengthCombo, StartTone, StartLength);
 
     private void TestMinimum_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(MinimumToneCombo, MinimumTone), Selected(MinimumLengthCombo, MinimumLength), MinimumFileText.Text.Trim());
+        PreviewTone(MinimumToneCombo, MinimumLengthCombo, MinimumTone, MinimumLength);
 
     private void TestEnd_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(EndToneCombo, EndTone), Selected(EndLengthCombo, EndLength), EndFileText.Text.Trim());
+        PreviewTone(EndToneCombo, EndLengthCombo, EndTone, EndLength);
 
     private void TestPassing_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(PassingToneCombo, PassingTone), Selected(PassingLengthCombo, PassingLength), PassingFileText.Text.Trim());
+        PreviewTone(PassingToneCombo, PassingLengthCombo, PassingTone, PassingLength);
 
     private void ResetDashboardColors_Click(object sender, RoutedEventArgs e)
     {
@@ -512,13 +473,13 @@ public partial class SettingsDialog : Window
         FinishedDriverColor = FinishedDriverColorText.Text.Trim();
         var customPaths = new[]
         {
-            StartFileText.Text.Trim(),
-            MinimumFileText.Text.Trim(),
-            EndFileText.Text.Trim(),
-            PassingFileText.Text.Trim(),
-            FirstCrossingFileText.Text.Trim(),
-            DriverFinishFileText.Text.Trim(),
-            HalfwayFileText.Text.Trim()
+            SelectedToneFile(StartToneCombo),
+            SelectedToneFile(MinimumToneCombo),
+            SelectedToneFile(EndToneCombo),
+            SelectedToneFile(PassingToneCombo),
+            SelectedToneFile(FirstCrossingToneCombo),
+            SelectedToneFile(DriverFinishToneCombo),
+            SelectedToneFile(HalfwayToneCombo)
         };
 
         foreach (var path in customPaths.Where(p => !string.IsNullOrWhiteSpace(p)))
@@ -590,10 +551,10 @@ public partial class SettingsDialog : Window
         try
         {
             SelectedTheme = Selected(ThemeCombo, SelectedTheme);
-            StartTone = Selected(StartToneCombo, StartTone);
-            MinimumTone = Selected(MinimumToneCombo, MinimumTone);
-            EndTone = Selected(EndToneCombo, EndTone);
-            PassingTone = Selected(PassingToneCombo, PassingTone);
+            StartTone = SelectedTonePattern(StartToneCombo, StartTone);
+            MinimumTone = SelectedTonePattern(MinimumToneCombo, MinimumTone);
+            EndTone = SelectedTonePattern(EndToneCombo, EndTone);
+            PassingTone = SelectedTonePattern(PassingToneCombo, PassingTone);
             StartLength = Selected(StartLengthCombo, StartLength);
             MinimumLength = Selected(MinimumLengthCombo, MinimumLength);
             EndLength = Selected(EndLengthCombo, EndLength);

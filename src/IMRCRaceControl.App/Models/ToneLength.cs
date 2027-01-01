@@ -11,8 +11,15 @@ public static class ToneLengthExtensions
 {
     public static string ToDisplay(this ToneLength length) => length switch
     {
-        ToneLength.Short => "Short audible",
-        ToneLength.Long => "Long audible",
-        _ => "Normal audible"
+        ToneLength.Short => "Short (fast)",
+        ToneLength.Long => "Long (slow)",
+        _ => "Normal"
+    };
+
+    public static double PlaybackSpeed(this ToneLength length) => length switch
+    {
+        ToneLength.Short => 1.5,
+        ToneLength.Long => 0.75,
+        _ => 1.0
     };
 }

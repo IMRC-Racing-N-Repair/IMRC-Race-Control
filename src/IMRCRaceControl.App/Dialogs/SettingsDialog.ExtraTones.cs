@@ -8,25 +8,22 @@ public partial class SettingsDialog
     private readonly AppSettings _extraTones = new();
     private void InitializeExtraTones(AppSettings s, List<Choice<TonePattern>> tones, List<Choice<ToneLength>> lengths)
     {
-        SetupCombo(FirstCrossingToneCombo, tones, s.FirstCrossingTone);
+        InitializeTonePicker(FirstCrossingToneCombo, tones, "firstcrossing", s.FirstCrossingTone, s.FirstCrossingToneFile, TonePattern.DoublePulse);
         SetupCombo(FirstCrossingLengthCombo, lengths, s.FirstCrossingToneLength);
-        FirstCrossingFileText.Text = s.FirstCrossingToneFile;
-        SetupCombo(DriverFinishToneCombo, tones, s.DriverFinishTone);
+        InitializeTonePicker(DriverFinishToneCombo, tones, "driverfinish", s.DriverFinishTone, s.DriverFinishToneFile, TonePattern.DriverFinish);
         SetupCombo(DriverFinishLengthCombo, lengths, s.DriverFinishToneLength);
-        DriverFinishFileText.Text = s.DriverFinishToneFile;
-        SetupCombo(HalfwayToneCombo, tones, s.HalfwayTone);
+        InitializeTonePicker(HalfwayToneCombo, tones, "halfway", s.HalfwayTone, s.HalfwayToneFile, TonePattern.Halfway);
         SetupCombo(HalfwayLengthCombo, lengths, s.HalfwayToneLength);
-        HalfwayFileText.Text = s.HalfwayToneFile;
     }
     private void SaveExtraTones(string[] paths)
     {
-        _extraTones.FirstCrossingTone = Selected(FirstCrossingToneCombo, TonePattern.Silent);
+        _extraTones.FirstCrossingTone = SelectedTonePattern(FirstCrossingToneCombo, TonePattern.Silent);
         _extraTones.FirstCrossingToneLength = Selected(FirstCrossingLengthCombo, ToneLength.Normal);
         _extraTones.FirstCrossingToneFile = ImportIfSelected(paths[4], "firstcrossing");
-        _extraTones.DriverFinishTone = Selected(DriverFinishToneCombo, TonePattern.Silent);
+        _extraTones.DriverFinishTone = SelectedTonePattern(DriverFinishToneCombo, TonePattern.Silent);
         _extraTones.DriverFinishToneLength = Selected(DriverFinishLengthCombo, ToneLength.Normal);
         _extraTones.DriverFinishToneFile = ImportIfSelected(paths[5], "driverfinish");
-        _extraTones.HalfwayTone = Selected(HalfwayToneCombo, TonePattern.Silent);
+        _extraTones.HalfwayTone = SelectedTonePattern(HalfwayToneCombo, TonePattern.Silent);
         _extraTones.HalfwayToneLength = Selected(HalfwayLengthCombo, ToneLength.Normal);
         _extraTones.HalfwayToneFile = ImportIfSelected(paths[6], "halfway");
     }
@@ -42,16 +39,10 @@ public partial class SettingsDialog
         s.HalfwayToneLength = _extraTones.HalfwayToneLength;
         s.HalfwayToneFile = _extraTones.HalfwayToneFile;
     }
-    private void BrowseFirstCrossing_Click(object sender, RoutedEventArgs e) => BrowseAudio(FirstCrossingFileText, "firstcrossing");
-    private void ClearFirstCrossing_Click(object sender, RoutedEventArgs e) => FirstCrossingFileText.Clear();
     private void TestFirstCrossingTone_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(FirstCrossingToneCombo, TonePattern.Silent), Selected(FirstCrossingLengthCombo, ToneLength.Normal), FirstCrossingFileText.Text.Trim());
-    private void BrowseDriverFinish_Click(object sender, RoutedEventArgs e) => BrowseAudio(DriverFinishFileText, "driverfinish");
-    private void ClearDriverFinish_Click(object sender, RoutedEventArgs e) => DriverFinishFileText.Clear();
+        PreviewTone(FirstCrossingToneCombo, FirstCrossingLengthCombo, TonePattern.DoublePulse, ToneLength.Normal);
     private void TestDriverFinishTone_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(DriverFinishToneCombo, TonePattern.Silent), Selected(DriverFinishLengthCombo, ToneLength.Normal), DriverFinishFileText.Text.Trim());
-    private void BrowseHalfway_Click(object sender, RoutedEventArgs e) => BrowseAudio(HalfwayFileText, "halfway");
-    private void ClearHalfway_Click(object sender, RoutedEventArgs e) => HalfwayFileText.Clear();
+        PreviewTone(DriverFinishToneCombo, DriverFinishLengthCombo, TonePattern.DriverFinish, ToneLength.Normal);
     private void TestHalfwayTone_Click(object sender, RoutedEventArgs e) =>
-        _toneService.Play(Selected(HalfwayToneCombo, TonePattern.Silent), Selected(HalfwayLengthCombo, ToneLength.Normal), HalfwayFileText.Text.Trim());
+        PreviewTone(HalfwayToneCombo, HalfwayLengthCombo, TonePattern.Halfway, ToneLength.Normal);
 }

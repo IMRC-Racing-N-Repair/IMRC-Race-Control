@@ -73,12 +73,13 @@ public sealed class ToneService
                     {
                         player.Position = TimeSpan.Zero;
                         player.Volume = 0.85;
+                        player.SpeedRatio = length.PlaybackSpeed();
                         player.Play();
 
-                        // Race sounds should always be cues, not long-form audio.
-                        var maxDuration = length == ToneLength.Short
-                            ? TimeSpan.FromMilliseconds(450)
-                            : TimeSpan.FromSeconds(length == ToneLength.Long ? 5 : 3);
+                        // Short/Normal/Long alter real playback speed, rather than
+                        // cutting a file off at three different arbitrary lengths.
+                        // A common safety cap prevents long-form audio taking over timing.
+                        var maxDuration = TimeSpan.FromSeconds(5);
 
                         stopTimer = new DispatcherTimer(DispatcherPriority.Background)
                         {
