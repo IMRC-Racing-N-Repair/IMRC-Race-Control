@@ -12,6 +12,7 @@ public static class ApplicationDataPaths
     public static string LogDirectory => Path.Combine(Root, "Logs");
     public static string InstallerLogDirectory => Path.Combine(LogDirectory, "Installer");
     public static string BackupDirectory => Path.Combine(DataDirectory, "Backups");
+    public static string SoundsDirectory => Path.Combine(DataDirectory, "Sounds");
     public static string PreviousDatabasePath => Path.Combine(BackupDirectory, "RaceControl-Previous.db");
     public static string LegacyBackupDirectory => Path.Combine(Root, "Backups");
     public static string LegacyInstallerLogDirectory => Path.Combine(Root, "InstallerLogs");

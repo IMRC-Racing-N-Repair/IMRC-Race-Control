@@ -42,15 +42,15 @@ public partial class SettingsDialog
         s.HalfwayToneLength = _extraTones.HalfwayToneLength;
         s.HalfwayToneFile = _extraTones.HalfwayToneFile;
     }
-    private void BrowseFirstCrossing_Click(object sender, RoutedEventArgs e) => BrowseAudio(FirstCrossingFileText);
+    private void BrowseFirstCrossing_Click(object sender, RoutedEventArgs e) => BrowseAudio(FirstCrossingFileText, "firstcrossing");
     private void ClearFirstCrossing_Click(object sender, RoutedEventArgs e) => FirstCrossingFileText.Clear();
     private void TestFirstCrossingTone_Click(object sender, RoutedEventArgs e) =>
         _toneService.Play(Selected(FirstCrossingToneCombo, TonePattern.Silent), Selected(FirstCrossingLengthCombo, ToneLength.Normal), FirstCrossingFileText.Text.Trim());
-    private void BrowseDriverFinish_Click(object sender, RoutedEventArgs e) => BrowseAudio(DriverFinishFileText);
+    private void BrowseDriverFinish_Click(object sender, RoutedEventArgs e) => BrowseAudio(DriverFinishFileText, "driverfinish");
     private void ClearDriverFinish_Click(object sender, RoutedEventArgs e) => DriverFinishFileText.Clear();
     private void TestDriverFinishTone_Click(object sender, RoutedEventArgs e) =>
         _toneService.Play(Selected(DriverFinishToneCombo, TonePattern.Silent), Selected(DriverFinishLengthCombo, ToneLength.Normal), DriverFinishFileText.Text.Trim());
-    private void BrowseHalfway_Click(object sender, RoutedEventArgs e) => BrowseAudio(HalfwayFileText);
+    private void BrowseHalfway_Click(object sender, RoutedEventArgs e) => BrowseAudio(HalfwayFileText, "halfway");
     private void ClearHalfway_Click(object sender, RoutedEventArgs e) => HalfwayFileText.Clear();
     private void TestHalfwayTone_Click(object sender, RoutedEventArgs e) =>
         _toneService.Play(Selected(HalfwayToneCombo, TonePattern.Silent), Selected(HalfwayLengthCombo, ToneLength.Normal), HalfwayFileText.Text.Trim());

@@ -116,7 +116,7 @@ public static class DataProtectionService
             var newSettings = Path.Combine(dataDirectory,"settings.json");
             if (!File.Exists(newSettings) && File.Exists(oldSettings))
                 File.Copy(oldSettings,newSettings,false);
-            foreach (var folder in new[] { "Audio", "Results", "EventArchive", "OnlineOutbox" })
+            foreach (var folder in new[] { "Audio", "Sounds", "Results", "EventArchive", "OnlineOutbox" })
                 CopyUserFolder(Path.Combine(legacyDirectory,folder),Path.Combine(dataDirectory,folder));
             // Retire only verified duplicate/migrated user files, or preserve conflicts in
             // a recovery folder. A separate legacy live database is intentionally untouched.
@@ -124,7 +124,7 @@ public static class DataProtectionService
             {
                 var recovery=Path.Combine(dataDirectory,"Recovered Legacy Data");
                 RetireCopiedFile(oldSettings,newSettings,Path.Combine(recovery,"settings.json"),progress);
-                foreach (var folder in new[] { "Audio", "Results", "EventArchive", "OnlineOutbox" })
+                foreach (var folder in new[] { "Audio", "Sounds", "Results", "EventArchive", "OnlineOutbox" })
                     RetireCopiedFolder(Path.Combine(legacyDirectory,folder),Path.Combine(dataDirectory,folder),
                         Path.Combine(recovery,folder),progress);
             }

@@ -24,6 +24,32 @@ internal static class DataProtectionChecks
         }
         try
         {
+            var sounds = Path.Combine(data, "Sounds");
+            var external1 = Path.Combine(root, "external1"); Directory.CreateDirectory(external1);
+            var external2 = Path.Combine(root, "external2"); Directory.CreateDirectory(external2);
+            var source1 = Path.Combine(external1, "start.wav");
+            var source2 = Path.Combine(external2, "start.wav");
+            await File.WriteAllTextAsync(source1, "first audio content");
+            await File.WriteAllTextAsync(source2, "different audio with identical name");
+            var copied1 = CustomSoundStore.Import(source1, "start", sounds);
+            Check(Path.GetDirectoryName(copied1) == Path.Combine(sounds, "start") &&
+                await File.ReadAllTextAsync(copied1) == "first audio content", "custom sound copied into own cue directory");
+            Check(CustomSoundStore.Import(source1, "start", sounds) == copied1 &&
+                CustomSoundStore.Import(copied1, "start", sounds) == copied1, "same source and managed selection reused");
+            var copied2 = CustomSoundStore.Import(source2, "start", sounds);
+            Check(copied2 != copied1 && await File.ReadAllTextAsync(copied1) == "first audio content" &&
+                await File.ReadAllTextAsync(copied2) == "different audio with identical name", "same-name replacement does not overwrite previous assignment");
+            var crossing = CustomSoundStore.Import(source1, "firstcrossing", sounds);
+            Check(Path.GetDirectoryName(crossing) == Path.Combine(sounds, "firstcrossing"), "each cue has its own folder");
+            File.Delete(source1);
+            Check(File.Exists(copied1) && await File.ReadAllTextAsync(copied1) == "first audio content", "deleting original leaves managed custom sound");
+            var unsupported = Path.Combine(external2, "bad.txt"); await File.WriteAllTextAsync(unsupported, "not audio");
+            var rejectedSound = false;
+            try { CustomSoundStore.Import(unsupported, "start", sounds); } catch (InvalidOperationException) { rejectedSound = true; }
+            Check(rejectedSound, "unsupported custom audio rejected");
+            Check(!Directory.EnumerateFiles(sounds, "*.tmp", SearchOption.AllDirectories).Any(), "import temp files cleaned");
+            Check(Path.GetDirectoryName(ApplicationDataPaths.SoundsDirectory) == ApplicationDataPaths.DataDirectory, "sounds survive program relocation");
+
             var old=Path.Combine(legacy,"RaceControl.db"); var current=Path.Combine(data,"RaceControl.db");
             await using(var live=new SqliteConnection($"Data Source={old};Pooling=False"))
             {

@@ -9,7 +9,7 @@ namespace IMRCRaceControl.Services;
 
 public sealed class ToneService
 {
-    public static readonly IReadOnlyList<string> SupportedExtensions = new[] { ".wav", ".mp3", ".wma" };
+    public static readonly IReadOnlyList<string> SupportedExtensions = CustomSoundStore.SupportedExtensions;
 
     private readonly List<MediaPlayer> _activePlayers = [];
 
@@ -37,38 +37,10 @@ public sealed class ToneService
         });
     }
 
-    public static bool IsSupportedFile(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            return false;
+    public static bool IsSupportedFile(string? path) => CustomSoundStore.IsSupportedFile(path);
 
-        var extension = Path.GetExtension(path);
-        return SupportedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
-    }
-
-    public static string ImportCustomTone(string sourcePath, string cueName)
-    {
-        if (string.IsNullOrWhiteSpace(sourcePath))
-            return string.Empty;
-        if (!File.Exists(sourcePath))
-            throw new FileNotFoundException("The selected audio file no longer exists.", sourcePath);
-        if (!IsSupportedFile(sourcePath))
-            throw new InvalidOperationException("Supported custom audio formats are WAV, MP3, and WMA.");
-
-        var folder = Path.Combine(ApplicationDataPaths.DataDirectory,
-            "Audio");
-        Directory.CreateDirectory(folder);
-
-        var safeCue = string.Concat(cueName.Where(ch => char.IsLetterOrDigit(ch) || ch is '_' or '-'));
-        if (string.IsNullOrWhiteSpace(safeCue))
-            safeCue = "cue";
-
-        var destination = Path.Combine(folder, safeCue + Path.GetExtension(sourcePath).ToLowerInvariant());
-        if (!string.Equals(Path.GetFullPath(sourcePath), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
-            File.Copy(sourcePath, destination, overwrite: true);
-
-        return destination;
-    }
+    public static string ImportCustomTone(string sourcePath, string cueName) =>
+        CustomSoundStore.Import(sourcePath, cueName, ApplicationDataPaths.SoundsDirectory);
 
     private void PlayCustomFile(string path, ToneLength length)
     {

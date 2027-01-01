@@ -313,17 +313,17 @@ public partial class SettingsDialog : Window
         ApplyDashboardPreview(theme);
     }
 
-    private void BrowseStart_Click(object sender, RoutedEventArgs e) => BrowseAudio(StartFileText);
-    private void BrowseMinimum_Click(object sender, RoutedEventArgs e) => BrowseAudio(MinimumFileText);
-    private void BrowseEnd_Click(object sender, RoutedEventArgs e) => BrowseAudio(EndFileText);
-    private void BrowsePassing_Click(object sender, RoutedEventArgs e) => BrowseAudio(PassingFileText);
+    private void BrowseStart_Click(object sender, RoutedEventArgs e) => BrowseAudio(StartFileText, "start");
+    private void BrowseMinimum_Click(object sender, RoutedEventArgs e) => BrowseAudio(MinimumFileText, "minimum_lap");
+    private void BrowseEnd_Click(object sender, RoutedEventArgs e) => BrowseAudio(EndFileText, "end");
+    private void BrowsePassing_Click(object sender, RoutedEventArgs e) => BrowseAudio(PassingFileText, "passing");
 
     private void ClearStart_Click(object sender, RoutedEventArgs e) => StartFileText.Clear();
     private void ClearMinimum_Click(object sender, RoutedEventArgs e) => MinimumFileText.Clear();
     private void ClearEnd_Click(object sender, RoutedEventArgs e) => EndFileText.Clear();
     private void ClearPassing_Click(object sender, RoutedEventArgs e) => PassingFileText.Clear();
 
-    private static void BrowseAudio(TextBox target)
+    private void BrowseAudio(TextBox target, string cueName)
     {
         var dialog = new OpenFileDialog
         {
@@ -333,8 +333,32 @@ public partial class SettingsDialog : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog() == true)
-            target.Text = dialog.FileName;
+        var existing = target.Text.Trim();
+        if (File.Exists(existing)) dialog.InitialDirectory = Path.GetDirectoryName(existing);
+        else if (Directory.Exists(ApplicationDataPaths.SoundsDirectory)) dialog.InitialDirectory = ApplicationDataPaths.SoundsDirectory;
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            target.Text = ToneService.ImportCustomTone(dialog.FileName, cueName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not copy the selected sound. The previous selection was not changed.\n\n{ex.Message}",
+                "Custom audio", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenSoundsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(ApplicationDataPaths.SoundsDirectory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ApplicationDataPaths.SoundsDirectory) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Sounds folder", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void TestStart_Click(object sender, RoutedEventArgs e) =>
