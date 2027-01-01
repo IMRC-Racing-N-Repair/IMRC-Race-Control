@@ -77,18 +77,24 @@ public partial class MainWindow
             var age = (Slider)dialog.FindName("LapSpeechAgeSlider");
             var pause = (Slider)dialog.FindName("LapSpeechPauseSlider");
             var agePanel = (StackPanel)dialog.FindName("LapSpeechAgePanel");
-            if (busy.Items.Count != 3 || dialog.LapSpeechBusyMode != Models.LapSpeechBusyMode.LatestOnly ||
-                pause.Minimum != 0 || pause.Maximum != 2 || dialog.LapSpeechPauseMilliseconds != 0 || !age.IsEnabled)
+            if (busy.Items.Count != 5 || dialog.LapSpeechBusyMode != Models.LapSpeechBusyMode.LatestOnly ||
+                pause.Minimum != 0 || pause.Maximum != 2 || dialog.LapSpeechPauseMilliseconds != 0 || !age.IsEnabled ||
+                age.Minimum != .25 || age.Maximum != 10 || dialog.LapSpeechMaxAgeMilliseconds != 500)
                 throw new InvalidDataException("Lap queue and pause controls have incorrect defaults.");
-            pause.Value = 1.7; age.Value = 750;
+            pause.Value = 1.7; age.Value = 7.5;
             busy.SelectedValue = Models.LapSpeechBusyMode.KeepAll;
             if (dialog.LapSpeechBusyMode != Models.LapSpeechBusyMode.KeepAll || age.IsEnabled || agePanel.Opacity >= 1 ||
-                dialog.LapSpeechPauseMilliseconds != 1700 || dialog.LapSpeechMaxAgeMilliseconds != 750)
+                dialog.LapSpeechPauseMilliseconds != 1700 || dialog.LapSpeechMaxAgeMilliseconds != 7500)
                 throw new InvalidDataException("Keep All must disable the age limit without losing the saved value.");
             busy.SelectedValue = Models.LapSpeechBusyMode.SkipWhenBusy;
-            if (!age.IsEnabled || age.Value != 750 || agePanel.Opacity != 1)
-                throw new InvalidDataException("Switching from Keep All must restore the previous age setting.");
-            busy.SelectedValue = Models.LapSpeechBusyMode.LatestOnly; age.Value = 500; pause.Value = 0;
+            if (age.IsEnabled) throw new InvalidDataException("No-waiting mode must disable age.");
+            foreach (var finiteMode in new[] { Models.LapSpeechBusyMode.KeepTwo, Models.LapSpeechBusyMode.KeepThree, Models.LapSpeechBusyMode.LatestOnly })
+            {
+                busy.SelectedValue = finiteMode;
+                if (!age.IsEnabled || age.Value != 7.5 || agePanel.Opacity != 1 || dialog.LapSpeechBusyMode != finiteMode)
+                    throw new InvalidDataException("Selecting a finite waiting queue must restore the previous age setting.");
+            }
+            age.Value = .5; pause.Value = 0;
             if (((TextBox)dialog.FindName("PreLead")).Text != "30:00" ||
                 ((TextBox)dialog.FindName("PreBetween")).Text != "03:00" ||
                 ((TextBox)dialog.FindName("PreCount")).Text != "5" ||

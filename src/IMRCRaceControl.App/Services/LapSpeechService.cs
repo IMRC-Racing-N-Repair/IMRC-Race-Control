@@ -94,7 +94,7 @@ public sealed class LapSpeechService : IDisposable
         if (!EnsureVoice()) return false;
         var now = Environment.TickCount64;
         _pending.Enqueue(new SpeechCallout(text, Math.Clamp(rate, -10, 10), Math.Clamp(volume, 0, 100),
-            now, isLap, voice, Math.Clamp(maxAgeMilliseconds, 250, isIntermission ? 2000 : 1000), isIntermission,
+            now, isLap, voice, Math.Clamp(maxAgeMilliseconds, SpeechCalloutQueue.MinimumAgeMilliseconds, isIntermission ? 2000 : SpeechCalloutQueue.MaximumAgeMilliseconds), isIntermission,
             LapSpeechSpacing.Clamp(pauseMilliseconds)),
             _current is not null || (isLap && _spacing.RemainingMilliseconds(now) > 0), busyMode);
         Pump();

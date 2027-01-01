@@ -396,12 +396,13 @@
                                 <TextBlock Text="{loc:Tr Text=When%20lap%20calls%20arrive%20faster%20than%20the%20voice%20can%20speak}" FontWeight="SemiBold" Margin="0,8,0,0"/>
                                 <ComboBox x:Name="LapSpeechBusyCombo"/>
                                 <StackPanel x:Name="LapSpeechAgePanel">
-                                    <TextBlock Text="{loc:Tr Text=Maximum%20age%20of%20a%20waiting%20lap%20call%20%28milliseconds%29}"/>
-                                    <Slider x:Name="LapSpeechAgeSlider" Minimum="250" Maximum="1000" TickFrequency="250" IsSnapToTickEnabled="True" Value="500" Margin="0,8"/>
-                                    <TextBlock Text="{Binding Value, ElementName=LapSpeechAgeSlider, StringFormat='Discard waiting calls older than {0:0} ms'}" Foreground="{DynamicResource MutedBrush}"/>
+                                    <TextBlock Text="{loc:Tr Text=Maximum%20waiting%20time%20%28seconds%29}"/>
+                                    <Slider x:Name="LapSpeechAgeSlider" Minimum="0.25" Maximum="10" TickFrequency="0.25" IsSnapToTickEnabled="True" Value="0.5" Margin="0,8"/>
+                                    <TextBlock Text="{Binding Value, ElementName=LapSpeechAgeSlider, StringFormat='Discard waiting calls older than {0:0.##} seconds'}" Foreground="{DynamicResource MutedBrush}"/>
                                 </StackPanel>
                                 <TextBlock x:Name="LapSpeechKeepAllNote" Text="{loc:Tr Text=All%20lap%20calls%20stay%20queued%20in%20order%3B%20no%20age%20limit.}" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                                <TextBlock Text="Eight cars on four-second laps = two calls per second. Calls never overlap. Keep All can build a backlog; the other modes discard old calls. Every lap is scored regardless of speech. Ending a race or stopping practice clears speech immediately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
+                                <TextBlock x:Name="LapSpeechNoWaitingNote" Text="{loc:Tr Text=No%20waiting%20calls%3B%20age%20limit%20does%20not%20apply.}" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="Eight cars on four-second laps = two calls per second. Calls never overlap. Keep All can build a backlog. The 2- and 3-lap queues skip new arrivals when full and expire waiting calls after the selected time. Latest only replaces its waiting call. Every lap is scored regardless of speech. Ending a race or stopping practice clears speech immediately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
                                 <WrapPanel VerticalAlignment="Center">
                                     <TextBlock Text="{loc:Tr Text=Test%20lap%3A}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBox x:Name="LapSpeechTestText" Text="4.339" Width="95"/>

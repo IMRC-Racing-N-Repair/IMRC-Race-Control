@@ -21,7 +21,8 @@ public partial class SettingsDialog
     public int LapSpeechRate => (int)LapSpeechRateSlider.Value;
     public int NameSpeechRate => (int)NameSpeechRateSlider.Value;
     public BusyMode LapSpeechBusyMode => Selected(LapSpeechBusyCombo, BusyMode.LatestOnly);
-    public int LapSpeechMaxAgeMilliseconds => (int)LapSpeechAgeSlider.Value;
+    public int LapSpeechMaxAgeMilliseconds => Math.Clamp((int)Math.Round(LapSpeechAgeSlider.Value * 1000),
+        SpeechCalloutQueue.MinimumAgeMilliseconds, SpeechCalloutQueue.MaximumAgeMilliseconds);
     public int LapSpeechPauseMilliseconds => LapSpeechSpacing.Clamp((int)Math.Round(LapSpeechPauseSlider.Value * 1000));
     public int LapSpeechVolume => (int)LapSpeechVolumeSlider.Value;
 
@@ -34,11 +35,14 @@ public partial class SettingsDialog
         LapSpeechNameCheck.IsChecked = settings.AnnounceCheckInNames;
         LapSpeechRateSlider.Value = Math.Clamp(settings.LapSpeechRate, -10, 10);
         NameSpeechRateSlider.Value = Math.Clamp(settings.NameSpeechRate, -10, 10);
-        LapSpeechAgeSlider.Value = Math.Clamp(settings.LapSpeechMaxAgeMilliseconds, 250, 1000);
+        LapSpeechAgeSlider.Value = Math.Clamp(settings.LapSpeechMaxAgeMilliseconds,
+            SpeechCalloutQueue.MinimumAgeMilliseconds, SpeechCalloutQueue.MaximumAgeMilliseconds) / 1000.0;
         LapSpeechPauseSlider.Value = LapSpeechSpacing.Clamp(settings.LapSpeechPauseMilliseconds) / 1000.0;
         SetupCombo(LapSpeechBusyCombo, new[] {
+            new Choice<BusyMode>(BusyMode.SkipWhenBusy, "None — skip while busy"),
             new Choice<BusyMode>(BusyMode.LatestOnly, "Latest lap only — keep at most one waiting"),
-            new Choice<BusyMode>(BusyMode.SkipWhenBusy, "Skip while speaking — no waiting laps"),
+            new Choice<BusyMode>(BusyMode.KeepTwo, "Keep 2 waiting laps — skip new when full"),
+            new Choice<BusyMode>(BusyMode.KeepThree, "Keep 3 waiting laps — skip new when full"),
             new Choice<BusyMode>(BusyMode.KeepAll, "Keep All — queue every lap call")
         }, settings.LapSpeechBusyMode);
         LapSpeechBusyCombo.SelectionChanged += (_, _) => UpdateLapSpeechAgeControl();
@@ -51,9 +55,12 @@ public partial class SettingsDialog
     private void UpdateLapSpeechAgeControl()
     {
         var keepAll = LapSpeechBusyMode == BusyMode.KeepAll;
-        LapSpeechAgePanel.IsEnabled = !keepAll;
-        LapSpeechAgePanel.Opacity = keepAll ? 0.45 : 1;
+        var noWaiting = LapSpeechBusyMode == BusyMode.SkipWhenBusy;
+        var ageApplies = !keepAll && !noWaiting;
+        LapSpeechAgePanel.IsEnabled = ageApplies;
+        LapSpeechAgePanel.Opacity = ageApplies ? 1 : 0.45;
         LapSpeechKeepAllNote.Visibility = keepAll ? Visibility.Visible : Visibility.Collapsed;
+        LapSpeechNoWaitingNote.Visibility = noWaiting ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void PopulateAnnouncerVoices(string? selected)

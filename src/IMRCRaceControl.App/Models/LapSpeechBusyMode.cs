@@ -4,5 +4,7 @@ public enum LapSpeechBusyMode
 {
     LatestOnly,
     SkipWhenBusy,
-    KeepAll
+    KeepAll,
+    KeepTwo,
+    KeepThree
 }

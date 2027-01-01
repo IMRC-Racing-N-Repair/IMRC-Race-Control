@@ -10,7 +10,20 @@ public sealed record SpeechCallout(string Text, int Rate, int Volume, long Queue
 public sealed class SpeechCalloutQueue
 {
     private readonly Queue<SpeechCallout> _names = new();
-    private readonly Queue<(SpeechCallout Callout, bool KeepAll)> _laps = new();
+    private readonly Queue<SpeechCallout> _laps = new();
+    private LapSpeechBusyMode _lapMode;
+    public const int MinimumAgeMilliseconds = 250;
+    public const int MaximumAgeMilliseconds = 10000;
+    public static int WaitingLimit(LapSpeechBusyMode mode) => mode switch
+    {
+        LapSpeechBusyMode.SkipWhenBusy => 0,
+        LapSpeechBusyMode.KeepTwo => 2,
+        LapSpeechBusyMode.KeepThree => 3,
+        LapSpeechBusyMode.KeepAll => int.MaxValue,
+        _ => 1
+    };
+    public static bool PreservesQueuedLaps(LapSpeechBusyMode mode) =>
+        mode is LapSpeechBusyMode.KeepTwo or LapSpeechBusyMode.KeepThree or LapSpeechBusyMode.KeepAll;
     public int PendingLaps => _laps.Count;
     public int SkippedLaps { get; private set; }
 
@@ -24,21 +37,45 @@ public sealed class SpeechCalloutQueue
             return;
         }
 
+        // Changing queue policies must not leave old unlimited entries exempt from age.
+        if (_lapMode != mode) ClearLaps();
+        _lapMode = mode;
         if (mode == LapSpeechBusyMode.KeepAll)
         {
-            _laps.Enqueue((callout, true));
+            _laps.Enqueue(callout);
             return;
         }
 
-        // Latest-only and skip modes retain the previous one-waiting-lap limit.
-        // If the operator changes modes, discard any old waiting backlog.
-        ClearLaps();
-        if (mode == LapSpeechBusyMode.SkipWhenBusy && (isSpeaking || _names.Count > 0))
+        if (mode == LapSpeechBusyMode.SkipWhenBusy)
         {
-            SkippedLaps++;
-            return;
+            ClearLaps();
+            if (isSpeaking || _names.Count > 0)
+            {
+                SkippedLaps++;
+                return;
+            }
         }
-        _laps.Enqueue((callout, false));
+        else if (mode == LapSpeechBusyMode.LatestOnly)
+        {
+            // Preserve the original latest-only mode: a new lap replaces the waiting one.
+            ClearLaps();
+        }
+        else
+        {
+            // Two/three-lap queues preserve the oldest waiting calls, but expired
+            // entries must not occupy a slot and cause a fresh lap to be skipped.
+            while (_laps.TryPeek(out var oldest) && callout.QueuedAt - oldest.QueuedAt > oldest.MaxAgeMilliseconds)
+            {
+                _laps.Dequeue();
+                SkippedLaps++;
+            }
+            if (_laps.Count >= WaitingLimit(mode))
+            {
+                SkippedLaps++;
+                return;
+            }
+        }
+        _laps.Enqueue(callout);
     }
 
     public bool TryDequeue(long now, out SpeechCallout callout, bool allowLaps = true)
@@ -53,9 +90,9 @@ public sealed class SpeechCalloutQueue
         {
             while (_laps.TryDequeue(out var lap))
             {
-                if (lap.KeepAll || now - lap.Callout.QueuedAt <= lap.Callout.MaxAgeMilliseconds)
+                if (_lapMode == LapSpeechBusyMode.KeepAll || now - lap.QueuedAt <= lap.MaxAgeMilliseconds)
                 {
-                    callout = lap.Callout;
+                    callout = lap;
                     return true;
                 }
                 SkippedLaps++;
