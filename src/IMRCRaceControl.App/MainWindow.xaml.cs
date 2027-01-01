@@ -2578,7 +2578,7 @@ public partial class MainWindow : Window
         if (TryGetCustomAnnouncement(_settings, key, modifiers, e.IsRepeat, editingText, out var announcement))
         {
             e.Handled = true;
-            _lapSpeech.StopLaps();
+            if (_settings.LapSpeechBusyMode != LapSpeechBusyMode.KeepAll) _lapSpeech.StopLaps();
             if (!_lapSpeech.Enqueue(announcement, _settings.RaceAnnouncementRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice))
                 FooterStatusText.Text = _lapSpeech.LastError ?? "Unable to play the custom announcement.";
             return;

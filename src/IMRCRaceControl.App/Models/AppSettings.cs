@@ -93,6 +93,7 @@ public sealed class AppSettings
     public int NameSpeechRate { get; set; } = 0;
     public LapSpeechBusyMode LapSpeechBusyMode { get; set; } = global::IMRCRaceControl.Models.LapSpeechBusyMode.LatestOnly;
     public int LapSpeechMaxAgeMilliseconds { get; set; } = 500;
+    public int LapSpeechPauseMilliseconds { get; set; } = 0;
     public int LapSpeechVolume { get; set; } = 100;
 
     public bool RaceLeadersEnabled { get; set; }

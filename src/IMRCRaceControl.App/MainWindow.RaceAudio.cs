@@ -19,7 +19,7 @@ public partial class MainWindow
         var name = _startCalls.Take(Environment.TickCount64, _lapSpeech.IsSpeakingAnnouncement, _raceEngine.HasStarted);
         if (name != null)
         {
-            _lapSpeech.StopLaps();
+            if (_settings.LapSpeechBusyMode != LapSpeechBusyMode.KeepAll) _lapSpeech.StopLaps();
             if (!_lapSpeech.Enqueue(name, _settings.NameSpeechRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice))
             {
                 _startCalls = null;
@@ -56,14 +56,16 @@ public partial class MainWindow
         var clockCues = cues.Where(c => c != "leaders" && (c != "halfway" || _settings.RaceHalfwayToneEnabled)).Select(c => c == "halfway" ? "Halfway" : c).ToArray();
         if (clockCues.Length > 0)
         {
-            _lapSpeech.Stop();
+            // Keep-all mode lets the current lap finish, then prioritizes the
+            // announcement without erasing the accepted-lap backlog.
+            if (_settings.LapSpeechBusyMode != LapSpeechBusyMode.KeepAll) _lapSpeech.Stop();
             var text = string.Join(". ", clockCues);
             _lapSpeech.Enqueue(text, clockCues.Any(c => int.TryParse(c, out _)) ? Math.Max(2, _settings.RaceAnnouncementRate) : _settings.RaceAnnouncementRate,
                 _settings.LapSpeechVolume, _settings.LapSpeechVoice);
             return;
         }
         if (!cues.Contains("leaders") || _lapSpeech.IsSpeakingAnnouncement) return;
-        _lapSpeech.StopLaps();
+        if (_settings.LapSpeechBusyMode != LapSpeechBusyMode.KeepAll) _lapSpeech.StopLaps();
         string Names(IEnumerable<StandingRow> rows) => RaceAudioSchedule.LeaderText(rows.OrderBy(r=>r.Position).Select(r=>
         {
             var entrant=SessionRacers.FirstOrDefault(e=>e.Enabled && e.CarNumber==r.CarNumber);

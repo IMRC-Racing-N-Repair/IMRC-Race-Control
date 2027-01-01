@@ -78,6 +78,7 @@ public partial class MainWindow
         _settings.NameSpeechRate = dialog.NameSpeechRate;
         _settings.LapSpeechBusyMode = dialog.LapSpeechBusyMode;
         _settings.LapSpeechMaxAgeMilliseconds = dialog.LapSpeechMaxAgeMilliseconds;
+        _settings.LapSpeechPauseMilliseconds = dialog.LapSpeechPauseMilliseconds;
         _settings.LapSpeechVolume = dialog.LapSpeechVolume;
         _lapSpeech.RefreshVoices();
         ApplyLapSpeechControls();

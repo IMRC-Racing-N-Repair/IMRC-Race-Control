@@ -3,14 +3,15 @@ using IMRCRaceControl.Models;
 namespace IMRCRaceControl.Core;
 
 public sealed record SpeechCallout(string Text, int Rate, int Volume, long QueuedAt,
-    bool IsLap, string Voice, int MaxAgeMilliseconds = 500, bool IsIntermission = false);
+    bool IsLap, string Voice, int MaxAgeMilliseconds = 500, bool IsIntermission = false,
+    int PauseAfterMilliseconds = 0);
 
-/// <summary>One waiting lap at most. Name check-ins have a separate bounded queue.</summary>
+/// <summary>Lap queue policy; names and race announcements remain separate and take priority.</summary>
 public sealed class SpeechCalloutQueue
 {
     private readonly Queue<SpeechCallout> _names = new();
-    private SpeechCallout? _lap;
-    public int PendingLaps => _lap is null ? 0 : 1;
+    private readonly Queue<(SpeechCallout Callout, bool KeepAll)> _laps = new();
+    public int PendingLaps => _laps.Count;
     public int SkippedLaps { get; private set; }
 
     public void Enqueue(SpeechCallout callout, bool isSpeaking, LapSpeechBusyMode mode)
@@ -23,21 +24,24 @@ public sealed class SpeechCalloutQueue
             return;
         }
 
-        if (mode == LapSpeechBusyMode.SkipWhenBusy)
+        if (mode == LapSpeechBusyMode.KeepAll)
         {
-            ClearLaps();
-            if (isSpeaking || _names.Count > 0)
-            {
-                SkippedLaps++;
-                return;
-            }
+            _laps.Enqueue((callout, true));
+            return;
         }
 
-        if (_lap is not null) SkippedLaps++;
-        _lap = callout;
+        // Latest-only and skip modes retain the previous one-waiting-lap limit.
+        // If the operator changes modes, discard any old waiting backlog.
+        ClearLaps();
+        if (mode == LapSpeechBusyMode.SkipWhenBusy && (isSpeaking || _names.Count > 0))
+        {
+            SkippedLaps++;
+            return;
+        }
+        _laps.Enqueue((callout, false));
     }
 
-    public bool TryDequeue(long now, out SpeechCallout callout)
+    public bool TryDequeue(long now, out SpeechCallout callout, bool allowLaps = true)
     {
         while (_names.TryDequeue(out var name))
         {
@@ -45,16 +49,17 @@ public sealed class SpeechCalloutQueue
             callout = name;
             return true;
         }
-        if (_lap is not null)
+        if (allowLaps)
         {
-            var lap = _lap;
-            _lap = null;
-            if (now - lap.QueuedAt <= lap.MaxAgeMilliseconds)
+            while (_laps.TryDequeue(out var lap))
             {
-                callout = lap;
-                return true;
+                if (lap.KeepAll || now - lap.Callout.QueuedAt <= lap.Callout.MaxAgeMilliseconds)
+                {
+                    callout = lap.Callout;
+                    return true;
+                }
+                SkippedLaps++;
             }
-            SkippedLaps++;
         }
         callout = null!;
         return false;
@@ -62,8 +67,8 @@ public sealed class SpeechCalloutQueue
 
     public void ClearLaps()
     {
-        if (_lap is not null) SkippedLaps++;
-        _lap = null;
+        SkippedLaps += _laps.Count;
+        _laps.Clear();
     }
 
     public void ClearIntermission()
@@ -78,4 +83,16 @@ public sealed class SpeechCalloutQueue
 
     public void Clear() { ClearLaps(); _names.Clear(); }
     public void ResetStatistics() => SkippedLaps = 0;
+}
+
+/// <summary>Monotonic gap measured from completion of one spoken lap, not from its arrival.</summary>
+public sealed class LapSpeechSpacing
+{
+    public const int MaximumPauseMilliseconds = 2000;
+    private long? _resumeAt;
+    public static int Clamp(int milliseconds) => Math.Clamp(milliseconds, 0, MaximumPauseMilliseconds);
+    public void Complete(long now, int pauseMilliseconds) => _resumeAt = now + Clamp(pauseMilliseconds);
+    public int RemainingMilliseconds(long now) => _resumeAt is long until
+        ? (int)Math.Clamp(until - now, 0L, MaximumPauseMilliseconds) : 0;
+    public void Reset() => _resumeAt = null;
 }

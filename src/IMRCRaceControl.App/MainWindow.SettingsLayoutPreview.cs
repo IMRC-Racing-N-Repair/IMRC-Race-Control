@@ -73,6 +73,22 @@ public partial class MainWindow
             voiceCombo.SelectedValue="locale:en-AU";
             if(dialog.LapSpeechVoice!="locale:en-AU")throw new InvalidDataException("Australian announcer option missing.");
             voiceCombo.SelectedValue="";
+            var busy = (ComboBox)dialog.FindName("LapSpeechBusyCombo");
+            var age = (Slider)dialog.FindName("LapSpeechAgeSlider");
+            var pause = (Slider)dialog.FindName("LapSpeechPauseSlider");
+            var agePanel = (StackPanel)dialog.FindName("LapSpeechAgePanel");
+            if (busy.Items.Count != 3 || dialog.LapSpeechBusyMode != Models.LapSpeechBusyMode.LatestOnly ||
+                pause.Minimum != 0 || pause.Maximum != 2 || dialog.LapSpeechPauseMilliseconds != 0 || !age.IsEnabled)
+                throw new InvalidDataException("Lap queue and pause controls have incorrect defaults.");
+            pause.Value = 1.7; age.Value = 750;
+            busy.SelectedValue = Models.LapSpeechBusyMode.KeepAll;
+            if (dialog.LapSpeechBusyMode != Models.LapSpeechBusyMode.KeepAll || age.IsEnabled || agePanel.Opacity >= 1 ||
+                dialog.LapSpeechPauseMilliseconds != 1700 || dialog.LapSpeechMaxAgeMilliseconds != 750)
+                throw new InvalidDataException("Keep All must disable the age limit without losing the saved value.");
+            busy.SelectedValue = Models.LapSpeechBusyMode.SkipWhenBusy;
+            if (!age.IsEnabled || age.Value != 750 || agePanel.Opacity != 1)
+                throw new InvalidDataException("Switching from Keep All must restore the previous age setting.");
+            busy.SelectedValue = Models.LapSpeechBusyMode.LatestOnly; age.Value = 500; pause.Value = 0;
             if (((TextBox)dialog.FindName("PreLead")).Text != "30:00" ||
                 ((TextBox)dialog.FindName("PreBetween")).Text != "03:00" ||
                 ((TextBox)dialog.FindName("PreCount")).Text != "5" ||

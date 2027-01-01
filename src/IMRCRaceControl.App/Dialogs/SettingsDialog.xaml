@@ -378,9 +378,9 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="{loc:Tr Text=Lap-number%20speed%20%28%E2%88%9210%20to%20%2B10%29}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{loc:Tr Text=Time%20Callout%20Speed%20%28%E2%88%9210%20to%20%2B10%29}" FontWeight="SemiBold"/>
                                         <Slider x:Name="LapSpeechRateSlider" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="2" Margin="0,8"/>
-                                        <TextBlock Text="{Binding Value, ElementName=LapSpeechRateSlider, StringFormat='Current lap speed: {0:0} (old maximum: 6)'}" Foreground="{DynamicResource MutedBrush}"/>
+                                        <TextBlock Text="{Binding Value, ElementName=LapSpeechRateSlider, StringFormat='Current time callout speed: {0:0}'}" Foreground="{DynamicResource MutedBrush}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="{loc:Tr Text=Name%20speed%20%28%E2%88%9210%20to%20%2B10%29}" FontWeight="SemiBold"/>
@@ -388,14 +388,20 @@
                                         <TextBlock Text="{Binding Value, ElementName=NameSpeechRateSlider, StringFormat='Current name speed: {0:0} (normal: 0)'}" Foreground="{DynamicResource MutedBrush}"/>
                                     </StackPanel>
                                 </Grid>
+                                <TextBlock Text="{loc:Tr Text=Pause%20between%20lap%20callouts%20%28seconds%29}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                                <Slider x:Name="LapSpeechPauseSlider" Minimum="0" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="0" Margin="0,8"/>
+                                <TextBlock Text="{Binding Value, ElementName=LapSpeechPauseSlider, StringFormat='Pause: {0:0.0} s (0 = no added pause)'}" Foreground="{DynamicResource MutedBrush}"/>
                                 <TextBlock Text="{loc:Tr Text=Speech%20volume}" Margin="0,8,0,0"/>
                                 <Slider x:Name="LapSpeechVolumeSlider" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="100" Margin="0,8"/>
                                 <TextBlock Text="{loc:Tr Text=When%20lap%20calls%20arrive%20faster%20than%20the%20voice%20can%20speak}" FontWeight="SemiBold" Margin="0,8,0,0"/>
                                 <ComboBox x:Name="LapSpeechBusyCombo"/>
-                                <TextBlock Text="{loc:Tr Text=Maximum%20age%20of%20a%20waiting%20lap%20call%20%28milliseconds%29}"/>
-                                <Slider x:Name="LapSpeechAgeSlider" Minimum="250" Maximum="1000" TickFrequency="250" IsSnapToTickEnabled="True" Value="500" Margin="0,8"/>
-                                <TextBlock Text="{Binding Value, ElementName=LapSpeechAgeSlider, StringFormat='Discard waiting calls older than {0:0} ms'}" Foreground="{DynamicResource MutedBrush}"/>
-                                <TextBlock Text="Eight cars on four-second laps = two calls per second. Calls never speak over each other. Busy-track modes skip old calls; all laps are still scored. Ending a race or stopping practice clears speech immediately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
+                                <StackPanel x:Name="LapSpeechAgePanel">
+                                    <TextBlock Text="{loc:Tr Text=Maximum%20age%20of%20a%20waiting%20lap%20call%20%28milliseconds%29}"/>
+                                    <Slider x:Name="LapSpeechAgeSlider" Minimum="250" Maximum="1000" TickFrequency="250" IsSnapToTickEnabled="True" Value="500" Margin="0,8"/>
+                                    <TextBlock Text="{Binding Value, ElementName=LapSpeechAgeSlider, StringFormat='Discard waiting calls older than {0:0} ms'}" Foreground="{DynamicResource MutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="LapSpeechKeepAllNote" Text="{loc:Tr Text=All%20lap%20calls%20stay%20queued%20in%20order%3B%20no%20age%20limit.}" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="Eight cars on four-second laps = two calls per second. Calls never overlap. Keep All can build a backlog; the other modes discard old calls. Every lap is scored regardless of speech. Ending a race or stopping practice clears speech immediately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
                                 <WrapPanel VerticalAlignment="Center">
                                     <TextBlock Text="{loc:Tr Text=Test%20lap%3A}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBox x:Name="LapSpeechTestText" Text="4.339" Width="95"/>
@@ -404,7 +410,7 @@
                                 </WrapPanel>
                                 <Button x:Name="BusyTrackTestButton" Content="TEST 8 CARS / 4-SECOND LAPS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="BusyTrackTest_Click" HorizontalAlignment="Left" Margin="0,6,0,6"/>
                                 <TextBlock x:Name="LapSpeechTestResult" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                                <TextBlock Text="Uses your Windows voice and audio output. Spoken laps replace the passing beep. Start and finish tones and minimum-lap warnings remain active. Busy-track callouts may be skipped to stay current." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
+                                <TextBlock Text="Uses your Windows voice and audio output. Spoken laps replace the passing beep. Start and finish tones and minimum-lap warnings remain active. Latest-only and skip modes may discard spoken calls to stay current." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
                             </StackPanel>
                         </StackPanel>
 

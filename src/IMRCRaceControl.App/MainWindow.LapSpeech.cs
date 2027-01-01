@@ -36,7 +36,7 @@ public partial class MainWindow
         var time = LapAnnouncementFormatter.Format(lapTime, _settings.LapAnnouncementsTenthsOnly);
         if (string.IsNullOrEmpty(time)) return false;
         return _lapSpeech.EnqueueLap(time, _settings.LapSpeechRate, _settings.LapSpeechVolume, _settings.LapSpeechVoice,
-            _settings.LapSpeechBusyMode, _settings.LapSpeechMaxAgeMilliseconds);
+            _settings.LapSpeechBusyMode, _settings.LapSpeechMaxAgeMilliseconds, _settings.LapSpeechPauseMilliseconds);
     }
 
     private void AnnounceDriverCheckIn(int carNumber)

@@ -970,6 +970,54 @@ queue.ClearIntermission();
 Equal(true,queue.TryDequeue(10001,out var customPrompt),"Cancellation preserves other announcements");
 Equal("custom",customPrompt.Text,"Custom announcement retained");
 Equal(false,queue.TryDequeue(10001,out _),"Cancelled countdown removed");
+// Keep All ignores age, retains arrival order, and gives ordinary announcements
+// priority even while a new lap is waiting for its configured speech gap.
+var fifo = new SpeechCalloutQueue();
+fifo.Enqueue(Call("4 1", 0), true, LapSpeechBusyMode.KeepAll);
+fifo.Enqueue(Call("4 2", 100), true, LapSpeechBusyMode.KeepAll);
+fifo.Enqueue(Call("4 3", 200), true, LapSpeechBusyMode.KeepAll);
+Equal(3, fifo.PendingLaps, "Keep All holds every lap");
+Equal(0, fifo.SkippedLaps, "Keep All does not replace laps");
+Equal(false, fifo.TryDequeue(5000, out _, allowLaps: false), "No lap starts during pause");
+Equal(3, fifo.PendingLaps, "A pause never discards queued laps");
+fifo.Enqueue(Call("Halfway", 5000, false), false, LapSpeechBusyMode.KeepAll);
+Equal(true, fifo.TryDequeue(5000, out var priority, allowLaps: false), "Announcements are not blocked by lap pause");
+Equal("Halfway", priority.Text, "Priority announcement retains backlog");
+foreach (var expected in new[] { "4 1", "4 2", "4 3" })
+{
+    Equal(true, fifo.TryDequeue(10000, out var oldCall), "Keep All ignores age");
+    Equal(expected, oldCall.Text, "Keep All preserves FIFO order");
+}
+Equal(0, fifo.SkippedLaps, "No expiry or skipped laps in Keep All");
+fifo.Enqueue(Call("waiting1", 10001), true, LapSpeechBusyMode.KeepAll);
+fifo.Enqueue(Call("waiting2", 10002), true, LapSpeechBusyMode.KeepAll);
+fifo.Enqueue(Call("new latest", 10003), true, LapSpeechBusyMode.LatestOnly);
+Equal(1, fifo.PendingLaps, "Return to latest mode drops old backlog");
+Equal(2, fifo.SkippedLaps, "Discarded queued laps counted");
+fifo.Clear();
+Equal(0, fifo.PendingLaps, "Stop clears Keep All backlog");
+
+// The gap is measured from speech completion and is non-blocking, not a delay
+// before the first call or an additional pause between spoken digits.
+var spacing = new LapSpeechSpacing();
+Equal(0, spacing.RemainingMilliseconds(1000), "First call has no gap");
+spacing.Complete(1000, 0);
+Equal(0, spacing.RemainingMilliseconds(1000), "Zero pause permits back-to-back calls");
+spacing.Complete(2000, 1500);
+Equal(1500, spacing.RemainingMilliseconds(2000), "Pause starts when speech completes");
+Equal(1, spacing.RemainingMilliseconds(3499), "Next lap cannot start early");
+Equal(0, spacing.RemainingMilliseconds(3500), "Next lap eligible at exact gap");
+spacing.Complete(4000, 5000);
+Equal(2000, spacing.RemainingMilliseconds(4000), "Gap clamps to two seconds");
+spacing.Reset();
+Equal(0, spacing.RemainingMilliseconds(4001), "Stop resets remaining gap");
+spacing.Complete(5000, -100);
+Equal(0, spacing.RemainingMilliseconds(5000), "Negative gap clamps to zero");
+var aged = new SpeechCalloutQueue();
+aged.Enqueue(Call("latest", 0), true, LapSpeechBusyMode.LatestOnly);
+Equal(false, aged.TryDequeue(2000, out _, allowLaps: false), "Delayed latest-only call waits");
+Equal(false, aged.TryDequeue(2000, out _), "Latest-only still honors configured age after pause");
+
 // Ten minutes of 8 cars / four-second laps (1,200 crossings), with both evenly
 // spaced crossings and 8-car bursts. Simulated slow speech takes 650 ms/call.
 foreach (var mode in Enum.GetValues<LapSpeechBusyMode>())
@@ -982,7 +1030,7 @@ foreach (var burst in new[] { false, true })
     {
         if (endsAt is null && load.TryDequeue(now, out var call))
         {
-            if (now - call.QueuedAt > 500) throw new Exception("Stale call started");
+            if (mode != LapSpeechBusyMode.KeepAll && now - call.QueuedAt > 500) throw new Exception("Stale call started");
             starts++;
             endsAt = now + 650;
         }
@@ -1001,19 +1049,38 @@ foreach (var burst in new[] { false, true })
         maxPending = Math.Max(maxPending, load.PendingLaps);
         PumpAt(now);
     }
-    Equal(true, maxPending <= 1, $"Bounded queue under {mode}, burst={burst}");
-    Equal(true, load.SkippedLaps > 0, $"Overload drops calls under {mode}, burst={burst}");
+    if (mode == LapSpeechBusyMode.KeepAll)
+    {
+        Equal(true, maxPending > 1, "Keep All supports an actual backlog");
+        Equal(0, load.SkippedLaps, "Keep All never discards under load");
+        while (endsAt.HasValue)
+        {
+            long finished = endsAt.Value;
+            endsAt = null;
+            PumpAt(finished);
+        }
+        Equal(offered, starts, "Every offered Keep All call eventually starts");
+    }
+    else
+    {
+        Equal(true, maxPending <= 1, $"Bounded queue under {mode}, burst={burst}");
+        Equal(true, load.SkippedLaps > 0, $"Overload drops calls under {mode}, burst={burst}");
+    }
     Equal(offered, starts + load.SkippedLaps + load.PendingLaps, "Every offered lap accounted for");
     load.Clear(); // Same queue operation used by service Stop() at race completion.
     endsAt = null; // Service also cancels its sole active speech prompt.
     Equal(false, load.TryDequeue(600000, out _), "No post-race backlog");
 }
 var speechOptions = new AppSettings { LapSpeechRate = 10, NameSpeechRate = -3,
-    LapSpeechBusyMode = LapSpeechBusyMode.SkipWhenBusy, LapSpeechMaxAgeMilliseconds = 250 };
+    LapSpeechBusyMode = LapSpeechBusyMode.KeepAll, LapSpeechMaxAgeMilliseconds = 250, LapSpeechPauseMilliseconds = 1700 };
 var speechReload = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(speechOptions))!;
 Equal(10, speechReload.LapSpeechRate, "Fast number speed saved");
 Equal(-3, speechReload.NameSpeechRate, "Slow name speed saved independently");
-Equal(LapSpeechBusyMode.SkipWhenBusy, speechReload.LapSpeechBusyMode, "Busy mode saved");
+Equal(LapSpeechBusyMode.KeepAll, speechReload.LapSpeechBusyMode, "Keep All mode saved");
+Equal(1700, speechReload.LapSpeechPauseMilliseconds, "Lap pause saved");
+Equal(0, legacy.LapSpeechPauseMilliseconds, "Legacy upgrade keeps no added gap");
+Equal(0, (int)LapSpeechBusyMode.LatestOnly, "Existing latest-only enum ID preserved");
+Equal(1, (int)LapSpeechBusyMode.SkipWhenBusy, "Existing skip-mode enum ID preserved");
 Equal(250, speechReload.LapSpeechMaxAgeMilliseconds, "Max call age saved");
 Equal(0, legacy.NameSpeechRate, "Legacy upgrade starts name speed at normal");
 Equal(500, legacy.LapSpeechMaxAgeMilliseconds, "Default call age is half a second");

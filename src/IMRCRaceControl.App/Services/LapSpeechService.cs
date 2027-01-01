@@ -10,6 +10,21 @@ public sealed class LapSpeechService : IDisposable
 {
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly SpeechCalloutQueue _pending = new();
+    private readonly LapSpeechSpacing _spacing = new();
+    private readonly DispatcherTimer _pauseTimer;
+    private int _currentLapPauseMilliseconds;
+
+    public LapSpeechService()
+    {
+        _pauseTimer = new DispatcherTimer(DispatcherPriority.Normal, _dispatcher);
+        _pauseTimer.Tick += PauseTimer_Tick;
+    }
+
+    private void PauseTimer_Tick(object? sender, EventArgs e)
+    {
+        _pauseTimer.Stop();
+        Pump();
+    }
     private SpeechSynthesizer? _synth;
     private Prompt? _current;
     private bool _currentIsLap;
@@ -22,6 +37,8 @@ public sealed class LapSpeechService : IDisposable
     private int _completedLapCount;
     public int StartedLapCount { get; private set; }
     public int SkippedLapCount => _pending.SkippedLaps;
+    public int PendingLapCount => _pending.PendingLaps;
+    public bool HasPendingLapSpeech => PendingLapCount > 0 || (_current is not null && _currentIsLap);
     public double AverageLapSpeechMilliseconds => _completedLapCount == 0 ? 0
         : (double)_completedLapMilliseconds / _completedLapCount;
     public void ResetStatistics()
@@ -46,8 +63,10 @@ public sealed class LapSpeechService : IDisposable
     }
 
     public bool EnqueueLap(string time, int rate = 2, int volume = 100, string voice = "",
-        LapSpeechBusyMode busyMode = LapSpeechBusyMode.LatestOnly, int maxAgeMilliseconds = 500)
-        => EnqueueCore(time, rate, volume, isLap: true, voice, busyMode, maxAgeMilliseconds);
+        LapSpeechBusyMode busyMode = LapSpeechBusyMode.LatestOnly, int maxAgeMilliseconds = 500,
+        int pauseMilliseconds = 0)
+        => EnqueueCore(time, rate, volume, isLap: true, voice, busyMode, maxAgeMilliseconds,
+            pauseMilliseconds: pauseMilliseconds);
 
     public IReadOnlyList<AnnouncerVoice> GetVoices() => EnsureVoice() ? _voices : [];
 
@@ -68,13 +87,16 @@ public sealed class LapSpeechService : IDisposable
     }
 
     private bool EnqueueCore(string text, int rate, int volume, bool isLap, string voice,
-        LapSpeechBusyMode busyMode, int maxAgeMilliseconds, bool isIntermission = false)
+        LapSpeechBusyMode busyMode, int maxAgeMilliseconds, bool isIntermission = false,
+        int pauseMilliseconds = 0)
     {
         if (_disposed || string.IsNullOrWhiteSpace(text)) return false;
         if (!EnsureVoice()) return false;
+        var now = Environment.TickCount64;
         _pending.Enqueue(new SpeechCallout(text, Math.Clamp(rate, -10, 10), Math.Clamp(volume, 0, 100),
-            Environment.TickCount64, isLap, voice, Math.Clamp(maxAgeMilliseconds, 250, isIntermission ? 2000 : 1000), isIntermission),
-            _current is not null, busyMode);
+            now, isLap, voice, Math.Clamp(maxAgeMilliseconds, 250, isIntermission ? 2000 : 1000), isIntermission,
+            LapSpeechSpacing.Clamp(pauseMilliseconds)),
+            _current is not null || (isLap && _spacing.RemainingMilliseconds(now) > 0), busyMode);
         Pump();
         return LastError is null;
     }
@@ -104,8 +126,13 @@ public sealed class LapSpeechService : IDisposable
 
     private void Pump()
     {
+        _pauseTimer.Stop();
         if (_disposed || _current is not null || _synth is null) return;
-        while (_pending.TryDequeue(Environment.TickCount64, out var callout))
+        var now = Environment.TickCount64;
+        var remaining = _spacing.RemainingMilliseconds(now);
+        // A lap-to-lap gap never delays higher-priority announcements. Keep queued
+        // laps in place until the gap ends; in bounded modes the age check then applies.
+        if (_pending.TryDequeue(now, out var callout, allowLaps: remaining == 0))
         {
             try
             {
@@ -127,6 +154,7 @@ public sealed class LapSpeechService : IDisposable
                         if (i > 0) prompt.AppendBreak(PromptBreak.None);
                         prompt.AppendTextWithHint(parts[i], SayAs.NumberCardinal);
                     }
+                    _currentLapPauseMilliseconds = callout.PauseAfterMilliseconds;
                     _lapStartedAt = Environment.TickCount64;
                     _current = _synth.SpeakAsync(prompt);
                     StartedLapCount++;
@@ -134,7 +162,11 @@ public sealed class LapSpeechService : IDisposable
                 else _current = _synth.SpeakAsync(callout.Text);
             }
             catch (Exception ex) { Fail(ex); }
-            break;
+        }
+        else if (remaining > 0 && _pending.PendingLaps > 0)
+        {
+            _pauseTimer.Interval = TimeSpan.FromMilliseconds(remaining);
+            _pauseTimer.Start();
         }
     }
 
@@ -146,8 +178,10 @@ public sealed class LapSpeechService : IDisposable
             if (_disposed || !ReferenceEquals(_current, e.Prompt)) return;
             if (_currentIsLap && !e.Cancelled && e.Error is null)
             {
-                _completedLapMilliseconds += Environment.TickCount64 - _lapStartedAt;
+                var completedAt = Environment.TickCount64;
+                _completedLapMilliseconds += completedAt - _lapStartedAt;
                 _completedLapCount++;
+                _spacing.Complete(completedAt, _currentLapPauseMilliseconds);
             }
             _current = null;
             if (e.Error is not null) Fail(e.Error);
@@ -159,6 +193,8 @@ public sealed class LapSpeechService : IDisposable
 
     public void StopLaps()
     {
+        _pauseTimer.Stop();
+        _spacing.Reset();
         _pending.ClearLaps();
         if (_current is not null && _currentIsLap)
         {
@@ -184,6 +220,8 @@ public sealed class LapSpeechService : IDisposable
 
     public void Stop()
     {
+        _pauseTimer.Stop();
+        _spacing.Reset();
         _pending.Clear();
         _current = null;
         try { _synth?.SpeakAsyncCancelAll(); }
@@ -193,6 +231,8 @@ public sealed class LapSpeechService : IDisposable
     private void Fail(Exception ex)
     {
         LastError = "Windows speech is unavailable. Check your Windows voice and audio output.";
+        _pauseTimer.Stop();
+        _spacing.Reset();
         _pending.Clear();
         _current = null;
         if (_synth is not null)
@@ -209,6 +249,7 @@ public sealed class LapSpeechService : IDisposable
         if (_disposed) return;
         _disposed = true;
         Stop();
+        _pauseTimer.Tick -= PauseTimer_Tick;
         if (_synth is not null)
         {
             _synth.SpeakCompleted -= SpeakCompleted;

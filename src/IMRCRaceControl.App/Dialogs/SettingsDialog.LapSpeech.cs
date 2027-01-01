@@ -13,7 +13,6 @@ public partial class SettingsDialog
     private readonly LapSpeechService _speechPreview = new();
     private readonly DispatcherTimer _busyTrackTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private int _busySampleCount;
-    private int _busyDrainTicks;
     public bool LapAnnouncementsEnabled => LapSpeechEnabledCheck.IsChecked == true;
     public bool PracticeLapAnnouncementsEnabled => PracticeLapSpeechEnabledCheck.IsChecked == true;
     public string LapSpeechVoice => LapSpeechVoiceCombo.SelectedValue as string ?? string.Empty;
@@ -23,6 +22,7 @@ public partial class SettingsDialog
     public int NameSpeechRate => (int)NameSpeechRateSlider.Value;
     public BusyMode LapSpeechBusyMode => Selected(LapSpeechBusyCombo, BusyMode.LatestOnly);
     public int LapSpeechMaxAgeMilliseconds => (int)LapSpeechAgeSlider.Value;
+    public int LapSpeechPauseMilliseconds => LapSpeechSpacing.Clamp((int)Math.Round(LapSpeechPauseSlider.Value * 1000));
     public int LapSpeechVolume => (int)LapSpeechVolumeSlider.Value;
 
     private void InitializeLapSpeech(AppSettings settings)
@@ -35,13 +35,25 @@ public partial class SettingsDialog
         LapSpeechRateSlider.Value = Math.Clamp(settings.LapSpeechRate, -10, 10);
         NameSpeechRateSlider.Value = Math.Clamp(settings.NameSpeechRate, -10, 10);
         LapSpeechAgeSlider.Value = Math.Clamp(settings.LapSpeechMaxAgeMilliseconds, 250, 1000);
+        LapSpeechPauseSlider.Value = LapSpeechSpacing.Clamp(settings.LapSpeechPauseMilliseconds) / 1000.0;
         SetupCombo(LapSpeechBusyCombo, new[] {
             new Choice<BusyMode>(BusyMode.LatestOnly, "Latest lap only — keep at most one waiting"),
-            new Choice<BusyMode>(BusyMode.SkipWhenBusy, "Skip while speaking — no waiting laps")
+            new Choice<BusyMode>(BusyMode.SkipWhenBusy, "Skip while speaking — no waiting laps"),
+            new Choice<BusyMode>(BusyMode.KeepAll, "Keep All — queue every lap call")
         }, settings.LapSpeechBusyMode);
+        LapSpeechBusyCombo.SelectionChanged += (_, _) => UpdateLapSpeechAgeControl();
+        UpdateLapSpeechAgeControl();
         LapSpeechVolumeSlider.Value = Math.Clamp(settings.LapSpeechVolume, 0, 100);
         _busyTrackTimer.Tick += BusyTrackTimer_Tick;
         Closed += (_, _) => { _busyTrackTimer.Stop(); _speechPreview.Dispose(); };
+    }
+
+    private void UpdateLapSpeechAgeControl()
+    {
+        var keepAll = LapSpeechBusyMode == BusyMode.KeepAll;
+        LapSpeechAgePanel.IsEnabled = !keepAll;
+        LapSpeechAgePanel.Opacity = keepAll ? 0.45 : 1;
+        LapSpeechKeepAllNote.Visibility = keepAll ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void PopulateAnnouncerVoices(string? selected)
@@ -81,11 +93,11 @@ public partial class SettingsDialog
 
         var time = LapAnnouncementFormatter.Format(
             TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)), LapAnnouncementsTenthsOnly);
-        LapSpeechTestResult.Text = $"Says: {time} (continuous, no pause)";
+        LapSpeechTestResult.Text = $"Says: {time} (continuous digits; {LapSpeechPauseMilliseconds / 1000.0:0.0}s between lap calls in the busy-track test).";
         _speechPreview.Stop();
         _speechPreview.ResetFailure();
         if (!_speechPreview.EnqueueLap(time, LapSpeechRate, LapSpeechVolume, LapSpeechVoice,
-                LapSpeechBusyMode, LapSpeechMaxAgeMilliseconds))
+                LapSpeechBusyMode, LapSpeechMaxAgeMilliseconds, LapSpeechPauseMilliseconds))
             LapSpeechTestResult.Text = _speechPreview.LastError ?? "Unable to play the test.";
     }
 
@@ -106,7 +118,6 @@ public partial class SettingsDialog
         _speechPreview.ResetFailure();
         _speechPreview.ResetStatistics();
         _busySampleCount = 0;
-        _busyDrainTicks = 0;
         BusyTrackTestButton.Content = "STOP BUSY-TRACK TEST";
         _busyTrackTimer.Start();
         AddBusyTrackSample();
@@ -121,7 +132,7 @@ public partial class SettingsDialog
             return;
         }
         if (_busySampleCount < 16) AddBusyTrackSample();
-        else if (++_busyDrainTicks >= 3) { StopBusyTrackTest(); return; }
+        else if (!_speechPreview.HasPendingLapSpeech) { StopBusyTrackTest(completed: true); return; }
         if (!_busyTrackTimer.IsEnabled) return;
         UpdateBusyTrackSummary("Testing");
     }
@@ -132,7 +143,7 @@ public partial class SettingsDialog
             LapAnnouncementsTenthsOnly);
         _busySampleCount++;
         if (!_speechPreview.EnqueueLap(time, LapSpeechRate, LapSpeechVolume, LapSpeechVoice,
-                LapSpeechBusyMode, LapSpeechMaxAgeMilliseconds))
+                LapSpeechBusyMode, LapSpeechMaxAgeMilliseconds, LapSpeechPauseMilliseconds))
         {
             StopBusyTrackTest();
             LapSpeechTestResult.Text = _speechPreview.LastError ?? "Unable to play the test.";
@@ -141,20 +152,20 @@ public partial class SettingsDialog
         UpdateBusyTrackSummary("Testing");
     }
 
-    private void StopBusyTrackTest()
+    private void StopBusyTrackTest(bool completed = false)
     {
         if (!_busyTrackTimer.IsEnabled) return;
         _busyTrackTimer.Stop();
         _speechPreview.Stop();
         BusyTrackTestButton.Content = "TEST 8 CARS / 4-SECOND LAPS";
-        UpdateBusyTrackSummary("Test stopped");
+        UpdateBusyTrackSummary(completed ? "Test complete" : "Test stopped");
     }
 
     private void UpdateBusyTrackSummary(string status)
     {
         var average = _speechPreview.AverageLapSpeechMilliseconds;
-        var timing = average > 0 ? $" Average completed call: {average:0} ms (target below 500 ms)." : "";
+        var timing = average > 0 ? $" Average completed call: {average:0} ms." : "";
         LapSpeechTestResult.Text = $"{status}: {_busySampleCount} offered, {_speechPreview.StartedLapCount} started, " +
-            $"{_speechPreview.SkippedLapCount} skipped.{timing}";
+            $"{_speechPreview.SkippedLapCount} skipped, {_speechPreview.PendingLapCount} waiting.{timing}";
     }
 }
