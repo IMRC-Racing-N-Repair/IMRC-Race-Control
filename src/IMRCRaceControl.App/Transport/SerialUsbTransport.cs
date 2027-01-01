@@ -14,7 +14,8 @@ public sealed class SerialUsbTransport(
     Handshake handshake,
     bool initializeILap = false,
     bool initializeTrackmate = false,
-    bool initializeAmbRc = false) : IByteTransport
+    bool initializeAmbRc = false,
+    bool rc4Usb = false) : IByteTransport
 {
     private readonly string _portName = portName;
     private readonly int _baudRate = baudRate;
@@ -28,7 +29,7 @@ public sealed class SerialUsbTransport(
     private Task? _readTask;
     private int _disconnecting;
 
-    public string DisplayName => initializeTrackmate ? $"Trackmate {_portName}" :
+    public string DisplayName => rc4Usb ? $"{Rc4UsbProfile.TransportPrefix}{_portName}" : initializeTrackmate ? $"Trackmate {_portName}" :
         initializeAmbRc ? $"AMB RC2 {_portName}" : $"USB/Serial {_portName}";
     public bool IsConnected => _port?.IsOpen == true;
 
@@ -43,7 +44,7 @@ public sealed class SerialUsbTransport(
         StatusChanged?.Invoke(this, new(TransportState.Connecting, $"Opening {_portName}..."));
 
         var stage = "opening serial port";
-        DecoderDiagnostics.Write("SERIAL SETTINGS", $"{DisplayName}; baud={_baudRate}; dataBits={_dataBits}; parity={_parity}; stopBits={_stopBits}; handshake={_handshake}; read timeout=infinite; write timeout=5000ms; Trackmate={initializeTrackmate}; iLap={initializeILap}; AMB RC2={initializeAmbRc}");
+        DecoderDiagnostics.Write("SERIAL SETTINGS", $"{DisplayName}; baud={_baudRate}; dataBits={_dataBits}; parity={_parity}; stopBits={_stopBits}; handshake={_handshake}; read timeout=infinite; write timeout=5000ms; Trackmate={initializeTrackmate}; iLap={initializeILap}; AMB RC2={initializeAmbRc}; RC4 USB={rc4Usb}");
         try
         {
             _port = new SerialPort(_portName, _baudRate, _parity, _dataBits, _stopBits)
@@ -57,7 +58,12 @@ public sealed class SerialUsbTransport(
             _port.Open();
             var connectedMessage = $"Connected to {_portName} @ {_baudRate} baud.";
             // Explicit hardware profiles alone send startup commands, once per connection.
-            if (initializeTrackmate)
+            if (rc4Usb)
+            {
+                connectedMessage = $"RC4 {_portName} @ {_baudRate}: port open; listening for valid timing data.";
+                DecoderDiagnostics.Write("RC4 USB", $"{DisplayName}; passive listener; no startup/reset sent.");
+            }
+            else if (initializeTrackmate)
             {
                 stage = "sending Trackmate start command";
                 var start = TrackmateProtocol.StartCommand;

@@ -69,6 +69,7 @@ public sealed class AppSettings
     public int LastBaudRate { get; set; } = 115200;
     public int? LastTrackmateBaudRate { get; set; }
     public int? LastAmbRcBaudRate { get; set; }
+    public int? LastRc4BaudRate { get; set; }
     // One-time migration from the old forced 115200 Trackmate default.
     public bool Trackmate9600MigrationApplied { get; set; }
     public string LastDataBits { get; set; } = "8";

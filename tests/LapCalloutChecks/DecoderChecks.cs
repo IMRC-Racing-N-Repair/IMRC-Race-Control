@@ -106,6 +106,49 @@ static class DecoderChecks
         var combinedCar = new RacerEntry { CarNumber = 2, DriverId = "two", ClassId = "B", TransponderId = "202" };
         RaceTransponderRouting.SaveRaceTag(run, combinedCar, "000303");
         Check(run.Entrants[1].TransponderId == "000303" && member2.Entrants[0].TransponderId == "000303" && member1.Entrants[0].TransponderId == "101", "Combined race saves TX only to appropriate original class entrant");
+        Check(Rc4UsbProfile.IsProfile("MYLAPS RC4 / USB Serial") &&
+            !AmbRcStartup.IsProfile(Rc4UsbProfile.Profile) &&
+            !Rc4UsbProfile.IsProfile(AmbRcStartup.Profile), "RC4 and RC2 startup profiles are distinct");
+        Check(Rc4UsbProfile.ResolveBaudRate(null) == 9600 &&
+            Rc4UsbProfile.ResolveBaudRate(0) == 9600 &&
+            Rc4UsbProfile.ResolveBaudRate(19200) == 19200, "RC4 uses independent default/override baud");
+        var rc4 = new Rc4UsbDecoder();
+        for (var i = 0; i < 16; i++)
+            Check(rc4.Feed(new byte[] { 0 }, now).Passings.Count == 0, "RC4 zero bytes are not crossings");
+        Check(rc4.NullBytesOnly, "RC4 repeated single-byte null chunks trigger warning");
+        Check(rc4.Feed(new byte[32], now).Summary == Rc4UsbProfile.NullWarning, "RC4 null diagnostic stays visible");
+        Check(rc4.Feed(status, now).Passings.Count == 0 && !rc4.NullBytesOnly, "Valid RC4 status clears null-byte warning");
+        Check(rc4.Feed(frame, now).Passings.Single().TransponderId == "7404583", "RC4 USB decodes captured full-ID P3 passing after noise");
+        Check(rc4.Feed(frame, now.AddSeconds(1)).Passings.Count == 0, "RC4 duplicate passing rejected");
+        rc4.ResetConnection();
+        Check(!rc4.NullBytesOnly, "RC4 warning resets on reconnect");
+        Check(rc4.Feed(frame, now).Passings.Count == 0, "RC4 replay across reconnect rejected");
+        for (var split = 1; split < frame.Length; split++)
+        {
+            var splitRc4 = new Rc4UsbDecoder();
+            Check(splitRc4.Feed(frame.AsSpan(0, split), now).Passings.Count == 0, "RC4 USB partial frame cannot score");
+            Check(splitRc4.Feed(frame.AsSpan(split), now).Passings.Single().TransponderId == "7404583",
+                "RC4 USB parses fragmented binary frame");
+        }
+        var enhanced = System.Text.Encoding.ASCII.GetBytes("\u0001@\t100\t10\t1234567\t37.589\t130\t119\t2\txEB94\r\n");
+        Check(new Rc4UsbDecoder().Feed(enhanced, now).Passings.Single().TransponderId == "1234567", "RC4 USB accepts valid enhanced full ID");
+        Check(new Rc4UsbDecoder().Feed(System.Text.Encoding.ASCII.GetBytes("@0102043820\r\n"), now).Passings.Count == 0,
+            "RC4 USB cannot score legacy truncated AMB20");
+        var iLap = System.Text.Encoding.ASCII.GetBytes("\u0001@\t1\t1234567\t1.234\r\n");
+        Check(new AutomaticDecoder().Feed(iLap, now).Passings.Count == 1 &&
+            new Rc4UsbDecoder().Feed(iLap, now).Passings.Count == 0, "RC4 USB does not accept iLap frames; generic decoder unchanged");
+        var rc4Packets = new List<DecoderIngressService.FormattedPacket>();
+        await using (var ingress = new DecoderIngressService())
+        {
+            ingress.PacketFormatted += packet => rc4Packets.Add(packet);
+            ingress.Enqueue("MYLAPS RC4 COM7", new byte[16], now);
+            ingress.Enqueue("MYLAPS RC4 COM7", frame[..20], now);
+            ingress.Enqueue("MYLAPS RC4 COM7", frame[20..], now);
+        }
+        Check(rc4Packets.Count == 3 && rc4Packets[0].DecodeSummary == Rc4UsbProfile.NullWarning &&
+            rc4Packets[0].Hex == new string('0', 32), "RC4 USB routed via dedicated ingress with exact raw null bytes");
+        Check(rc4Packets.SelectMany(packet => packet.Passings).Single().TransponderId == "7404583", "RC4 USB ingress routes real passing only");
+
         var packets = new List<DecoderIngressService.FormattedPacket>();
         await using (var ingress = new DecoderIngressService())
         {

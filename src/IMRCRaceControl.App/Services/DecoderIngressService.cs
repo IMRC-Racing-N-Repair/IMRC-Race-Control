@@ -24,6 +24,7 @@ public sealed class DecoderIngressService : IAsyncDisposable
     private readonly AutomaticDecoder _decoder = new();
     private readonly AutomaticDecoder _trackmate = new(trackmateMode: true);
     private readonly AutomaticDecoder _ambRc = new(allowAmb20: false);
+    private readonly Rc4UsbDecoder _rc4 = new();
     private readonly OpenStintDecoder _openStint = new();
     private string? _transport;
     private bool _disposed;
@@ -57,6 +58,7 @@ public sealed class DecoderIngressService : IAsyncDisposable
                 _decoder.ResetConnection();
                 _trackmate.ResetConnection();
                 _ambRc.ResetConnection();
+                _rc4.ResetConnection();
                 _openStint.ResetConnection();
                 continue;
             }
@@ -65,15 +67,21 @@ public sealed class DecoderIngressService : IAsyncDisposable
                 _decoder.ResetConnection();
                 _trackmate.ResetConnection();
                 _ambRc.ResetConnection();
+                _rc4.ResetConnection();
                 _openStint.ResetConnection(clearHistory: true);
                 _transport = packet.Transport;
             }
-            var decoded = packet.Transport.StartsWith("OpenStint ", StringComparison.Ordinal)
+            var rc4 = Rc4UsbProfile.IsTransport(packet.Transport);
+            var nullWarningBefore = _rc4.NullBytesOnly;
+            var decoded = rc4 ? _rc4.Feed(packet.Data, packet.Timestamp) :
+                packet.Transport.StartsWith("OpenStint ", StringComparison.Ordinal)
                 ? _openStint.FeedMessage(packet.Data, packet.Timestamp)
                 : packet.Transport.StartsWith("Trackmate ", StringComparison.Ordinal)
                     ? _trackmate.Feed(packet.Data, packet.Timestamp)
                     : packet.Transport.StartsWith("AMB RC2 ", StringComparison.Ordinal)
                         ? _ambRc.Feed(packet.Data, packet.Timestamp) : _decoder.Feed(packet.Data, packet.Timestamp);
+            if (rc4 && !nullWarningBefore && _rc4.NullBytesOnly)
+                DecoderDiagnostics.Write("RC4 USB", $"{packet.Transport}: {Rc4UsbProfile.NullWarning}");
             var formatted = new FormattedPacket(
                 packet.Sequence,
                 packet.Transport,

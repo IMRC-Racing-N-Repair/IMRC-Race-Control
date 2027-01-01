@@ -1694,6 +1694,7 @@
                                         <ComboBoxItem>I-Lap / USB Serial</ComboBoxItem>
                                         <ComboBoxItem>Trackmate / USB Serial</ComboBoxItem>
                                         <ComboBoxItem>AMB / MyLaps RC2 (COM)</ComboBoxItem>
+                                        <ComboBoxItem>MYLAPS RC4 / USB Serial</ComboBoxItem>
                                         <ComboBoxItem>OpenStint / ZeroMQ</ComboBoxItem>
                                         <ComboBoxItem>Simulator</ComboBoxItem>
                                     </ComboBox>
@@ -1702,7 +1703,7 @@
                                               IsEnabled="False"
                                               IsChecked="True"
                                               Margin="0,5,0,5"/>
-                                    <TextBlock Text="Trackmate, I-Lap and AMB RC2 default to 9600 baud, 8-N-1, no flow control and use device-specific startup. For RC2 select its COM port (including USB-to-serial adapters). Close other timing software before connecting. OpenStint uses its running decoder service."
+                                    <TextBlock Text="Trackmate, I-Lap, AMB RC2 and MYLAPS RC4 default to 9600 baud, 8-N-1, no flow control. RC4 listens without sending startup commands; use a USB-to-RS232 adapter and select its COM port. Close other timing software before connecting."
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource MutedBrush}"
                                                FontSize="12"/>
@@ -1801,7 +1802,7 @@
                                         <Ellipse x:Name="DecoderStatusDot" Width="12" Height="12" Fill="#6B7280" Margin="0,2,8,0"/>
                                         <TextBlock x:Name="DecoderStatusText" Text="{loc:Tr Text=Disconnected}" FontWeight="SemiBold"/>
                                     </StackPanel>
-                                    <TextBlock Text="Automatic passing recognition: P3, AMB enhanced, AMB20 and I-Lap. Select AMB / MyLaps RC2 (COM) to initialize an inactive RC2; Trackmate or I-Lap for their startup routines; or OpenStint for its direct ZeroMQ connection. Set the COM port or host, then Connect."
+                                    <TextBlock Text="Automatic passing recognition: P3, AMB enhanced, AMB20 and I-Lap. RC4 USB accepts full-ID P3/AMB enhanced records without sending commands. RC2, Trackmate and I-Lap have their own startup routines. OpenStint uses its decoder service. Set the COM port or host, then Connect."
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource MutedBrush}"
                                                FontSize="12"

@@ -4,7 +4,7 @@ using System.Text;
 namespace IMRCRaceControl.Core;
 
 /// <summary>Passive protocol recognition on the selected transport. Never treats arbitrary digits as IDs.</summary>
-public sealed class AutomaticDecoder(bool trackmateMode = false, bool allowAmb20 = true)
+public sealed class AutomaticDecoder(bool trackmateMode = false, bool allowAmb20 = true, bool allowILap = true)
 {
     private readonly P3StreamDecoder _p3 = new();
     private readonly StringBuilder _line = new();
@@ -71,13 +71,13 @@ public sealed class AutomaticDecoder(bool trackmateMode = false, bool allowAmb20
             var fields = text.Split('\t');
             // I-Lap's seven-digit protocol is SOH/tab framed, without enhanced CRC.
             // Its exact four-field shapes keep it separate from AMB enhanced.
-            if (fields.Length == 4 && fields[0] == "%" && U(fields[1], out var initializedDecoder) &&
+            if (allowILap && fields.Length == 4 && fields[0] == "%" && U(fields[1], out var initializedDecoder) &&
                 fields[2] == "0" && fields[3] == "0")
             {
                 Protocol = "I-Lap"; _iLapEpoch++; _anchors.Remove($"I-Lap:{initializedDecoder}");
                 notes.Add("I-Lap initialized — no crossing"); return;
             }
-            if (fields.Length == 4 && fields[0] == "@")
+            if (allowILap && fields.Length == 4 && fields[0] == "@")
             {
                 if (!U(fields[1], out var iLapDecoder) || fields[2].Length != 7 || !U(fields[2], out var iLapTag) ||
                     iLapTag == 0 || !decimal.TryParse(fields[3], NumberStyles.AllowDecimalPoint,
@@ -109,7 +109,7 @@ public sealed class AutomaticDecoder(bool trackmateMode = false, bool allowAmb20
                 (int)Math.Min(strength, int.MaxValue), "AMB enhanced", passings, notes, now);
             return;
         }
-        // An explicit RC2 session requires full IDs; do not score legacy truncated IDs.
+        // Explicit RC2 and RC4 sessions require full IDs; do not score legacy truncated IDs.
         if (!allowAmb20) return;
         if (line == "@00000001") { Protocol = "AMB20"; _amb20Epoch++; _anchors.Remove("AMB20:0"); notes.Add("AMB20 initialization"); return; }
         if (line.Length != 11 || line[0] != '@' || !line.AsSpan(1).ToArray().All(char.IsAsciiDigit)) return;
