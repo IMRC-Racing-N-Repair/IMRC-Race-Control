@@ -1,0 +1,62 @@
+name: Diagnose public update feed
+on:
+  push:
+    branches: [diagnostics/public-update-feed-20270101]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read public GitHub endpoints without credentials
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $repo = "https://github.com/$env:GITHUB_REPOSITORY"
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases"
+          $headers = @{Accept="application/vnd.github+json"; "Cache-Control"="no-cache"; "User-Agent"="IMRC-Update-Diagnostic"}
+          try {
+            $latest = Invoke-RestMethod "$api/latest" -Headers $headers -TimeoutSec 20
+            Write-Host "Anonymous latest: $($latest.tag_name); draft=$($latest.draft); prerelease=$($latest.prerelease)"
+            $releases = Invoke-RestMethod "${api}?per_page=10" -Headers $headers -TimeoutSec 20
+            $releases | ForEach-Object { Write-Host "Anonymous list: $($_.tag_name), draft=$($_.draft), prerelease=$($_.prerelease)" }
+          } catch { Write-Warning "API query failed: $($_.Exception.Message)" }
+          foreach ($url in @("$repo/releases/latest/download/releases.win.json","$repo/releases/download/v0.17.31/releases.win.json")) {
+            try {
+              $feed = Invoke-RestMethod $url -Headers @{"Cache-Control"="no-cache"} -TimeoutSec 20
+              Write-Host "PUBLIC MANIFEST $url : $($feed | ConvertTo-Json -Compress -Depth 10)"
+            } catch { Write-Warning "Manifest query failed ($url): $($_.Exception.Message)" }
+          }
+      - name: Exercise exact Velopack version and direct source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet new console -o "$env:RUNNER_TEMP/imrc-feed" --framework net10.0
+          Set-Location "$env:RUNNER_TEMP/imrc-feed"
+          dotnet add package Velopack --version 1.2.161
+          @'
+          using Velopack;
+          using Velopack.Sources;
+          using Velopack.Logging;
+          var repository = "https://github.com/" + Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
+          var logger = new FeedLog();
+          foreach (var (name, source) in new (string,IUpdateSource)[] {
+            ("GitHubSource", new GithubSource(repository, accessToken:null, prerelease:false)),
+            ("DirectLatest", new SimpleWebSource(repository + "/releases/latest/download/"))
+          }) {
+            try {
+              var feed = await source.GetReleaseFeed(logger,"IMRCRaceControl.App","win").WaitAsync(TimeSpan.FromSeconds(35));
+              Console.WriteLine($"{name} ASSET COUNT: {feed.Assets.Length}");
+              foreach(var asset in feed.Assets) Console.WriteLine($"{name} VERSION {asset.Version} FILE {asset.FileName}");
+            } catch(Exception ex) { Console.WriteLine($"{name} FAILED: {ex.GetType().Name} {ex.Message}"); }
+          }
+          public sealed class FeedLog : IVelopackLogger {
+            public void Log(VelopackLogLevel level, string? message, Exception? exception) => Console.WriteLine($"[{level}] {message} {exception?.Message}");
+          }
+          '@ | Set-Content Program.cs
+          dotnet run --configuration Release
