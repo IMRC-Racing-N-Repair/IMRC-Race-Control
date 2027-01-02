@@ -2,6 +2,11 @@
 
 Keep all release history in this file. Add each new version at the top; do not create version-specific changelog files.
 
+## 0.17.35
+- Add an Inactive Drivers report under Drivers with 3-, 6- and 12-month presets or a custom cutoff. Find previously racing drivers with no recorded competition on or after that date across all saved tracks, ordered by oldest last race, with names, days inactive, last event, class and venue. Count completed qualifiers, seeding and mains with actual lap evidence; exclude practice, DNS, planned sessions and never-raced registrations. Use original event dates and stable driver IDs, including imported history.
+- Carry forward all fixes from the 0.17.34 draft: RC4 USB profile, race callout timing and queues, optional driver finish announcements, managed custom sound files and playback speeds, actual running version detection, update diagnostics, unified Program/Data/Logs installation, and safe rolling database backups and legacy cleanup.
+- Verify the compiled application and installer version, full race/import regression suite, Windows report layout, and upgrade/repair from the published 0.17.31 release before creating the unpublished draft.
+
 ## 0.17.34
 - Add an Inactive Drivers report under Drivers with 3-, 6- and 12-month presets or a custom cutoff. Find previously racing drivers with no recorded competition on or after that date across all saved tracks, ordered by oldest last race, with names, days inactive, last event, class and venue. Count completed qualifiers, seeding and mains with actual lap evidence; exclude practice, DNS, planned sessions and never-raced registrations. Use original event dates and stable driver IDs, including imported history.
 - Simplify each sound cue to one dropdown with built-ins, saved custom filenames and Select file…; selecting a file copies it into its own content-identified Sounds subfolder and displays the original filename rather than the built-in fallback. Switch to a built-in or Silent/off directly. Short (fast), Normal and Long (slow) now set real custom playback rates of 1.5×, 1× and 0.75×, with a common five-second cue safety cap. Retain prior draft sound copies and hide their internal filename suffixes in the selector.

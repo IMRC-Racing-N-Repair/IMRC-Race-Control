@@ -2,7 +2,7 @@ name: Build draft release
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29, draft/0.17.30, draft/0.17.31, draft/0.17.32, draft/0.17.33, draft/0.17.34]
+    branches: [main, dev, draft/0.17.25, draft/0.17.26, draft/0.17.28, draft/0.17.29, draft/0.17.30, draft/0.17.31, draft/0.17.32, draft/0.17.33, draft/0.17.34, draft/0.17.35]
     paths: ['src/**', 'tests/**', 'scripts/**', 'CHANGELOG.md', '.github/workflows/release.yml', '.config/**']
     tags: ['v*']
 permissions:
@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: ./scripts/Build-Installer.ps1 -Repository "https://github.com/${{ github.repository }}" -Phase Package
       - name: Verify default Windows program-folder migration from 0.17.31
-        if: steps.version.outputs.version == '0.17.34'
+        if: steps.version.outputs.version == '0.17.34' || steps.version.outputs.version == '0.17.35'
         shell: pwsh
         timeout-minutes: 8
         run: ./scripts/Test-UnifiedInstallation.ps1
@@ -179,7 +179,7 @@ jobs:
 
           This release is unsigned. Windows may display an unknown publisher or app reputation warning; no paid signing service is configured.
           
-          This release stores race data outside the replaceable Program directory, moves the default program installation under the existing Race Control parent, and keeps one rolling previous database backup. For 0.17.34, run RaceControl-Installer.exe once (even if you already updated automatically) to relocate the older program folder; no uninstall is required. Version 0.16.17 users should install this new RaceControl-Installer.exe once; no uninstall of the old version is required before migration.
+          This release stores race data outside the replaceable Program directory, moves the default program installation under the existing Race Control parent, and keeps one rolling previous database backup. If upgrading from a legacy program folder, run RaceControl-Installer.exe once (even if you already updated automatically) to relocate the older program folder; no uninstall is required. Version 0.16.17 users should install this new RaceControl-Installer.exe once; no uninstall of the old version is required before migration.
           '@
           $instructions + "`n`n## Changes in $env:RELEASE_VERSION`n" + $entry.Groups['changes'].Value.Trim() | Set-Content artifacts/ReleaseNotes.md
       - name: Create draft GitHub release
