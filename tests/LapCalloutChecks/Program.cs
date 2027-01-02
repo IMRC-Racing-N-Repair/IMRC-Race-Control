@@ -1271,6 +1271,7 @@ Equal(2,orderLocked.RaceNumber,"Previously unnumbered locked race gets its avail
 var savedOrder=JsonSerializer.Deserialize<EventSessionDefinition>(JsonSerializer.Serialize(orderA))!;
 Equal(2,savedOrder.LineupOrder,"Manual lineup order persists");
 checks += CombinedRaceChecks.Run();
+checks += DriverInactivityChecks.Run();
 checks += LiveTimeImportChecks.Run();
 checks += TrackRecordsChecks.Run();
 checks += LocalizationChecks.Run();

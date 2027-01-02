@@ -152,7 +152,7 @@ public partial class MainWindow
         else if (MainTabs.SelectedItem == PracticeTab && PracticeViewTabs.SelectedIndex == 1)
             await RefreshPracticeHistoryAsync();
         else if (MainTabs.SelectedItem == DriversTab)
-            RefreshDriverRatings();
+            RefreshSelectedDriverArea();
         else if (MainTabs.SelectedItem == SeriesTab)
         {
             RefreshSeriesEventChoices();

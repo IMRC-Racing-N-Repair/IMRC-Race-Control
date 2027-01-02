@@ -61,6 +61,7 @@
     <Compile Include="../../src/IMRCRaceControl.App/Core/PracticeTracker.cs" Link="PracticeTracker.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/DriverIdentity.cs" Link="DriverIdentity.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Core/DriverRatingCalculator.cs" Link="DriverRatingCalculator.cs" />
+    <Compile Include="../../src/IMRCRaceControl.App/Core/DriverInactivityReport.cs" Link="DriverInactivityReport.cs" />
 
     <Compile Include="../../src/IMRCRaceControl.App/Core/P3StreamDecoder.cs" Link="P3StreamDecoder.cs" />
     <Compile Include="../../src/IMRCRaceControl.App/Services/DecoderIngressService.cs" Link="DecoderIngressService.cs" />

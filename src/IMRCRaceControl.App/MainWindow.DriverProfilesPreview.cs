@@ -106,7 +106,43 @@ public partial class MainWindow
             throw new InvalidDataException("Clearing selection must disable remove.");
         Width=980;Height=620;
         Capture("Drivers-Profiles-980.png");
+        // Competition history uses event dates and stable driver IDs, not registration or practice.
+        var oldEvent = new RaceDayEventDefinition { Name="Summer race", EventDate=DateTime.Today.AddMonths(-7),
+            Track=new TrackProfile { Name="Preview Raceway" } };
+        var past = new EventSessionDefinition { ClassName=cls.Name, SessionType=SessionType.Qualifying,
+            ProgressStatus=EventSessionStatus.Completed };
+        for (int i=2;i<5;i++)
+        {
+            past.Entrants.Add(new SessionEntrant { CarNumber=i,DriverId=samples[i].Id,DriverName=samples[i].FullName });
+            past.Results.Add(new StandingRow { CarNumber=i,Laps=10 });
+        }
+        oldEvent.Sessions.Add(past);Events.Add(oldEvent);
+        var returned = new EventSessionDefinition { ClassName=cls.Name, SessionType=SessionType.Qualifying,
+            ProgressStatus=EventSessionStatus.Completed };
+        returned.Entrants.Add(new SessionEntrant { CarNumber=4,DriverId=samples[4].Id });
+        returned.Results.Add(new StandingRow { CarNumber=4,Laps=10 });
+        ev.Sessions.Add(returned);
+        DriverAreaTabs.SelectedItem=InactiveDriversTab;
+        Layout();
+        InactiveDriverSixMonthsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var inactiveSamples=InactiveDrivers.Where(r=>samples.Any(d=>d.Id==r.DriverId)).ToArray();
+        if(InactiveDriverCutoffText.Text!=Core.UsDateText.Format(DateTime.Today.AddMonths(-6)) ||
+            !inactiveSamples.Select(r=>r.DriverId).ToHashSet().SetEquals(new[]{samples[2].Id,samples[3].Id}) ||
+            inactiveSamples.Any(r=>r.LastEvent!="Summer race" || r.LastClass!=cls.Name) ||
+            InactiveDriversGrid.ActualHeight<150)
+            throw new InvalidDataException("Inactive Drivers report, 6-month preset or compact layout failed.");
+        Capture("Drivers-Inactive-980.png");
+        Width=1280;Height=760;
+        Capture("Drivers-Inactive-1280.png");
+        InactiveDriverCutoffText.Text=Core.UsDateText.Format(DateTime.Today.AddMonths(-8));
+        RefreshInactiveDrivers();
+        if(InactiveDrivers.Any(r=>samples.Any(d=>d.Id==r.DriverId)))
+            throw new InvalidDataException("Inactive Drivers custom cutoff failed.");
+        InactiveDriverCutoffText.Text="not a date";
+        RefreshInactiveDrivers();
+        if(InactiveDrivers.Count!=0 || string.IsNullOrWhiteSpace(InactiveDriverSummaryText.Text))
+            throw new InvalidDataException("Inactive Drivers invalid cutoff validation failed.");
         File.WriteAllText(Path.Combine(output,"Drivers-Layout-Checks.txt"),
-            "PASS: first/last A–Z and Z–A sorting, search and selection; compact real Windows directory rows and assignment table; class-specific history, inline edit validation, full race calculation details; normal and compact screenshots.");
+            "PASS: first/last A–Z and Z–A sorting, search and selection; compact real Windows directory rows and assignment table; class-specific history, inline edit validation, full race calculation details; normal and compact screenshots; inactive-driver presets, custom and invalid cutoff, recorded participation, and normal/compact report layout.");
     }
 }

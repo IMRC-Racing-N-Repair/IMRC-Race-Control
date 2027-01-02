@@ -19,7 +19,7 @@ public partial class MainWindow
 
     private void DriverAreaTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source == DriverAreaTabs && IsLoaded) RefreshDriverRatings();
+        if (e.Source == DriverAreaTabs && IsLoaded) RefreshSelectedDriverArea();
     }
 
     private void RefreshDriverRatings()

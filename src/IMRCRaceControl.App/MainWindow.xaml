@@ -1672,6 +1672,41 @@
                 </Grid>
             </TabItem>
 
+                <TabItem x:Name="InactiveDriversTab" Header="INACTIVE DRIVERS" HeaderTemplate="{StaticResource LocalizedLabelTemplate}">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel VerticalAlignment="Center">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="{loc:Tr Text=No%20racing%20since%20%28MM%2FDD%2FYYYY%29}" Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBox x:Name="InactiveDriverCutoffText" Width="150" KeyDown="InactiveDriverCutoff_KeyDown"/>
+                            </StackPanel>
+                            <Button Content="3 MONTHS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="3" Click="InactiveDriverPreset_Click" VerticalAlignment="Bottom"/>
+                            <Button x:Name="InactiveDriverSixMonthsButton" Content="6 MONTHS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="6" Click="InactiveDriverPreset_Click" VerticalAlignment="Bottom"/>
+                            <Button Content="12 MONTHS" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Tag="12" Click="InactiveDriverPreset_Click" VerticalAlignment="Bottom"/>
+                            <Button Content="RUN REPORT" ContentTemplate="{StaticResource LocalizedLabelTemplate}" Click="RunInactiveDriverReport_Click" VerticalAlignment="Bottom" Margin="8,0,0,0"/>
+                        </WrapPanel>
+                        <StackPanel Grid.Row="1" Margin="0,8,0,8">
+                            <TextBlock x:Name="InactiveDriverSummaryText" TextWrapping="Wrap" FontWeight="Bold"/>
+                            <TextBlock Text="{loc:Tr Text=Includes%20drivers%20with%20recorded%20laps%20in%20completed%20qualifiers%2C%20seeding%20or%20mains.%20Practice%20and%20registration%20alone%20do%20not%20count.}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                        <DataGrid x:Name="InactiveDriversGrid" Grid.Row="2" ItemsSource="{Binding InactiveDrivers}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="DRIVER" Binding="{Binding DriverName}" Width="1.2*" MinWidth="120"/>
+                                <DataGridTextColumn Header="NICKNAME" Binding="{Binding Nickname}" Width="*" MinWidth="75"/>
+                                <DataGridTextColumn Header="LAST RACED" Binding="{Binding LastRacedDisplay}" SortMemberPath="LastRaced" Width="110"/>
+                                <DataGridTextColumn Header="DAYS INACTIVE" Binding="{Binding DaysInactive}" Width="115"/>
+                                <DataGridTextColumn Header="LAST EVENT" Binding="{Binding LastEvent}" Width="1.4*" MinWidth="100"/>
+                                <DataGridTextColumn Header="LAST CLASS" Binding="{Binding LastClass}" Width="*" MinWidth="90"/>
+                                <DataGridTextColumn Header="LAST TRACK" Binding="{Binding LastTrack}" Width="*" MinWidth="90"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
                 </TabControl>
             </TabItem>
 
